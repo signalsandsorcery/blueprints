@@ -9,6 +9,7 @@ pieces fit, copy one to start your own, or run one to check the crates on your m
 | Blueprint | What it is | Crates it shows |
 | --- | --- | --- |
 | [05: all-platform drum machine](blueprints/05-all-platform-drum-machine/) | Eight pads, sixteen steps, swing, 4/4 or 7/8, tempo and pattern changes while it plays | `procession`, `orrery-time`, `cantrips`, `aethergate`, `aethergate-cpal`, `runecraft-core`, `runecraft-rt`, `scriptorium-codec` |
+| [06: count-in recorder](blueprints/06-count-in-recorder/) | A metronome counts in, the input is recorded from the downbeat and lined up with what was heard; every missing frame counted and named | `orrery-time`, `aethergate`, `aethergate-cpal`, `runecraft-core`, `runecraft-rt`, `cantrips`, `scriptorium-codec` |
 
 More blueprints will be added here, each in its own folder under `blueprints/`.
 
@@ -55,6 +56,7 @@ cargo run --release -p all-platform-drum-machine -- --render beat.wav --bars 4
 ```text
 blueprints/
   05-all-platform-drum-machine/   the app: a library, a command line and its self-test
+  06-count-in-recorder/           the same shape: a library, a command line and its self-test
 crates/
   blueprint-testkit/              headless audio checks shared by every blueprint
 ```

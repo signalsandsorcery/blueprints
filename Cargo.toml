@@ -1,6 +1,10 @@
 [workspace]
 resolver = "3"
-members = ["crates/blueprint-testkit", "blueprints/05-all-platform-drum-machine"]
+members = [
+    "crates/blueprint-testkit",
+    "blueprints/05-all-platform-drum-machine",
+    "blueprints/06-count-in-recorder",
+]
 
 [workspace.package]
 version = "0.1.0"
