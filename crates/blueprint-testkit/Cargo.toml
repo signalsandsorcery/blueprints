@@ -1,0 +1,21 @@
+[package]
+name = "blueprint-testkit"
+description = "Headless audio checks for the blueprints' self-tests: null tests, exact event lists, silence, ceilings and allocation counts."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+
+[features]
+default = ["alloc-watch"]
+# Counts allocations through runecraft-rt's guarded allocator. Off for targets runecraft-rt does not build on (the web).
+alloc-watch = ["dep:runecraft-rt"]
+
+[dependencies]
+runecraft-rt = { workspace = true, optional = true }
+
+[lints]
+workspace = true

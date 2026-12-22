@@ -1,0 +1,31 @@
+[workspace]
+resolver = "3"
+members = ["crates/blueprint-testkit", "blueprints/05-all-platform-drum-machine"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99.1"
+license = "MIT"
+repository = "https://github.com/signalsandsorcery/blueprints"
+homepage = "https://signalsandsorcery.com/"
+publish = false
+
+# The rule of this repository: a blueprint depends only on Signals & Sorcery crates as published on crates.io.
+# No path or git dependency on a component repository. What a blueprint needs and cannot get this way is a gap,
+# listed in that blueprint's README for the crate's owner.
+[workspace.dependencies]
+aethergate = "0.1.0"
+aethergate-cpal = "0.1.0"
+cantrips = "0.5.0"
+orrery-time = "0.4.0"
+procession = "0.1.0"
+runecraft-core = "0.4.1"
+runecraft-rt = "0.4.1"
+scriptorium-codec = "0.1.0"
+
+blueprint-testkit = { path = "crates/blueprint-testkit" }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
