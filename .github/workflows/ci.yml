@@ -48,3 +48,5 @@ jobs:
       # The same checks in the build people run, with no audio device.
       - run: cargo run --release --locked -p all-platform-drum-machine -- --self-test
       - run: cargo run --release --locked -p all-platform-drum-machine -- --render beat.wav --bars 2
+      - run: cargo run --release --locked -p count-in-recorder -- --self-test
+      - run: cargo run --release --locked -p count-in-recorder -- --render clicks.wav
