@@ -1,0 +1,69 @@
+# Signals & Sorcery blueprints
+
+Signals & Sorcery is a platform for creating and playing interactive music. Its engine is a set of small Rust
+crates on crates.io: a timeline sequencer, a sampler, an audio device layer, a realtime foundation and more.
+
+A **blueprint** is a complete small app built from those crates and nothing else of ours. Read one to see how the
+pieces fit, copy one to start your own, or run one to check the crates on your machine.
+
+| Blueprint | What it is | Crates it shows |
+| --- | --- | --- |
+| [05: all-platform drum machine](blueprints/05-all-platform-drum-machine/) | Eight pads, sixteen steps, swing, 4/4 or 7/8, tempo and pattern changes while it plays | `procession`, `orrery-time`, `cantrips`, `aethergate`, `aethergate-cpal`, `runecraft-core`, `runecraft-rt`, `scriptorium-codec` |
+
+More blueprints will be added here, each in its own folder under `blueprints/`.
+
+## Try it
+
+You need [Rust](https://rustup.rs). The toolchain version is pinned in `rust-toolchain.toml` and `rustup` installs
+it for you. On Linux, also install a C linker and ALSA's headers:
+
+```sh
+sudo apt install build-essential pkg-config libasound2-dev   # Ubuntu or Debian
+```
+
+Then:
+
+```sh
+git clone https://github.com/signalsandsorcery/blueprints
+cd blueprints
+
+# Play the demo beat through your default output device. Type `help` for the commands.
+cargo run --release -p all-platform-drum-machine
+
+# No sound card? Prove it works anyway. This prints one line per check and exits 0 if all pass.
+cargo run --release -p all-platform-drum-machine -- --self-test
+
+# Or write the beat to a WAV file.
+cargo run --release -p all-platform-drum-machine -- --render beat.wav --bars 4
+```
+
+## The rules of this repository
+
+1. **Published crates only.** A blueprint depends on Signals & Sorcery crates by version from crates.io. There is
+   no path or git dependency on any other repository. If you can build a blueprint, you can build your own app the
+   same way.
+2. **Every blueprint proves itself.** Each has a `--self-test` that renders audio with no device and checks the
+   result: every event on its exact frame, the audio equal to a reference, and no allocation while it plays. The
+   shared checks are in [`crates/blueprint-testkit`](crates/blueprint-testkit/).
+3. **A gap is written down, not worked around in silence.** When a blueprint needs something the crates do not
+   give, its README lists it under "Gaps", so the crate's owner can decide.
+4. **Code is written to be read.** A blueprint is documentation that compiles. It has no `unsafe` and no
+   cleverness that a first reader has to decode.
+
+## Layout
+
+```text
+blueprints/
+  05-all-platform-drum-machine/   the app: a library, a command line and its self-test
+crates/
+  blueprint-testkit/              headless audio checks shared by every blueprint
+```
+
+## Where the crates live
+
+Each crate has its own repository under [github.com/signalsandsorcery](https://github.com/signalsandsorcery), and
+its documentation is on docs.rs. The website is [signalsandsorcery.com](https://signalsandsorcery.com/).
+
+## License
+
+MIT. See [LICENSE](LICENSE).
