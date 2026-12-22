@@ -109,13 +109,13 @@ clicks sounding (5.3 ms of audio); input 1.4 µs per call of 480 frames (10 ms o
 block onto the ring.
 
 **Fingerprint.** `--render` and the self-test print a fingerprint of the click track. The clicks are made with
-`+ − × ÷` only, so it is meant to be the same on every platform:
+`+ − × ÷` only, so it is the same on every platform measured so far:
 
 | Platform | `--render` at defaults (120 bpm) | Self-test (133.7 bpm) |
 | --- | --- | --- |
 | Windows 11, x86_64, Rust 1.99.1 (debug and release) | `3ef84a60add063e9` over 5.53 s | `89bd64531882f239` over 238149 frames |
-| Ubuntu | not measured yet | not measured yet |
-| macOS | not measured yet | not measured yet |
+| Ubuntu 26.04, Rust 1.99.1 (CI) | the same | the same |
+| macOS 15, Apple silicon, Rust 1.99.1 (CI) | the same | the same |
 
 A different value on your machine is worth an issue, with your platform in it.
 
