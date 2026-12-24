@@ -175,6 +175,10 @@ edit should give is worked out beside it by moving samples in a plain list.
 | Another file | A second of a tone from a 44.1 kHz file is a second in a 48 kHz file, with 99 dB between the tone and the error. |
 | Allocations | A minute of starts, stops and loops allocates nothing in the callback. |
 
+The last check compares a fingerprint of the file the app starts with, a guitar take it renders, with the one written down
+in [`src/selftest.rs`](src/selftest.rs), bit for bit. It is the same on Windows (x86_64), Ubuntu (x86_64) and macOS (Apple
+silicon). If this check fails on your machine, that is worth an issue, with your platform in it.
+
 ## Gaps
 
 What this app needed and does not have. The first part is for the crates' owners, the second is the app's own limits.

@@ -8,8 +8,8 @@ use std::sync::Arc;
 
 use aethergate::Offline;
 use blueprint_testkit::{
-    AllocWatch, Outcome, Report, check_identical, check_same, check_silent, check_zero, db,
-    fingerprint, largest_step, peak, residual, rms,
+    AllocWatch, Outcome, Report, check_fingerprint, check_identical, check_same, check_silent,
+    check_zero, db, fingerprint, largest_step, peak, residual, rms,
 };
 use scriptorium_codec::{SampleFormat, encode_wav};
 
@@ -729,9 +729,9 @@ fn allocations(report: &mut Report) -> Result<(), String> {
         },
     );
     let sound = Sound::read(0, demo::file())?;
-    report.note(
+    report.check(
         "demo fingerprint",
-        format!("{:016x}", fingerprint(sound.samples(0))),
+        check_fingerprint(sound.samples(0), 0x467b_1982_ff66_c5f4),
     );
     Ok(())
 }
