@@ -3,6 +3,8 @@
 resolver = "3"
 members = [
     "09-plugin-host",
+    "32-build-your-own-synth",
+    "32-build-your-own-synth/web",
 ]
 
 [workspace.package]
@@ -32,6 +34,7 @@ blueprint-web = { path = "../crates/blueprint-web" }
 
 # New crates that are not on crates.io yet, each by a commit on its public main branch:
 # name = { git = "https://github.com/signalsandsorcery/<repository>", rev = "<commit>" }
+cantrips-synth = { git = "https://github.com/signalsandsorcery/cantrips-audio-dsp", rev = "ba08b32d1fdec4b4f10f52f405623397f75490b6" }
 summoner = { git = "https://github.com/signalsandsorcery/summoner-plugin-host", rev = "9c6ed56057758f9f6d6da409b8cac8b951dc7066" }
 summoner-proto = { git = "https://github.com/signalsandsorcery/summoner-plugin-host", rev = "9c6ed56057758f9f6d6da409b8cac8b951dc7066" }
 summoner-rt = { git = "https://github.com/signalsandsorcery/summoner-plugin-host", rev = "9c6ed56057758f9f6d6da409b8cac8b951dc7066" }

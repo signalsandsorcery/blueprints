@@ -23,6 +23,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "aethergate-web"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "622e395cb356f189a4015878d00f25c0bb0f5fe3d5577b617525cf2979865ddb"
+dependencies = [
+ "aethergate",
+]
+
+[[package]]
 name = "aho-corasick"
 version = "1.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -82,6 +91,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "blueprint-web"
+version = "0.1.0"
+
+[[package]]
+name = "build-your-own-synth"
+version = "0.1.0"
+dependencies = [
+ "aethergate",
+ "aethergate-cpal",
+ "blueprint-testkit",
+ "cantrips-synth",
+ "runecraft-core",
+ "runecraft-rt",
+ "scriptorium-codec",
+]
+
+[[package]]
 name = "bumpalo"
 version = "3.20.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -100,6 +126,22 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "47fb8b0717dda5032196c5514a1804dbc65d737881135a418399fa12f470a92b"
 dependencies = [
  "libm",
+]
+
+[[package]]
+name = "cantrips"
+version = "0.5.0"
+source = "git+https://github.com/signalsandsorcery/cantrips-audio-dsp?rev=ba08b32d1fdec4b4f10f52f405623397f75490b6#ba08b32d1fdec4b4f10f52f405623397f75490b6"
+dependencies = [
+ "libm",
+]
+
+[[package]]
+name = "cantrips-synth"
+version = "0.1.0"
+source = "git+https://github.com/signalsandsorcery/cantrips-audio-dsp?rev=ba08b32d1fdec4b4f10f52f405623397f75490b6#ba08b32d1fdec4b4f10f52f405623397f75490b6"
+dependencies = [
+ "cantrips 0.5.0 (git+https://github.com/signalsandsorcery/cantrips-audio-dsp?rev=ba08b32d1fdec4b4f10f52f405623397f75490b6)",
 ]
 
 [[package]]
@@ -369,6 +411,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
 
 [[package]]
+name = "my-synth-web"
+version = "0.1.0"
+dependencies = [
+ "aethergate-web",
+ "blueprint-testkit",
+ "blueprint-web",
+ "build-your-own-synth",
+ "runecraft-rt",
+]
+
+[[package]]
 name = "ndk"
 version = "0.9.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -569,7 +622,7 @@ dependencies = [
  "aethergate",
  "aethergate-cpal",
  "blueprint-testkit",
- "cantrips",
+ "cantrips 0.5.0 (registry+https://github.com/rust-lang/crates.io-index)",
  "runecraft-contracts",
  "runecraft-core",
  "runecraft-rt",

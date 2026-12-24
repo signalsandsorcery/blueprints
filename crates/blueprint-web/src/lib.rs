@@ -5,6 +5,8 @@
 //! - `page/`, the scripts every page starts with: `sound.js` (starting the sound, and the clock of what is *heard*),
 //!   `worklet.js` (running an engine in an AudioWorklet), `test.js` (measuring both in the browser) and `slider.js`
 //!   (Glyphwork's slider, a copy).
+//! - `page/glyphwork.js`, all of Glyphwork's widgets for a page that names `Glyphwork`, in place of the slider alone: a
+//!   copy that nobody edits, see `page/glyphwork.from`.
 
 #[cfg(not(target_family = "wasm"))]
 pub mod build;
