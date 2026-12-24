@@ -251,10 +251,28 @@ fn work(args: &Args) -> Result<i32, String> {
     }
     let report = table(&done);
     print!("{report}");
-    write(&home.join("report.txt"), report.as_bytes())?;
-    write(&home.join("report.html"), page(&done).as_bytes())?;
-    println!("see and hear it: {}", out.join("report.html").display());
+    let name = report_name(&home, args.replace);
+    let [text, html] = ["txt", "html"].map(|kind| format!("{name}.{kind}"));
+    write(&home.join(text), report.as_bytes())?;
+    write(&home.join(&html), page(&done).as_bytes())?;
+    println!("see and hear it: {}", out.join(html).display());
     Ok(i32::from(refused > 0))
+}
+
+/// What this run's report is called. Without `replace` the report of an earlier run stays, because its songs do too.
+fn report_name(home: &Path, replace: bool) -> String {
+    let taken = |name: &str| {
+        ["txt", "html"]
+            .iter()
+            .any(|kind| home.join(format!("{name}.{kind}")).exists())
+    };
+    let mut name = String::from("report");
+    let mut number = 1;
+    while !replace && taken(&name) {
+        number += 1;
+        name = format!("report-{number}");
+    }
+    name
 }
 
 /// Master one song and write it.
@@ -410,6 +428,42 @@ mod tests {
         let names: Vec<_> = left.iter().map(|entry| entry.file_name()).collect();
         fs::remove_dir_all(&folder).unwrap();
         assert_eq!(names, ["song.wav"]);
+    }
+
+    /// Three runs, each with a song that the folder does not have yet, and one that replaces.
+    #[test]
+    fn a_second_run_leaves_the_report_of_the_first() {
+        let top = std::env::temp_dir().join(format!("mastering-again-{}", std::process::id()));
+        let line = |songs: &str, more: &str| Args {
+            folders: vec![
+                top.join(songs).display().to_string(),
+                top.join("out").display().to_string(),
+            ],
+            ..args(&format!("a b {more}")).unwrap()
+        };
+        let tone: Vec<f32> = (0..48_000).map(|n| (n as f32 * 0.05).sin() * 0.2).collect();
+        for name in ["one", "two"] {
+            let sound = Sound {
+                rate: 48_000,
+                channels: vec![tone.clone()],
+            };
+            let mut file = Writer::new(&sound, SampleFormat::F32).unwrap();
+            file.add(&[&tone]).unwrap();
+            fs::create_dir_all(top.join(name)).unwrap();
+            fs::write(top.join(name).join(format!("{name}.wav")), file.finish()).unwrap();
+        }
+        let report =
+            |name: &str| fs::read_to_string(top.join("out").join(name)).unwrap_or_default();
+        assert_eq!(work(&line("one", "")), Ok(0));
+        let first = report("report.html");
+        assert_eq!(work(&line("two", "")), Ok(0));
+        let (kept, second) = (report("report.html"), report("report-2.html"));
+        assert_eq!(work(&line("two", "--replace")), Ok(0));
+        let (third, more) = (report("report.html"), report("report-3.html"));
+        fs::remove_dir_all(&top).unwrap();
+        assert!(first.contains("one.wav") && kept == first);
+        assert!(second.contains("two.wav") && !second.contains("one.wav"));
+        assert!(third == second && more.is_empty());
     }
 
     #[test]
