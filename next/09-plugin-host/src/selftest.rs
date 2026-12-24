@@ -20,6 +20,7 @@ use crate::host::{Host, News, Setup};
 use crate::phrase::{self, Cue};
 use crate::player::{Plucks, player};
 use crate::render::render;
+use crate::trouble::Trouble;
 
 const RATE: u32 = 48_000;
 /// One call of the pretended sound card: 10 ms.
@@ -157,7 +158,9 @@ fn real(lab: &Lab) -> Result<Stage, String> {
             plugin,
             instrument: is,
             ..
-        } = plug_ins(&lab.host, &lab.plug_ins.join(file))?.swap_remove(0);
+        } = plug_ins(&lab.host, &lab.plug_ins.join(file))
+            .map_err(words)?
+            .swap_remove(0);
         if is != instrument {
             return Err(format!("{file}: instrument {is}, expected {instrument}"));
         }
@@ -175,6 +178,11 @@ fn real(lab: &Lab) -> Result<Stage, String> {
     })
 }
 
+/// A failure in a check is told in words.
+fn words(trouble: Trouble) -> String {
+    trouble.to_string()
+}
+
 fn built_in() -> (Vec<Cue>, usize) {
     let notes = phrase::built_in();
     let frames = (phrase::length_ms(&notes) as usize + 200) * RATE as usize / 1000;
@@ -184,20 +192,20 @@ fn built_in() -> (Vec<Cue>, usize) {
 /// The phrase through the instrument against the simplest reference: 0.25 wherever a note of the list is held.
 fn exact_notes(stage: &Stage) -> Outcome {
     let (cues, frames) = built_in();
-    let [left, right] = render(&stage.instrument, false, &cues, frames, None)?;
+    let sound = render(&stage.instrument, false, &cues, frames, None).map_err(words)?;
     let mut expected = vec![0.0f32; frames];
     for note in phrase::built_in() {
         let at = |ms: u32| ms as usize * RATE as usize / 1000;
         expected[at(note.start_ms)..at(note.start_ms + note.held_ms)].fill(0.25);
     }
-    check_identical(&left, &expected)?;
-    check_identical(&right, &expected)
+    check_identical(&sound.left, &expected)?;
+    check_identical(&sound.right, &expected)
 }
 
 /// The plucked sound through the effect against the plucked sound itself, halved.
 fn exact_effect(stage: &Stage) -> Outcome {
     let (cues, frames) = built_in();
-    let [left, right] = render(&stage.effect, true, &cues, frames, None)?;
+    let sound = render(&stage.effect, true, &cues, frames, None).map_err(words)?;
     let mut expected = vec![0.0f32; frames];
     let events = cues.iter().map(|c| (c.wait as usize, c.bytes));
     Plucks::default().play(&mut expected, RATE, events);
@@ -205,8 +213,8 @@ fn exact_effect(stage: &Stage) -> Outcome {
         return Err("the plucked sound is silent".into());
     }
     expected.iter_mut().for_each(|x| *x *= 0.5);
-    check_null(&left, &expected, -120.0)?;
-    check_null(&right, &expected, -120.0)
+    check_null(&sound.left, &expected, -120.0)?;
+    check_null(&sound.right, &expected, -120.0)
 }
 
 /// The pretended sound card, and the plug-in it plays.
@@ -321,10 +329,14 @@ fn saved_sound(stage: &Stage) -> Outcome {
         host.set_sound(&first, PATIENCE)?;
         let back = host.sound(PATIENCE)?;
         desk.close();
-        let play = |sound: &Arc<[u8]>| render(setup, effect, &cues, frames, Some(sound.clone()));
-        let [loud, _] = play(&first)?;
-        let [soft, _] = play(&second)?;
-        let [again, _] = play(&back)?;
+        let play = |sound: &Arc<[u8]>| {
+            render(setup, effect, &cues, frames, Some(sound.clone()))
+                .map(|played| played.left)
+                .map_err(words)
+        };
+        let loud = play(&first)?;
+        let soft = play(&second)?;
+        let again = play(&back)?;
         if peak(&loud) < 2.0 * peak(&soft) || peak(&soft) == 0.0 {
             return Err(format!(
                 "{what}: the two sounds should differ: {} and {}",
@@ -427,7 +439,7 @@ fn window(stage: &Stage) -> Outcome {
 fn not_a_plug_in(lab: &Lab) -> Outcome {
     match plug_ins(&lab.host, &lab.host) {
         Ok(_) => Err("it was taken".into()),
-        Err(words) => Ok(words),
+        Err(why) => Ok(why.to_string()),
     }
 }
 
@@ -435,6 +447,7 @@ fn hanging(lab: &Lab) -> Outcome {
     let from = Instant::now();
     match plug_ins(&lab.host, &lab.plug_ins.join("summoner-lab-hang.vst3")) {
         Ok(_) => Err("it was opened".into()),
-        Err(words) => Ok(format!("{words} ({:.0} s)", from.elapsed().as_secs_f64())),
+        Err(Trouble::Hung) => Ok(format!("after {:.0} s", from.elapsed().as_secs_f64())),
+        Err(other) => Err(other.to_string()),
     }
 }

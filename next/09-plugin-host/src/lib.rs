@@ -8,6 +8,8 @@
 //! - [`render`](mod@render): the same plug-in without a sound card, into memory.
 //! - [`selftest`]: the checks, without a sound card.
 //! - [`stand_in`]: what the checks open in the place of a plug-in.
+//! - [`sound_file`]: a saved sound as a file that knows its plug-in.
+//! - [`trouble`]: what can go wrong with a plug-in.
 //!
 //! The library knows no terminal, no device and no operating system.
 #![forbid(unsafe_code)]
@@ -18,4 +20,6 @@ pub mod phrase;
 pub mod player;
 pub mod render;
 pub mod selftest;
+pub mod sound_file;
 pub mod stand_in;
+pub mod trouble;

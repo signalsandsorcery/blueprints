@@ -145,8 +145,8 @@ What this app needed and the components do not give yet. Each is a question for 
 | --- | --- |
 | `summoner-scan` is not on crates.io. Without it a program cannot learn what is in a plug-in file. | It is named by a commit, so the app is in `next/`. |
 | Summoner's host program is not released as a binary, and `cargo install` cannot build it, because the VST3 SDK has to be fetched first. | You build it once, as above. |
-| Summoner cannot read or write `.vstpreset` files, the format in which VST3 programs exchange sounds. | A saved sound is Summoner's own bytes. Only programs built on Summoner read them. |
-| Summoner's bytes do not say which plug-in they are from. | A sound of another plug-in is noticed only if the plug-in itself refuses it. |
+| Summoner cannot read or write `.vstpreset` files, the format in which VST3 programs exchange sounds. | A saved sound is a file of this app. Other programs cannot read it. |
+| Summoner's bytes do not say which plug-in they are from, and a plug-in may take a stranger's sound without a word. | The app writes the plug-in's number and name before the bytes, and refuses the sound of another plug-in by name ([`src/sound_file.rs`](src/sound_file.rs)). |
 | That a sound has to be given back with `KeepState` to survive a crash is not in Summoner's README, only at the command itself. | See the second decision above. |
 | Summoner says when a window is closed or missing, but not when it is open. | The app says "Opening its window." |
 | `NoStateHash`, which nearly every small app wants, is in `runecraft-contracts` and not in `summoner`. | One more component in the list. |

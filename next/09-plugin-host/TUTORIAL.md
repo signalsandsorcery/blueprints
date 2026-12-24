@@ -240,7 +240,7 @@ the samples into a WAV file.
 From [`src/main.rs`](src/main.rs):
 
 ```rust
-let bytes = scriptorium_codec::encode_wav(&[&left, &right], rate, format)
+let bytes = scriptorium_codec::encode_wav(&[&sound.left, &sound.right], rate, format)
 ```
 
 **Hear it.** Open `phrase.wav` in any player:
@@ -259,7 +259,7 @@ A plug-in that opens and gives no sound looks like a success. So the program say
 From [`src/main.rs`](src/main.rs):
 
 ```rust
-let (peak, _) = cantrips::meter::peak_and_mean_square(&left);
+let (peak, _) = cantrips::meter::peak_and_mean_square(&sound.left);
 ```
 
 **See it.** It is the last thing the command prints. Load a saved sound first and compare:

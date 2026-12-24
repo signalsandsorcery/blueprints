@@ -109,6 +109,21 @@ impl Setup {
     }
 }
 
+/// A knob of the plug-in.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Knob {
+    /// The plug-in's own number for it.
+    pub id: u32,
+    /// Its name.
+    pub name: String,
+    /// Where it stands, 0 to 1.
+    pub value: f32,
+    /// How many steps it has; 0 when it turns freely.
+    pub steps: u32,
+    /// A song may move it.
+    pub automatable: bool,
+}
+
 /// An open plug-in.
 pub struct Host {
     bridge: Bridge,
@@ -129,6 +144,8 @@ pub struct Host {
     applied: Option<(u64, bool)>,
     /// The last knob set: whether the plug-in took it.
     knob: Option<bool>,
+    /// The last list of knobs read, until it is taken.
+    knobs: Option<Vec<Knob>>,
     /// The host program's process number.
     process: Option<u32>,
 }
@@ -160,6 +177,7 @@ impl Host {
             read: None,
             applied: None,
             knob: None,
+            knobs: None,
             process: None,
         };
         host.send(Command::Load {
@@ -268,6 +286,16 @@ impl Host {
             Event::StateApplied { generation, ok, .. } => self.applied = Some((generation, ok)),
             Event::StateRefused { generation, .. } => self.applied = Some((generation, false)),
             Event::ParamSet { ok, .. } => self.knob = Some(ok),
+            Event::ParamList { params, .. } => {
+                let knobs = params.into_iter().map(|p| Knob {
+                    id: p.plugin_id,
+                    name: p.name,
+                    value: p.value,
+                    steps: p.step_count,
+                    automatable: p.automatable,
+                });
+                self.knobs = Some(knobs.collect());
+            }
             Event::EditorClosed { .. } | Event::EditorGone { .. } => {
                 self.window_open = false;
                 self.news.push_back(News::WindowClosed);
@@ -352,6 +380,18 @@ impl Host {
         })?;
         took.then_some(())
             .ok_or("The plug-in did not take this sound. Is it from another plug-in?".into())
+    }
+
+    /// The plug-in's first knobs, at most 64.
+    pub fn knobs(&mut self, within: Duration) -> Result<Vec<Knob>, String> {
+        self.knobs = None;
+        self.send(Command::ParamList {
+            key: KEY,
+            slot: SLOT,
+            offset: 0,
+            count: 64,
+        })?;
+        self.until(within, |host| host.knobs.take())
     }
 
     /// Turns the knob with the plug-in's own number `id` to `value` (0 to 1).

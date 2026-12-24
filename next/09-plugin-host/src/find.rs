@@ -8,6 +8,8 @@ use summoner_proto::codec::{Scan, ScanFormat, ScanVerdict};
 use summoner_proto::plugin::{PluginRef, ScanClass};
 use summoner_scan::scan::{Pedal, ScanConfig, ScanEnd, ScanReport, ScanSupervisor};
 
+use crate::trouble::Trouble;
+
 /// A plug-in that can be opened.
 #[derive(Clone, Debug)]
 pub struct Found {
@@ -33,54 +35,54 @@ impl Pedal for NoList {
     }
 }
 
-/// The plug-ins in the file at `path` (an absolute path; one file may hold several), or a sentence that says why there
-/// are none. `host` is Summoner's host program.
-pub fn plug_ins(host: &Path, path: &Path) -> Result<Vec<Found>, String> {
-    let shown = path.display();
+/// The plug-ins in the file at `path` (an absolute path; one file may hold several), or why there are none. `host` is
+/// Summoner's host program.
+pub fn plug_ins(host: &Path, path: &Path) -> Result<Vec<Found>, Trouble> {
+    let other = |why: String| Trouble::Other(why);
     if !path.exists() {
-        return Err(format!("There is no file or folder at {shown}."));
+        return Err(other("there is no such file or folder".into()));
     }
     let format = match path.extension().and_then(|e| e.to_str()) {
         Some(e) if e.eq_ignore_ascii_case("vst3") => ScanFormat::Vst3,
         Some(e) if e.eq_ignore_ascii_case("component") => ScanFormat::Au,
         _ => {
-            return Err(format!(
-                "{shown} is not a plug-in this program can open. It opens .vst3 and, on a Mac, .component."
+            return Err(other(
+                "this is not a plug-in this program can open. It opens .vst3 and, on a Mac, .component".into(),
             ));
         }
     };
-    let text = path
-        .to_str()
-        .ok_or("The path has characters that this program cannot pass on.")?;
-    let scan = Scan::new(format, text).map_err(|e| format!("{shown} cannot be opened: {e}."))?;
+    let text = path.to_str().ok_or(other(
+        "its path has characters that cannot be passed on".into(),
+    ))?;
+    let scan = Scan::new(format, text).map_err(|e| other(format!("it cannot be opened: {e}")))?;
     let env: Vec<(OsString, OsString)> = std::env::vars_os().collect();
     let report = ScanSupervisor::new(ScanConfig::new(host.into(), env)).scan(&scan, &mut NoList);
-    classes(&report.end)
-        .map_err(|why| format!("{shown}: {why}"))?
-        .iter()
-        .map(found)
-        .collect()
+    classes(&report.end)?.iter().map(found).collect()
 }
 
-fn classes(end: &ScanEnd) -> Result<&[ScanClass], String> {
+fn classes(end: &ScanEnd) -> Result<&[ScanClass], Trouble> {
     Err(match end {
         ScanEnd::Verdict(ScanVerdict::Ok { descriptions }) if !descriptions.is_empty() => {
             return Ok(descriptions);
         }
-        ScanEnd::Verdict(ScanVerdict::Ok { .. }) => "there is no plug-in in it.".into(),
+        ScanEnd::Verdict(ScanVerdict::Ok { .. }) => {
+            Trouble::Other("there is no plug-in in it".into())
+        }
         ScanEnd::Verdict(ScanVerdict::Failed { failure, detail }) => {
-            format!("it cannot be opened ({failure:?}). {detail}")
+            Trouble::Other(format!("it cannot be opened ({failure:?}): {detail}"))
         }
-        ScanEnd::Verdict(ScanVerdict::Crashed { .. }) => "it crashed while it was opened.".into(),
-        ScanEnd::Verdict(ScanVerdict::Timeout { .. }) => {
-            "it did not answer while it was opened.".into()
+        ScanEnd::Verdict(ScanVerdict::Crashed { .. }) => Trouble::Crashed,
+        ScanEnd::Verdict(ScanVerdict::Timeout { .. }) => Trouble::Hung,
+        ScanEnd::NotRun { why } => {
+            Trouble::Other(format!("Summoner's host program did not start: {why}"))
         }
-        ScanEnd::NotRun { why } => format!("Summoner's host program did not start: {why}"),
-        other => format!("Summoner's host program could not look into it: {other:?}"),
+        other => Trouble::Other(format!(
+            "Summoner's host program could not look into it: {other:?}"
+        )),
     })
 }
 
-fn found(class: &ScanClass) -> Result<Found, String> {
+fn found(class: &ScanClass) -> Result<Found, Trouble> {
     let name = class.name().trim().to_string();
     let (instrument, plugin) = match class {
         ScanClass::Vst3(c) => (
@@ -92,10 +94,14 @@ fn found(class: &ScanClass) -> Result<Found, String> {
             c.au_codes.starts_with("61756d75"),
             PluginRef::au(&c.path, c.au_codes.clone(), name.clone()),
         ),
-        _ => return Err(format!("{name}: an unknown kind of plug-in.")),
+        _ => {
+            return Err(Trouble::Other(format!(
+                "{name} is an unknown kind of plug-in"
+            )));
+        }
     };
     Ok(Found {
-        plugin: plugin.map_err(|e| format!("{name}: {e}"))?,
+        plugin: plugin.map_err(|e| Trouble::Other(format!("{name}: {e}")))?,
         name,
         instrument,
     })
