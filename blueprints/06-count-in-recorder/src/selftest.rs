@@ -17,7 +17,9 @@ use std::time::Instant;
 
 use aethergate::runner::Runner;
 use aethergate::{DeviceId, Direction, Granted, IoTime, Offline, SampleFormat};
-use blueprint_testkit::{AllocWatch, Outcome, Report, check_identical, check_same, check_silent};
+use blueprint_testkit::{
+    AllocWatch, Outcome, Report, check_fingerprint, check_identical, check_same, check_silent,
+};
 
 use crate::click::{Clicks, Grid, Settings};
 use crate::engine::{self, Counters, NO_ORIGIN, Player, TimeSource};
@@ -104,18 +106,6 @@ fn pasted(settings: Settings, rate: u32, len: usize) -> Result<Vec<f32>, String>
     Ok(out)
 }
 
-/// FNV-1a over the samples' bits, with −0.0 counted as 0.0: the fingerprint compared across platforms.
-pub fn fingerprint(samples: &[f32]) -> u64 {
-    let mut hash = 0xcbf2_9ce4_8422_2325u64;
-    for sample in samples {
-        let bits = if *sample == 0.0 { 0 } else { sample.to_bits() };
-        for byte in bits.to_le_bytes() {
-            hash = (hash ^ u64::from(byte)).wrapping_mul(0x0000_0100_0000_01b3);
-        }
-    }
-    hash
-}
-
 fn click_track(report: &mut Report) -> Result<(), String> {
     let name = "click track";
     let s = settings();
@@ -124,13 +114,10 @@ fn click_track(report: &mut Report) -> Result<(), String> {
         format!("{name}: every click on its beat's frame, accents on the bars"),
         check_identical(&track, &pasted(s, RATE, track.len())?),
     );
-    report.note(
+    // What every platform renders.
+    report.check(
         format!("{name}: fingerprint"),
-        format!(
-            "{:016x} over {} frames (the same on every platform if the render is)",
-            fingerprint(&track),
-            track.len()
-        ),
+        check_fingerprint(&track, 0x89bd_6453_1882_f239),
     );
     Ok(())
 }

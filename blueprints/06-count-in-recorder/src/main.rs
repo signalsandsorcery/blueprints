@@ -127,7 +127,7 @@ fn render(args: &Args, path: &str) -> Result<(), String> {
         f64::from(args.settings.milli_bpm) / 1000.0,
         args.rate,
         track.len() as f64 / f64::from(args.rate),
-        selftest::fingerprint(&track)
+        blueprint_testkit::fingerprint(&track)
     );
     Ok(())
 }

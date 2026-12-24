@@ -34,6 +34,8 @@ part** = count-in recorder. Every component is a Rust crate that you can use in 
 - **Lining up an input with an output that run on two clocks**, in [`src/recorder.rs`](src/recorder.rs). A candidate for
   `aethergate`: see [Gaps](README.md#gaps).
 
+To build it step by step, read the [tutorial](TUTORIAL.md).
+
 ## Run it
 
 From the repository root (see the [root README](../../README.md) for what to install):
@@ -130,7 +132,7 @@ clicks sounding (5.3 ms of audio); input 1.4 µs per call of 480 frames (10 ms o
 block onto the ring.
 
 **Fingerprint.** `--render` and the self-test print a fingerprint of the click track. The clicks are made with
-`+ − × ÷` only, so it is the same on every platform measured so far:
+`+ − × ÷` only, so it is the same on every platform measured so far, and the self-test fails if it is another:
 
 | Platform | `--render` at defaults (120 bpm) | Self-test (133.7 bpm) |
 | --- | --- | --- |

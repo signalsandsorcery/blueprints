@@ -377,12 +377,43 @@ impl AllocWatch {
     }
 }
 
+/// A number made from the samples' bits (64-bit FNV-1a), to compare one platform's render with another's.
+pub fn fingerprint(samples: &[f32]) -> u64 {
+    let mut hash = 0xcbf2_9ce4_8422_2325u64;
+    for sample in samples {
+        // −0.0 and 0.0 are the same sound.
+        let bits = if *sample == 0.0 { 0 } else { sample.to_bits() };
+        for byte in bits.to_le_bytes() {
+            hash = (hash ^ u64::from(byte)).wrapping_mul(0x0000_0100_0000_01b3);
+        }
+    }
+    hash
+}
+
+/// The samples are the very ones that every other platform renders.
+pub fn check_fingerprint(samples: &[f32], expected: u64) -> Outcome {
+    let found = fingerprint(samples);
+    let text = format!("{found:016x} over {} frames", samples.len());
+    if found == expected {
+        Ok(text)
+    } else {
+        Err(format!("{text}, not {expected:016x}"))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     fn tone(frames: usize) -> Vec<f32> {
         (0..frames).map(|i| (i as f32 * 0.05).sin() * 0.5).collect()
+    }
+
+    #[test]
+    fn a_fingerprint_ignores_the_sign_of_zero_and_nothing_else() {
+        let expected = fingerprint(&[0.0, 0.5]);
+        assert!(check_fingerprint(&[-0.0, 0.5], expected).is_ok());
+        assert!(check_fingerprint(&[0.0, 0.500_000_06], expected).is_err());
     }
 
     #[test]
