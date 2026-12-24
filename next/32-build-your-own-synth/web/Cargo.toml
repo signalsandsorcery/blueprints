@@ -1,0 +1,42 @@
+[package]
+name = "my-synth-web"
+description = "Blueprint 32 in a web page: the same synth engine as WebAssembly in an AudioWorklet."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+default-run = "build-page"
+
+# `cdylib` is the WebAssembly module. `rlib` lets the allocation test call the same functions natively.
+[lib]
+name = "my_synth_web"
+path = "src/lib.rs"
+crate-type = ["cdylib", "rlib"]
+
+# Builds the module and writes the page as one HTML file.
+[[bin]]
+name = "build-page"
+path = "src/bin/build-page.rs"
+
+[[test]]
+name = "allocations"
+path = "tests/allocations.rs"
+harness = false
+
+[dependencies]
+aethergate-web.workspace = true
+build-your-own-synth = { path = ".." }
+blueprint-web.workspace = true
+
+[target.'cfg(not(target_family = "wasm"))'.dev-dependencies]
+blueprint-testkit.workspace = true
+runecraft-rt.workspace = true
+
+# The workspace's lints, but `deny` where it says `forbid`: Rust counts giving a function a fixed export name as
+# unsafe code, and JavaScript finds the functions by name. src/lib.rs allows it for that and has no `unsafe` block.
+[lints.rust]
+unsafe_code = "deny"
+missing_docs = "warn"

@@ -1,0 +1,96 @@
+// The synth's own checks.
+
+const loudest = (samples) => samples.reduce((most, x) => Math.max(most, Math.abs(x)), 0);
+// How bright a sound is: the size of its steps from sample to sample against the size of its samples.
+const brightness = (samples) => {
+  let [steps, size] = [0, 0];
+  for (let i = 1; i < samples.length; i++) { steps += (samples[i] - samples[i - 1]) ** 2; size += samples[i] ** 2; }
+  return Math.sqrt(steps / size);
+};
+const setKnob = (id, value) => setDial(id, kit.position_of(numberOf[id], value));
+const note = { tap: { id: 57, key: 57, velocity: 0.8 } };
+
+function controls() {
+  const made = table.filter(({ id }) => $(id)?.matches('input[type=range], .choice')).length;
+  check('every control of the engine is on the page', table.length === 17 && made === table.length, `${made} of ${table.length}`);
+  setKnob('cutoff', 1000);
+  // The knob has a thousand places, so it stands on the one nearest to 1000 Hz.
+  const text = $('cutoff').parentElement.querySelector('output').textContent.replace(/\s+/g, ' ').trim();
+  const value = values[numberOf.cutoff];
+  check('a knob shows the value the engine gives it', Math.abs(value - 1000) < 8 && text === `${Math.round(value)} Hz`, `${value.toFixed(1)} as "${text}"`);
+}
+
+function drawings() {
+  $('shape').children[0].click();
+  const sine = shown.wave;
+  $('shape').children[3].click();
+  const pulse = shown.wave;
+  // Two cycles are drawn. A sine is at its top a quarter of the way through the first, and a pulse is high or low
+  // everywhere but on its rounded jumps.
+  const top = sine[sine.length / 8];
+  const flat = pulse.filter((x) => Math.abs(Math.abs(x) - 1) < 0.05).length / pulse.length;
+  check('the wave drawn is the oscillator’s', Math.abs(top - 1) < 0.01 && flat > 0.9 && flat < 1, `the sine is ${top.toFixed(3)} at a quarter of a cycle, ${(100 * flat).toFixed(0)} % of the pulse is at ±1`);
+  setKnob('cutoff', 1000);
+  setKnob('resonance', 0.707);
+  setKnob('sweep', 0);
+  // 1 kHz is where the second upright line is, and a low pass is 3 dB down at its cutoff.
+  const at = Math.round(marks[1] * (shown.curve.length - 1));
+  check('the curve drawn is the filter’s', Math.abs(shown.curve[at] + 3) < 0.3 && shown.curve[0] > -0.1 && shown.curve.at(-1) < -40, `${shown.curve[at].toFixed(2)} dB at 1 kHz, ${shown.curve[0].toFixed(2)} dB at 20 Hz, ${shown.curve.at(-1).toFixed(1)} dB at 20 kHz`);
+}
+
+async function aKey() {
+  $('shape').children[2].click();
+  setKnob('cutoff', 200);
+  const dark = await render(48000, 1, [...first(), note]);
+  setKnob('cutoff', 8000);
+  const bright = await render(48000, 1, [...first(), note]);
+  const peak = loudest(bright.samples);
+  check('a key sounds, under the limiter’s ceiling', peak > 0.05 && peak <= 0.708, `peak ${peak.toFixed(3)}`);
+  const [low, high] = [brightness(dark.samples), brightness(bright.samples)];
+  check('the cutoff knob is heard', high > 3 * low, `brightness ${low.toFixed(3)} at 200 Hz and ${high.toFixed(3)} at 8 kHz`);
+  const again = await render(48000, 1, [...first(), note]);
+  const same = bright.samples.every((x, i) => x === again.samples[i]);
+  check('the same keys give the same samples', same, `${bright.samples.length} frames`);
+  const quiet = await render(48000, 1, first());
+  check('and no key is silence', loudest(quiet.samples) === 0, `peak ${loudest(quiet.samples)}`);
+}
+
+async function tune() {
+  const { samples, lights, ms } = await render(48000, 20, [...first(), { play: true }]);
+  const peak = loudest(samples);
+  check('the tune stays under the limiter’s ceiling by itself', peak > 0.1 && peak < 0.6, `peak ${peak.toFixed(3)}`);
+  // 104 beats a minute: a step is half a beat.
+  const step = (48000 * 60) / 104 / 2;
+  const even = lights.every(({ frame, step: n }, at) => n === at % 32 && Math.abs(frame - lights[0].frame - at * step) <= 1);
+  check('its steps are told on their frames', lights.length >= 68 && even, `${lights.length} steps in 20 s`);
+  check('it is far faster than it needs to be', ms / 200 < 25, `20 s took ${ms.toFixed(0)} ms, ${(ms / 200).toFixed(2)} % of one core`);
+}
+
+async function keys() {
+  // The letter A is the C that the keyboard has in its middle.
+  const type = (kind) => document.dispatchEvent(new KeyboardEvent(kind, { code: 'KeyA', key: 'a', bubbles: true }));
+  const held = () => $('keyboard').querySelectorAll('b.down').length;
+  type('keydown');
+  await sleep(300);
+  const down = held();
+  type('keyup');
+  await sleep(100);
+  check('a key that is held is shown, and not when it is let go', down === 1 && held() === 0, `${down} down, then ${held()}`);
+  check('the engine refused nothing', $('status').textContent === '', $('status').textContent || 'no message');
+}
+
+const mine = [...values];
+function restore() {
+  mine.forEach((value, number) => { values[number] = value; });
+  show();
+  tell(() => ({ values }));
+}
+
+async function checks() {
+  controls();
+  drawings();
+  await aKey();
+  restore();
+  await tune();
+  await keys();
+}

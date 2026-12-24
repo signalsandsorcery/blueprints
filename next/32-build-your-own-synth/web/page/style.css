@@ -1,0 +1,74 @@
+:root {
+  color-scheme: dark;
+  --room: #0d0f12;
+  --panel: #181b20;
+  --edge: #262b32;
+  --well: #101216;
+  --text: #e4e7ea;
+  --quiet: #929ba6;
+  --lamp: #ffb765;
+  --grid: #2b313a;
+  font: 15px/1.4 "Avenir Next", Avenir, "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-content: center; grid-template-columns: minmax(0, 1040px); gap: 14px; padding: 24px;
+  color: var(--text); background: radial-gradient(120% 90% at 50% 0, #1a1e24, var(--room) 70%);
+  -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent;
+}
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; }
+:focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px; }
+
+.machine {
+  padding: 22px 26px 18px; border-radius: 18px;
+  background: linear-gradient(#1c2026, var(--panel) 120px); border: 1px solid var(--edge);
+  box-shadow: inset 0 1px #ffffff12, 0 30px 80px #0009;
+}
+header { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; }
+h1 { margin: 0; font-size: 1.3rem; font-weight: 600; letter-spacing: -.01em; }
+h2 { margin: 0; grid-column: 1 / -1; font-size: .8rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--quiet); }
+
+.play { width: 46px; height: 46px; border-radius: 50%; display: grid; place-content: center; background: var(--lamp); color: #14171b; box-shadow: inset 0 1px #ffffff55, 0 2px 6px #0008; }
+.play svg { width: 24px; height: 24px; fill: currentColor; }
+.play .halt, .play[aria-pressed=true] .go { display: none; }
+.play[aria-pressed=true] .halt { display: block; }
+
+/* Two panels with a drawing, then three without. */
+.panels { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin-top: 18px; }
+section { grid-column: span 3; display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 12px 14px; align-content: start; padding: 14px 16px 16px; border-radius: 12px; background: var(--well); border: 1px solid var(--edge); }
+#envelope, #modulation, #voices { grid-column: span 2; }
+canvas { grid-column: 1 / -1; width: 100%; height: 120px; border-radius: 8px; background: #0b0d10; color: var(--lamp); }
+
+.choice { grid-column: 1 / -1; display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: #0b0d10; }
+.choice button { flex: 1; padding: 6px 8px; min-height: 34px; border-radius: 7px; color: var(--quiet); font-weight: 500; white-space: nowrap; }
+.choice button:hover { color: var(--text); }
+.choice [aria-pressed=true] { background: #2b313a; color: var(--text); box-shadow: inset 0 1px #ffffff14; }
+
+/* A control: its name, its value, and the widget: Glyphwork's slider on a range input, until it has a knob. */
+.dial { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 6px; align-items: baseline; min-width: 0; }
+.dial label { color: var(--quiet); font-size: .86rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dial output { font-variant-numeric: tabular-nums; font-size: .86rem; white-space: nowrap; }
+.dial output small { color: var(--quiet); font-size: inherit; }
+.dial input { grid-column: 1 / -1; width: 100%; margin: 4px 0 0; accent-color: var(--lamp); touch-action: pan-y; }
+
+/* Glyphwork's keyboard: its own style, and here its place and its height. On a phone it has a strip to move along. */
+#keyboard { height: 120px; margin: 16px 0 0; --key-min: 26px; }
+
+footer { min-height: 1.5em; margin-top: 12px; }
+#status { margin: 0; color: var(--quiet); }
+.hints { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 18px; justify-content: center; color: var(--quiet); font-size: .86rem; }
+kbd { font: inherit; padding: 1px 6px; border-radius: 5px; border: 1px solid var(--edge); background: var(--panel); color: var(--text); }
+
+.made { color: var(--quiet); font-size: .9rem; }
+.made summary { cursor: pointer; text-align: center; }
+.made table { border-collapse: collapse; margin: 12px 0; }
+.made :is(th, td) { padding: 6px 10px; text-align: left; vertical-align: top; border-top: 1px solid var(--edge); }
+.made a { color: var(--text); }
+.made code { font-size: .92em; }
+
+@media (max-width: 760px) {
+  body { padding: 10px; }
+  .machine { padding: 16px 14px; }
+  section, #envelope, #modulation, #voices { grid-column: 1 / -1; }
+  #keyboard { height: 170px; --key-min: 40px; }
+}
