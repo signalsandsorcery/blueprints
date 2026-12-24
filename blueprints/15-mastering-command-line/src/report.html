@@ -82,7 +82,7 @@
     } catch (error) {
       if (heard !== next || error.name === 'AbortError') return;
       halt();
-      says.textContent = `This browser cannot play ${decodeURIComponent(next.getAttribute('src'))}. Is the file still there?`;
+      says.textContent = `This browser cannot play ${decodeURIComponent(next.getAttribute('src'))}. Is the file still there, and is its path shorter than 260 characters?`;
     }
   }
 

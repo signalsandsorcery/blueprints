@@ -192,6 +192,9 @@ fn work(args: &Args) -> Result<i32, String> {
     let files = files_in(&songs)?;
     make(&out)?;
     let home = fs::canonicalize(&out).map_err(|e| format!("{}: {e}", out.display()))?;
+    if fs::canonicalize(&songs).is_ok_and(|songs| songs == home) {
+        return Err("the new songs need a folder of their own".into());
+    }
 
     let mut refused = 0;
     let mut refuse = |file: &Path, why: &str| {
@@ -212,7 +215,7 @@ fn work(args: &Args) -> Result<i32, String> {
         } else if !args.replace && there.exists() {
             refuse(
                 &from,
-                &format!("{} exists; --replace writes over it", there.display()),
+                &format!("{} exists; --replace writes over it", shown(&there)),
             );
         } else {
             let measured = load(&from).and_then(|s| Ok((measure(&s)?, s.peak())));
@@ -322,7 +325,29 @@ fn write(path: &Path, bytes: &[u8]) -> Result<(), String> {
     part.push(".part");
     fs::write(&part, bytes)
         .and_then(|()| fs::rename(&part, path))
-        .map_err(|e| format!("{}: {e}", path.display()))
+        .map_err(|e| {
+            let _ = fs::remove_file(&part);
+            // Windows does not replace a file that another program has open, and says only "access is denied".
+            let open = cfg!(windows) && path.exists();
+            let hint = if open {
+                " Is it open in another program?"
+            } else {
+                ""
+            };
+            format!("{}: {e}{hint}", shown(path))
+        })
+}
+
+/// A path as people write it. Windows puts `\\?\` before a whole path.
+fn shown(path: &Path) -> String {
+    let path = path.display().to_string();
+    match path.strip_prefix(r"\\?\") {
+        Some(rest) => match rest.strip_prefix(r"UNC\") {
+            Some(share) => format!(r"\\{share}"),
+            None => rest.into(),
+        },
+        None => path,
+    }
 }
 
 /// How a page in the folder `home` finds `file`. Both are whole paths.
@@ -361,6 +386,30 @@ mod tests {
         assert!(asked("a b --target loud").is_err());
         assert!(asked("a b --loudness 3").is_err());
         assert!(args("a b --limit 30").is_err());
+    }
+
+    #[test]
+    fn paths_are_shown_as_people_write_them() {
+        assert_eq!(shown(Path::new(r"\\?\C:\new\a.wav")), r"C:\new\a.wav");
+        assert_eq!(
+            shown(Path::new(r"\\?\UNC\nas\new\a.wav")),
+            r"\\nas\new\a.wav"
+        );
+        assert_eq!(shown(Path::new("/new/a.wav")), "/new/a.wav");
+    }
+
+    /// The old song stays when the new one cannot take its place, and nothing half is left beside it.
+    #[test]
+    fn a_song_that_cannot_be_replaced_leaves_nothing_behind() {
+        let folder = std::env::temp_dir().join(format!("mastering-write-{}", std::process::id()));
+        // A folder of this name cannot be replaced by a file, on any system.
+        let song = folder.join("song.wav");
+        fs::create_dir_all(song.join("inside")).unwrap();
+        assert!(write(&song, b"new").is_err());
+        let left: Vec<_> = fs::read_dir(&folder).unwrap().flatten().collect();
+        let names: Vec<_> = left.iter().map(|entry| entry.file_name()).collect();
+        fs::remove_dir_all(&folder).unwrap();
+        assert_eq!(names, ["song.wav"]);
     }
 
     #[test]
