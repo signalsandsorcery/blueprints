@@ -4,7 +4,8 @@
 // find a loop.
 const { instance: { exports: desk } } = await WebAssembly.instantiate(wasm);
 
-const breathe = () => new Promise((done) => setTimeout(done));
+// Let the page draw. A hidden page draws nothing, and its timers can take a second each.
+const breathe = () => (document.hidden ? undefined : new Promise((done) => setTimeout(done)));
 const deskText = () => new TextDecoder().decode(new Uint8Array(desk.memory.buffer, desk.text(), desk.text_bytes()));
 
 const store = {

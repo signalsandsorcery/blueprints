@@ -8,7 +8,8 @@ contextRate = 48000; // what the music is composed at
 
 const NAMES = ['camp', 'forest', 'ravine', 'keep'];
 const Name = (site) => NAMES[site][0].toUpperCase() + NAMES[site].slice(1);
-const breathe = () => new Promise((done) => setTimeout(done));
+// Let the page draw. A hidden page draws nothing, and its timers can take a second each.
+const breathe = () => (document.hidden ? undefined : new Promise((done) => setTimeout(done)));
 
 // Every sound of the song, each as one or two channels. The page draws in between.
 async function compose() {

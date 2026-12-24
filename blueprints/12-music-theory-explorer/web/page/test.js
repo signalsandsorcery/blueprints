@@ -122,5 +122,6 @@ async function checks() {
   await exactBeats('14 43 11', 133, 44100);
   links();
   await speed();
+  await aChangeBeforeHiding(() => setDial('tempo', 90), ({ song }) => song?.tempo === 90);
   await lightOnTheBeats();
 }

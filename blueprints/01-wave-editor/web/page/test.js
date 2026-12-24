@@ -171,6 +171,15 @@ async function thePage() {
   control('z');
   check('Undo by the keys', frames === 480000 && desk.edits_done() === 0 && $('undo').disabled, `${$('length').textContent}`);
 
+  point('pointerdown', 0.2);
+  point('pointermove', 0.4);
+  key('Delete');
+  const left = [...selection];
+  point('pointermove', 0.6);
+  point('pointerup', 0.6);
+  check('an edit during a drag ends the drag', desk.edits_done() === 1 && left[0] === left[1] && `${selection}` === `${left}`, $('selection').textContent);
+  control('z');
+
   select(100000, 100000);
   for (let n = 0; n < 30; n++) $('closer').click();
   const seen = shown[1] - shown[0];

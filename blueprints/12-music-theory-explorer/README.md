@@ -123,6 +123,7 @@ measures what the worklet put out; the loudspeaker stays silent.
 | Exact beats | Bars in 4/4, 7/8, 5/4, 6/8 and 3/4 at 48 and 44.1 kHz. The output minus each click pasted at its frame, worked out in the test from tempo and meters alone, leaves nothing. One beat moved by one frame leaves 0.012, so the check can see it. |
 | Light and sound | In every picture drawn the light is on the beat that is heard. |
 | Links | A link gives the same song back, and a broken one is refused. |
+| In another tab | A change made just before the page is hidden reaches the engine. |
 | After a lock | If the browser stops the sound, the page shows it, and one press starts it again. |
 | Speed | A minute of the fullest song takes about 0.5 % of one core in Chrome, on an Apple laptop. |
 

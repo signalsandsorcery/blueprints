@@ -7,7 +7,8 @@ const { instance: { exports: files } } = await WebAssembly.instantiate(wasm);
 
 const OUTLINE = 512; // frames for each point of an outline
 
-const breathe = () => new Promise((done) => setTimeout(done));
+// Let the page draw. A hidden page draws nothing, and its timers can take a second each.
+const breathe = () => (document.hidden ? undefined : new Promise((done) => setTimeout(done)));
 
 // One file at a time goes through the module. What is about to be played goes before what is only looked at.
 const waiting = [];
@@ -241,6 +242,7 @@ function seek(at) {
 function setLoop(stretch) {
   // The engine takes nothing shorter than a fiftieth of a second.
   if (stretch && stretch[1] - stretch[0] < current.rate / 50) return;
+  drag = undefined;
   loop = stretch?.map(Math.round);
   if (engineHas(current)) send({ loop: loop ?? null });
   showLoop();
@@ -382,6 +384,7 @@ function animate() {
 
 function showCurrent() {
   drawn = told = undefined;
+  drag = undefined; // A stretch that is being marked is one of the file before.
   $('name').textContent = current?.name ?? 'No file is open';
   $('length').textContent = current ? `of ${clock(seconds(current.frames))}` : '';
   $('kind').textContent = current

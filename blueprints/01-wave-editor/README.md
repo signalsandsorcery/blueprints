@@ -116,7 +116,7 @@ silent. The saved files are read by a few lines of the test's own.
 | Joins | With smoothing off, exactly the two sides. With it on, only the 5 ms before the join differ. |
 | Loop | Three rounds begin on their frames. |
 | Speed | In a file of ten minutes, cutting out 100 seconds takes 1.5 to 3 ms in Chrome and WebKit, on an Apple laptop. |
-| The page | Dragging, playing and stopping, editing while it plays, zooming to 16 samples, the keys, a file it cannot read, pasting from a file at another rate. |
+| The page | Dragging, playing and stopping, editing while it plays and during a drag, zooming to 16 samples, the keys, a file it cannot read, pasting from a file at another rate. |
 | After a lock | If the browser stops the sound, the page shows it, and one press starts it again. |
 
 ## How it works

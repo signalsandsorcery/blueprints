@@ -126,7 +126,10 @@ impl Control {
         self.order(Order::Sound(Arc::clone(&sound), patch))?;
         // Freed here, once the audio side has let go of it: one handle left is this one.
         self.held.retain(|held| Arc::strong_count(held) > 1);
-        self.held.push(sound);
+        // One handle to each is enough, also of one that is shown again.
+        if !self.held.iter().any(|held| Arc::ptr_eq(held, &sound)) {
+            self.held.push(sound);
+        }
         Ok(())
     }
 
@@ -472,4 +475,34 @@ fn build(rate: u32, max_frames: u32) -> Result<(Control, Audio), String> {
         shared,
     };
     Ok((control, audio))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn what_is_given_again_and_again_is_held_once() {
+        let (mut renderer, mut control) = offline(48_000, 128).unwrap();
+        let make = || {
+            let mut sound = Sound::with_room(48_000, 1, 64);
+            sound.push([&[0.1; 64], &[0.1; 64]]);
+            Arc::new(sound)
+        };
+        let (one, other) = (make(), make());
+        let mut give = |what: &Arc<Sound>| {
+            let patch = Patch::whole(what);
+            control.set_sound(Arc::clone(what), patch).unwrap();
+            renderer.render(&mut [0.0; 256]);
+            control.sounds_kept()
+        };
+        assert!((0..50).all(|_| give(&one) == 1));
+        // Once nobody else has the first one, it is freed.
+        let first = Arc::downgrade(&one);
+        drop(one);
+        for _ in 0..50 {
+            give(&other);
+        }
+        assert_eq!((give(&other), first.strong_count()), (1, 0));
+    }
 }
