@@ -8,7 +8,8 @@
 //!
 //! - released, with its version: ``[`cantrips`](https://crates.io/crates/cantrips) 0.5.0`` and a link to its repository;
 //! - not released, with a commit: ``[`cantrips`](https://github.com/signalsandsorcery/<repository>/tree/<commit>) at
-//!   `<its first seven letters>` ``, the whole commit in the link. Only a blueprint in `next/` can have one.
+//!   `<its first seven letters>` ``, the whole commit in the link. After it the link may go on to the component's own
+//!   folder: `/crates/cantrips`. Only a blueprint in `next/` can have one.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -89,8 +90,11 @@ fn by_commit(text: &str) -> Option<(usize, &str, Release)> {
     text.match_indices(&link).find_map(|(at, _)| {
         let name = &text[text[..at].rfind("[`")? + 2..at];
         let target = text[at + link.len()..].split(')').next()?;
-        let (repository, commit) = target.split_once("/tree/")?;
-        is_commit(commit).then(|| {
+        let (repository, rest) = target.split_once("/tree/")?;
+        // The link may go on to the component's own folder.
+        let (commit, folder) = rest.split_once('/').unwrap_or((rest, ""));
+        let own = folder.is_empty() || folder.strip_prefix("crates/") == Some(name);
+        (is_commit(commit) && own).then(|| {
             let release = Release::Commit {
                 repository: repository.into(),
                 commit: commit.into(),
@@ -385,6 +389,10 @@ mod tests {
         assert_eq!(component(&format!("{released} and {ahead}")), Some("a"));
         assert_eq!(component(&format!("{ahead} and {released}")), Some("b"));
         assert_eq!(component(&format!("[`b`]({OURS}x/tree/main)")), None);
+        // On to its own folder, and to no other one.
+        let deep = |folder: &str| format!("[`b`]({OURS}x/tree/{COMMIT}/crates/{folder}) at `0123456`");
+        assert_eq!(component(&deep("b")), Some("b"));
+        assert_eq!(component(&deep("c")), None);
     }
 
     #[test]
