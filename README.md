@@ -10,6 +10,7 @@ pieces fit, copy one to start your own, or run one to check the crates on your m
 | --- | --- | --- |
 | [05: all-platform drum machine](blueprints/05-all-platform-drum-machine/) | Eight drums with eight samples each, Shuffle, sixteen steps, swing, 4/4 or 7/8, changes while it plays. In a terminal, and as [a web page in one file](blueprints/05-all-platform-drum-machine/README.md#run-it-in-a-browser). [Tutorial](blueprints/05-all-platform-drum-machine/TUTORIAL.md) | `procession`, `orrery-time`, `cantrips`, `aethergate`, `aethergate-cpal`, `aethergate-web`, `runecraft-core`, `runecraft-rt`, `scriptorium-codec` |
 | [06: count-in recorder](blueprints/06-count-in-recorder/) | A metronome counts in, the input is recorded from the downbeat and lined up with what was heard; every missing frame counted and named | `orrery-time`, `aethergate`, `aethergate-cpal`, `runecraft-core`, `runecraft-rt`, `cantrips`, `scriptorium-codec` |
+| [12: music theory explorer](blueprints/12-music-theory-explorer/) | Press a chord, hear it, and see where it leads and why. Up to eight bars in a loop, each with its own chord and meter. In a terminal, and as [a web page in one file](blueprints/12-music-theory-explorer/README.md#run-it-in-a-browser). [Tutorial](blueprints/12-music-theory-explorer/TUTORIAL.md) | `procession`, `orrery-time`, `cantrips`, `aethergate`, `aethergate-cpal`, `aethergate-web`, `runecraft-core`, `runecraft-rt`, `scriptorium-codec` |
 
 More blueprints will be added here, each in its own folder under `blueprints/`.
 
@@ -71,6 +72,7 @@ A blueprint shows the components at work, so its documents have the same parts e
 blueprints/
   05-all-platform-drum-machine/   the app: a library, a command line and its self-test
   06-count-in-recorder/           the same shape: a library, a command line and its self-test
+  12-music-theory-explorer/       the same shape, and a web page
 crates/
   blueprint-testkit/              headless audio checks shared by every blueprint, and the check of its documents
   blueprint-web/                  what the web pages share, and the program that builds one into a single file

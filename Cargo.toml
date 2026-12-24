@@ -6,6 +6,8 @@ members = [
     "blueprints/05-all-platform-drum-machine",
     "blueprints/05-all-platform-drum-machine/web",
     "blueprints/06-count-in-recorder",
+    "blueprints/12-music-theory-explorer",
+    "blueprints/12-music-theory-explorer/web",
 ]
 
 [workspace.package]
