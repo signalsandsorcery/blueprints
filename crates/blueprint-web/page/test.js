@@ -130,6 +130,44 @@ async function lightAndSound(steps, least, litStep, play) {
   results.append(`      the browser reports ${reported.toFixed(0)} ms from the engine to the loudspeaker\n`);
 }
 
+// Another tab comes to the front while `work` runs: after its hide() the page is hidden, and all the while it gets no
+// pictures.
+async function inAnotherTab(work) {
+  const picture = window.requestAnimationFrame;
+  const waiting = [];
+  const turned = () => document.dispatchEvent(new Event('visibilitychange'));
+  window.requestAnimationFrame = (draw) => waiting.push(draw);
+  try {
+    await work(() => {
+      Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+      turned();
+    });
+  } finally {
+    delete document.hidden;
+    window.requestAnimationFrame = picture;
+    turned();
+    for (const draw of waiting) requestAnimationFrame(draw);
+  }
+}
+
+// `change()` changes something just before the page is hidden, and `is(message)` says whether a message tells of it.
+async function aChangeBeforeHiding(change, is) {
+  const { node: { port } } = await open();
+  const sent = [];
+  port.postMessage = (...message) => {
+    sent.push(message[0]);
+    MessagePort.prototype.postMessage.apply(port, message);
+  };
+  let told;
+  await inAnotherTab((hide) => {
+    change();
+    hide();
+    told = sent.some(is);
+  });
+  delete port.postMessage;
+  check('a change made just before another tab comes to the front is heard', told, `${sent.length} messages`);
+}
+
 // What a locked phone leaves behind: a context that stands still and will not go on.
 async function afterALock() {
   const { context: stuck } = await open();

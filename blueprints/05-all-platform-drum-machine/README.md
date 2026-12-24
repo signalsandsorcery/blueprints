@@ -152,6 +152,7 @@ works the real controls and measures what the worklet put out; the loudspeaker s
 | Shuffle | 48 presses never bring back one of a drum's last four sounds and never touch another drum. Undo goes back through all of them. The link holds the sounds. |
 | The light's frames | The frame sent with each step is that same frame. |
 | Light and sound | While it plays, a second worklet notes the frame each sound starts on. In every picture drawn the light is on the step that is heard. It is never ahead, and behind by at most one picture and 10 ms (measured: 18 to 24 ms in all, at 60 pictures a second). It takes the browser's word for the loudspeaker's delay. |
+| In another tab | A change made just before the page is hidden reaches the engine. |
 | After a lock | If the browser stops the sound, the page shows it, and one press starts it again. |
 | Speed | A minute with all eight drums on every step takes about 1 % of one core in Chrome, on an Apple laptop. |
 

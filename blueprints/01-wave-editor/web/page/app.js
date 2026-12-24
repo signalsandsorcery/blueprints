@@ -7,7 +7,8 @@ const { instance: { exports: desk } } = await WebAssembly.instantiate(wasm);
 const COMMANDS = ['Copy', 'Cut', 'Paste', 'Delete', 'Trim', 'Fade in', 'Fade out', 'Gain', 'Normalize', 'Reverse'];
 const [COPY, CUT, PASTE, DELETE] = [0, 1, 2, 3];
 
-const breathe = () => new Promise((done) => setTimeout(done));
+// Let the page draw. A hidden page draws nothing, and its timers can take a second each.
+const breathe = () => (document.hidden ? undefined : new Promise((done) => setTimeout(done)));
 const deskText = () => new TextDecoder().decode(new Uint8Array(desk.memory.buffer, desk.text(), desk.text_bytes()));
 
 const store = {
@@ -54,6 +55,7 @@ async function openBytes(title, put) {
   contextRate = rate;
   desk.set_smooth(smooth);
   version += 1;
+  drag = undefined;
   shown = [0, frames];
   select(0, 0);
   say('');
@@ -123,6 +125,7 @@ function changed(what) {
   const before = frames;
   frames = desk.frames();
   version += 1;
+  drag = undefined; // It began on the sound as it was. The next press begins another.
   // What was seen whole stays whole, and nothing behind the end is shown.
   if (shown[0] <= 0 && shown[1] >= before) shown = [0, frames];
   else look(...shown);

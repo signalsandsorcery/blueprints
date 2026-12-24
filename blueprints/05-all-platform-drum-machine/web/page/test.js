@@ -146,5 +146,6 @@ async function checks() {
   shuffled();
   links();
   await speed();
+  await aChangeBeforeHiding(() => setDial('tempo', 90), ({ pattern }) => pattern?.tempo === 90);
   await lightOnTheGrid();
 }
