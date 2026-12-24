@@ -65,7 +65,7 @@ async function speed() {
 }
 
 const key = (name) => document.body.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: name }));
-const heardAt = () => +$('wave').ariaValueNow;
+const heardAt = () => Math.floor(seconds(+$('wave').ariaValueNow));
 const chosenRow = () => [...$('list').children].findIndex((row) => row.querySelector('[aria-current]'));
 async function until(what, ms = 4000) {
   const end = performance.now() + ms;
@@ -73,7 +73,7 @@ async function until(what, ms = 4000) {
   return Boolean(what());
 }
 function point(type, part) {
-  const box = canvas.getBoundingClientRect();
+  const box = $('wave').getBoundingClientRect();
   $('wave').dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, pointerType: 'mouse', clientX: box.left + part * box.width, clientY: box.top + 20 }));
 }
 
