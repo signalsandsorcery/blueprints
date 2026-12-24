@@ -7,6 +7,7 @@
 //!                              │ events with                ▲
 //!                              │ exact frames               │
 //!                              └──────── ring ──────────────┘
+//!  pads, choice of sounds ──────────── ring ──────────────► Kit
 //! ```
 //!
 //! **The control side** ([`Control`]) owns the `procession` sequencer. It turns the pattern into a timeline, and every
@@ -17,6 +18,9 @@
 //! and for each block asks the player which events fall in it and at which offset. A note-on starts a voice in the
 //! `cantrips` sampler at that offset. The mix goes through the `cantrips` limiter and out. Nothing here allocates,
 //! locks or waits.
+//!
+//! **Another sound for a pad.** Every sample is decoded before audio starts, so choosing one sends only its number through
+//! a second ring. A voice holds a handle to the samples it plays, so a hit that is ringing keeps its sound.
 //!
 //! **Who owns what.** The device owns the sample rate: the engine is built in [`Process::prepare`], when the grant is
 //! known, and the control half is sent back through a channel. The audio side owns the frame count. The sequencer
@@ -40,15 +44,15 @@ use procession::{
 };
 use runecraft_core::handoff::{Consumer, Producer, ring};
 
-use crate::kit::{BASE_KEY, Kit, PADS};
+use crate::kit::{BASE_KEY, KITS, Kit, PADS, SAMPLES, Sound, Sounds};
 use crate::pattern::{Pattern, Step};
 
 /// Events the ring holds between the two threads.
 const EVENT_RING: usize = 4096;
 /// Hits the log ring holds until the control side reads them.
 const HIT_RING: usize = 8192;
-/// Taps the tap ring holds until the audio side plays them, at its next block.
-const TAP_RING: usize = 64;
+/// Taps and choices of sounds that can wait for the audio side, which takes them at its next block.
+const HAND_RING: usize = 64;
 /// Events the sequencer hands over per compile call.
 const PLAN_EVENTS: usize = 512;
 /// The smallest and largest block the engine sizes itself for. A larger callback is rendered in pieces.
@@ -69,7 +73,7 @@ pub struct Settings {
 impl Default for Settings {
     fn default() -> Settings {
         Settings {
-            voices: 48,
+            voices: 96,
             ceiling_db: LimiterConfig::SAFETY.ceiling_db,
             log_hits: false,
         }
@@ -83,6 +87,8 @@ pub struct Hit {
     pub frame: u64,
     /// The pad.
     pub pad: u8,
+    /// Which of the pad's sounds: a sample's number, or [`crate::kit::SYNTH`].
+    pub sound: u8,
     /// The sequencer velocity.
     pub velocity: u16,
 }
@@ -139,11 +145,13 @@ pub struct Applied {
     pub restarted: bool,
 }
 
-/// A pad struck by hand. It has no frame: it sounds at the start of the next block.
+/// What is done by hand and has no frame: it counts from the start of the next block.
 #[derive(Clone, Copy, Debug)]
-struct Tap {
-    pad: u8,
-    velocity: u16,
+enum ByHand {
+    /// Strike a pad.
+    Tap { pad: u8, velocity: u16 },
+    /// Choose the sounds of the hits that follow.
+    Choose(Sounds),
 }
 
 /// The control side. Use it from one thread at a time (put it in a `Mutex` to share it).
@@ -158,7 +166,8 @@ pub struct Control {
     sent: usize,
     caught_up: bool,
     to_audio: Producer<Event>,
-    taps: Producer<Tap>,
+    by_hand: Producer<ByHand>,
+    sounds: Sounds,
     hits: Consumer<Hit>,
     shared: Arc<Shared>,
 }
@@ -238,12 +247,31 @@ impl Control {
         pad < PADS
             && step != Step::Off
             && self
-                .taps
-                .push(Tap {
+                .by_hand
+                .push(ByHand::Tap {
                     pad: pad as u8,
                     velocity: step.velocity(),
                 })
                 .is_ok()
+    }
+
+    /// The sounds last chosen.
+    pub fn sounds(&self) -> &Sounds {
+        &self.sounds
+    }
+
+    /// Choose the sound of every pad, playing or not. Hits from the start of the next block on have the new sounds, and
+    /// what is ringing rings out with the old ones. A [`Control::tap`] after this already has the new sound.
+    ///
+    /// Every sound is in memory from the start, so this sends eight numbers and loads nothing. Returns false when a
+    /// number is not a sound's or too much is waiting.
+    pub fn choose(&mut self, sounds: Sounds) -> bool {
+        let known = sounds.iter().all(|n| usize::from(*n) <= SAMPLES);
+        let sent = known && self.by_hand.push(ByHand::Choose(sounds)).is_ok();
+        if sent {
+            self.sounds = sounds;
+        }
+        sent
     }
 
     /// Make `next` the pattern, from a frame a little ahead of the audio.
@@ -374,11 +402,11 @@ impl Control {
 struct Audio {
     kit: Kit,
     from_control: Consumer<Event>,
-    taps: Consumer<Tap>,
+    by_hand: Consumer<ByHand>,
     /// An event taken from the ring that the player had no room for yet.
     held: Option<Event>,
     player: Player,
-    pool: Pool<Arc<[f32]>>,
+    pool: Pool<Sound>,
     limiter: Limiter,
     left: Vec<f32>,
     right: Vec<f32>,
@@ -395,7 +423,7 @@ impl Audio {
         let Audio {
             kit,
             from_control,
-            taps,
+            by_hand,
             held,
             player,
             pool,
@@ -420,7 +448,7 @@ impl Audio {
         // 2. Start a voice for every tap, and for every note-on in this block at its offset.
         let start = *frame;
         let (mut hits, mut steals, mut refused, mut unlogged) = (0u64, 0u64, 0u64, 0u64);
-        let mut strike = |offset: u32, pad: usize, velocity: u16| {
+        let mut strike = |kit: &Kit, offset: u32, pad: usize, velocity: u16| {
             // Every hit is its own voice: a new hit never cuts the one before it on the same pad.
             let id = VoiceId(*next_voice);
             *next_voice += 1;
@@ -450,6 +478,7 @@ impl Audio {
                 let hit = Hit {
                     frame: start + u64::from(offset),
                     pad: pad as u8,
+                    sound: kit.chosen(pad),
                     velocity,
                 };
                 if let Some(log) = hit_log.as_mut()
@@ -459,8 +488,11 @@ impl Audio {
                 }
             }
         };
-        while let Some(tap) = taps.pop() {
-            strike(0, usize::from(tap.pad), tap.velocity);
+        while let Some(done) = by_hand.pop() {
+            match done {
+                ByHand::Tap { pad, velocity } => strike(kit, 0, usize::from(pad), velocity),
+                ByHand::Choose(sounds) => kit.choose(sounds),
+            }
         }
         player.render(start, frames as u32, &mut |offset: u32, event: &Event| {
             let Body::NoteOn { key, velocity, .. } = event.body else {
@@ -468,7 +500,7 @@ impl Audio {
             };
             let pad = usize::from(key.wrapping_sub(BASE_KEY));
             if pad < PADS {
-                strike(offset, pad, velocity);
+                strike(kit, offset, pad, velocity);
             }
         });
 
@@ -616,7 +648,7 @@ fn build(settings: &Settings, rate: u32, max_frames: u32) -> Result<(Control, Au
     let seq = Sequencer::new(config, Arc::clone(&map)).map_err(why)?;
 
     let (to_audio, from_control) = ring::<Event>(EVENT_RING);
-    let (tap, taps) = ring::<Tap>(TAP_RING);
+    let (hand, by_hand) = ring::<ByHand>(HAND_RING);
     let (hit_log, hits) = ring::<Hit>(HIT_RING);
     let shared = Arc::new(Shared::default());
     let limiter = Limiter::new(
@@ -640,14 +672,15 @@ fn build(settings: &Settings, rate: u32, max_frames: u32) -> Result<(Control, Au
         sent: 0,
         caught_up: false,
         to_audio,
-        taps: tap,
+        by_hand: hand,
+        sounds: KITS[0].1,
         hits,
         shared: Arc::clone(&shared),
     };
     let audio = Audio {
-        kit: Kit::synth(rate),
+        kit: Kit::new(rate)?,
         from_control,
-        taps,
+        by_hand,
         held: None,
         player: Player::new(PlayerCaps {
             queued_events: EVENT_RING,

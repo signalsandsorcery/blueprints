@@ -1,6 +1,8 @@
 registerProcessor('engine', class extends EngineProcessor {
-  tap(engine, { pad, value }) {
-    return engine.tap(pad, value);
+  // By hand: other sounds, a drum to strike, or both. The new sound is the one that is struck.
+  tap(engine, { sounds, pad, value }) {
+    const chosen = !sounds || engine.choose(+sounds.join(''));
+    return chosen && (pad === undefined || engine.tap(pad, value));
   }
 
   change(engine, { pattern, play }) {

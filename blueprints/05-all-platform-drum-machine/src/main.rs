@@ -15,9 +15,10 @@ use std::time::{Duration, Instant};
 use aethergate::{Direction, Host, OpenRequest};
 use aethergate_cpal::CpalHost;
 use drum_machine::engine::{self, Control, Settings};
-use drum_machine::kit::{PAD_INFO, pad_named};
+use drum_machine::kit::{KITS, PAD_INFO, Sounds, kit_named, pad_named};
 use drum_machine::pattern::{MAX_STEPS, Meter, Pattern, Step};
 use drum_machine::selftest;
+use drum_machine::shuffle::Shuffle;
 
 /// Every allocation in this program goes through `runecraft-rt`'s guarded allocator. If the audio callback ever
 /// allocates or frees, the program stops at once and says so, in debug and release builds alike. That is what makes
@@ -38,6 +39,7 @@ OPTIONS
   --tempo <bpm>        30 to 300 (default 120)
   --swing <percent>    50 to 75; 50 is straight (default 50)
   --meter <4/4|7/8>    (default 4/4)
+  --kit <name>         acoustic, electronic, hiphop or synth (default acoustic)
   --bars <n>           bars to render with --render (default 4)
   --rate <hz>          sample rate for --render (default 48000)
 
@@ -49,6 +51,10 @@ COMMANDS WHILE PLAYING
   kick 5               toggle a step: off, hit, accent, off (steps count from 1)
   kick 5 X             set a step: X accent, x hit, . off
   hat x.x.x.x.x.x.x.x. set a pad's whole row
+  kit electronic       change the kit
+  shuffle kick         another sound for one drum; its steps stay
+  shuffle              another sound for every drum
+  undo                 go back to the sounds before the last change of them
   clear, demo          empty the pattern, or bring the demo beat back
   show, status         print the pattern, or what the audio side has done
   help, quit
@@ -62,6 +68,7 @@ struct Args {
     bars: u64,
     rate: u32,
     pattern: Pattern,
+    sounds: Sounds,
 }
 
 fn parse_args(args: impl Iterator<Item = String>) -> Result<Args, String> {
@@ -73,6 +80,7 @@ fn parse_args(args: impl Iterator<Item = String>) -> Result<Args, String> {
         bars: 4,
         rate: 48_000,
         pattern: Pattern::demo(),
+        sounds: KITS[0].1,
     };
     let mut args = args;
     while let Some(arg) = args.next() {
@@ -92,10 +100,18 @@ fn parse_args(args: impl Iterator<Item = String>) -> Result<Args, String> {
                     .ok_or_else(|| format!("unknown meter {text}; use 4/4 or 7/8"))?;
                 out.pattern = out.pattern.with_meter(meter);
             }
+            "--kit" => out.sounds = kit(&value("--kit")?)?,
             other => return Err(format!("unknown option {other}; try --help")),
         }
     }
     Ok(out)
+}
+
+fn kit(name: &str) -> Result<Sounds, String> {
+    kit_named(name).ok_or_else(|| {
+        let names = KITS.map(|(name, _)| name).join(", ");
+        format!("unknown kit {name}; there are {names}")
+    })
 }
 
 fn number(text: &str) -> Result<f64, String> {
@@ -114,6 +130,12 @@ fn milli_bpm(text: &str) -> Result<u32, String> {
 enum Asked {
     /// The pattern was changed; apply it.
     Apply(Pattern),
+    /// Put these sounds on.
+    Choose(Sounds),
+    /// Another sound for one pad, or for all.
+    Shuffle(Option<usize>),
+    /// Back to the sounds before.
+    Undo,
     Play,
     Stop,
     Show,
@@ -143,6 +165,13 @@ fn read_line(pattern: &Pattern, line: &str) -> Asked {
             steps: Pattern::demo().steps,
             ..*pattern
         }),
+        ["kit", name] => kit(name).map_or_else(Asked::Unknown, Asked::Choose),
+        ["shuffle"] => Asked::Shuffle(None),
+        ["shuffle", pad] => match pad_named(pad) {
+            Some(pad) => Asked::Shuffle(Some(pad)),
+            None => Asked::Unknown(format!("there is no drum called {pad}")),
+        },
+        ["undo"] => Asked::Undo,
         ["tempo", bpm] => match milli_bpm(bpm) {
             Ok(m) => Asked::Apply(pattern.with_tempo(m)),
             Err(e) => Asked::Unknown(e),
@@ -217,11 +246,19 @@ fn main() {
     std::process::exit(code);
 }
 
+fn choose(control: &mut Control, sounds: Sounds) -> Result<(), String> {
+    match control.choose(sounds) {
+        true => Ok(()),
+        false => Err("the engine is too busy to take other sounds".into()),
+    }
+}
+
 /// Render the pattern to a WAV file with no audio device: the same engine, run by `aethergate`'s offline renderer.
 fn render(args: &Args, path: &str) -> Result<(), String> {
     const BLOCK: usize = 256;
     let (mut renderer, mut control) =
         engine::offline(Settings::default(), args.rate, BLOCK as u32)?;
+    choose(&mut control, args.sounds)?;
     control.apply(&args.pattern)?;
     let origin = control.play()?.effective;
     let bar = control.map().frame_at(args.pattern.meter.bar_ticks());
@@ -288,6 +325,7 @@ fn live(args: &Args) -> Result<i32, String> {
         granted.max_frames_per_call
     );
 
+    choose(&mut control, args.sounds)?;
     control.apply(&args.pattern)?;
     control.play()?;
     print!("{}", control.pattern().grid());
@@ -362,7 +400,10 @@ fn keep_feeding(
             let mut control = control.lock().unwrap_or_else(PoisonError::into_inner);
             if let Ok(Ok(mut fresh)) = ready.try_recv() {
                 let (pattern, playing) = (*control.pattern(), control.is_playing());
-                if fresh.apply(&pattern).is_ok() && (!playing || fresh.play().is_ok()) {
+                if fresh.choose(*control.sounds())
+                    && fresh.apply(&pattern).is_ok()
+                    && (!playing || fresh.play().is_ok())
+                {
                     *control = fresh;
                 }
             }
@@ -379,6 +420,13 @@ fn keep_feeding(
 fn talk(control: &Mutex<Control>, stopped: &dyn Fn() -> bool) {
     let stdin = std::io::stdin();
     let mut line = String::new();
+    let sounds = *control
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .sounds();
+    // Any number will do as a seed, so that each start shuffles differently.
+    let seed = std::process::id().wrapping_mul(0x9e37_79b9);
+    let mut shuffle = Shuffle::new(sounds, seed);
     loop {
         print!("> ");
         let _ = std::io::stdout().flush();
@@ -422,6 +470,13 @@ fn talk(control: &Mutex<Control>, stopped: &dyn Fn() -> bool) {
                     println!("heard from frame {frame}");
                 }
             }),
+            Asked::Choose(sounds) => put_on(&mut control, shuffle.choose(sounds)),
+            Asked::Shuffle(Some(pad)) => put_on(&mut control, shuffle.pad(pad)),
+            Asked::Shuffle(None) => put_on(&mut control, shuffle.all()),
+            Asked::Undo => match shuffle.undo() {
+                Some(sounds) => put_on(&mut control, sounds),
+                None => Err("there is nothing to undo".into()),
+            },
             Asked::Unknown(text) => {
                 println!("{text}");
                 Ok(())
@@ -431,6 +486,17 @@ fn talk(control: &Mutex<Control>, stopped: &dyn Fn() -> bool) {
             println!("{error}");
         }
     }
+}
+
+/// Make the chosen sounds heard, and say which they are.
+fn put_on(control: &mut Control, sounds: Sounds) -> Result<(), String> {
+    choose(control, sounds)?;
+    let names = PAD_INFO.iter().zip(sounds).map(|(info, n)| match n {
+        0 => format!("{} synth", info.name),
+        n => format!("{} {n}", info.name),
+    });
+    println!("{}", names.collect::<Vec<_>>().join(", "));
+    Ok(())
 }
 
 #[cfg(test)]
@@ -455,6 +521,8 @@ mod tests {
         assert!(args(&["--tempo"]).is_err());
         assert!(args(&["--meter", "3/4"]).is_err());
         assert!(args(&["--loud"]).is_err());
+        assert_eq!(args(&["--kit", "hiphop"]).unwrap().sounds, [3; 8]);
+        assert!(args(&["--kit", "jazz"]).is_err());
         assert!(args(&["--self-test"]).unwrap().self_test);
     }
 
@@ -514,6 +582,11 @@ mod tests {
         assert_eq!(read_line(&p, "  "), Asked::Nothing);
         assert_eq!(read_line(&p, "play"), Asked::Play);
         assert_eq!(read_line(&p, "quit"), Asked::Quit);
+        assert_eq!(read_line(&p, "kit synth"), Asked::Choose([0; 8]));
+        assert_eq!(read_line(&p, "shuffle"), Asked::Shuffle(None));
+        assert_eq!(read_line(&p, "shuffle snare"), Asked::Shuffle(Some(1)));
+        assert_eq!(read_line(&p, "undo"), Asked::Undo);
+        assert!(matches!(read_line(&p, "shuffle bell"), Asked::Unknown(_)));
         assert!(matches!(read_line(&p, "cowbell 3"), Asked::Unknown(_)));
         assert!(matches!(read_line(&p, "kick 3 loud"), Asked::Unknown(_)));
         assert!(matches!(read_line(&p, "tempo fast"), Asked::Unknown(_)));

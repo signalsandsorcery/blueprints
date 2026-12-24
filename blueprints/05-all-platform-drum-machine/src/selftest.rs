@@ -27,8 +27,9 @@ use orrery_time::TempoMap;
 use procession::Ticks;
 
 use crate::engine::{self, Control, Hit, Settings, Stats};
-use crate::kit::{Kit, PAD_INFO, velocity_gain};
+use crate::kit::{KITS, Kit, PAD_INFO, PADS, SYNTH, Sounds, velocity_gain};
 use crate::pattern::{Meter, Pattern, Step};
+use crate::shuffle::Shuffle;
 
 /// The sample rate of every scenario.
 pub const RATE: u32 = 48_000;
@@ -44,8 +45,10 @@ type Scenario = fn(&mut Report) -> Result<(), String>;
 
 /// Run every scenario and return the report. Print it with [`Report::render`]; exit with [`Report::exit_code`].
 pub fn run() -> Report {
-    let scenarios: [(&str, Scenario); 8] = [
+    let scenarios: [(&str, Scenario); 10] = [
         ("4/4 straight", straight),
+        ("sampled kits", sampled_kits),
+        ("shuffle while playing", shuffle_while_playing),
         ("block sizes", block_sizes),
         ("7/8 with swing", seven_eight_swing),
         ("hi-hat choke", choke),
@@ -76,16 +79,24 @@ struct Rig {
 }
 
 impl Rig {
+    /// The synthesized kit, which needs no files: its fingerprint depends on arithmetic alone.
     fn new() -> Result<Rig, String> {
+        Rig::with([SYNTH; PADS])
+    }
+
+    fn with(sounds: Sounds) -> Result<Rig, String> {
         let settings = Settings {
             log_hits: true,
             ..Settings::default()
         };
-        let (renderer, control) = engine::offline(settings, RATE, BLOCK as u32)?;
+        let (renderer, mut control) = engine::offline(settings, RATE, BLOCK as u32)?;
+        if !control.choose(sounds) {
+            return Err(format!("the sounds {sounds:?} were refused"));
+        }
         Ok(Rig {
             renderer,
             control,
-            kit: Kit::synth(RATE),
+            kit: Kit::new(RATE)?,
             left: Vec::new(),
             right: Vec::new(),
             hits: Vec::new(),
@@ -142,6 +153,7 @@ impl Rig {
 struct Stretch<'a> {
     pattern: &'a Pattern,
     map: &'a TempoMap,
+    sounds: Sounds,
     /// The output frame the stretch starts on, and the tick that sounds there.
     start: (u64, Ticks),
     /// Only hits from this frame up to (not including) the second one are listed.
@@ -162,6 +174,7 @@ fn expected(stretch: &Stretch<'_>) -> Vec<Hit> {
                 out.push(Hit {
                     frame,
                     pad: hit.pad as u8,
+                    sound: stretch.sounds[hit.pad],
                     velocity: hit.velocity,
                 });
             }
@@ -181,7 +194,7 @@ fn paste(kit: &Kit, hits: &[Hit], frames: usize) -> Vec<f32> {
     let mut out = vec![0.0f32; frames];
     for hit in hits {
         let gain = velocity_gain(hit.velocity);
-        let sound = kit.samples(usize::from(hit.pad));
+        let sound = kit.samples(usize::from(hit.pad), hit.sound);
         for (o, s) in out.iter_mut().skip(hit.frame as usize).zip(sound) {
             *o += s * gain;
         }
@@ -198,7 +211,8 @@ fn check_no_choke(kit: &Kit, hits: &[Hit]) -> Outcome {
             continue;
         }
         if let Some(before) = last {
-            let ends = before.frame + kit.samples(usize::from(before.pad)).len() as u64;
+            let ends =
+                before.frame + kit.samples(usize::from(before.pad), before.sound).len() as u64;
             if hit.frame < ends {
                 return Err(format!(
                     "the hi-hat at frame {} starts before the one at frame {} has ended (frame {ends})",
@@ -276,7 +290,16 @@ fn prove(report: &mut Report, name: &str, rig: &Rig, expected_hits: &[Hit]) {
 /// Apply a pattern, press play, and render `bars` bars and a little more. Returns the rig and the frame the first
 /// bar starts on.
 fn play(pattern: &Pattern, bars: u64, sizes: &[usize]) -> Result<(Rig, u64), String> {
-    let mut rig = Rig::new()?;
+    play_with([SYNTH; PADS], pattern, bars, sizes)
+}
+
+fn play_with(
+    sounds: Sounds,
+    pattern: &Pattern,
+    bars: u64,
+    sizes: &[usize],
+) -> Result<(Rig, u64), String> {
+    let mut rig = Rig::with(sounds)?;
     rig.control.apply(pattern)?;
     let origin = rig.control.play()?.effective;
     let bar = rig.control.map().frame_at(pattern.meter.bar_ticks());
@@ -288,6 +311,7 @@ fn whole(pattern: &Pattern, rig: &Rig, origin: u64) -> Vec<Hit> {
     expected(&Stretch {
         pattern,
         map: rig.control.map(),
+        sounds: *rig.control.sounds(),
         start: (origin, 0),
         window: (0, rig.frames()),
     })
@@ -343,6 +367,11 @@ fn straight(report: &mut Report) -> Result<(), String> {
             seconds / took.max(1e-9)
         ),
     );
+    note_fingerprint(report, name, &rig);
+    Ok(())
+}
+
+fn note_fingerprint(report: &mut Report, name: &str, rig: &Rig) {
     report.note(
         format!("{name}: fingerprint"),
         format!(
@@ -351,6 +380,85 @@ fn straight(report: &mut Report) -> Result<(), String> {
             rig.left.len()
         ),
     );
+}
+
+/// The same four bars with each of the kits made of samples.
+fn sampled_kits(report: &mut Report) -> Result<(), String> {
+    for (kit, sounds) in KITS.iter().filter(|(_, s)| s[0] != SYNTH) {
+        let name = format!("4/4 straight, {kit} kit");
+        let pattern = Pattern::demo();
+        let (rig, origin) = play_with(*sounds, &pattern, 4, &[BLOCK])?;
+        prove(report, &name, &rig, &whole(&pattern, &rig, origin));
+        note_fingerprint(report, &name, &rig);
+    }
+    Ok(())
+}
+
+/// Two hundred presses of Shuffle, one every 40 ms or so, while a busy pattern plays. A hit has the sound that was on
+/// when its block was rendered, and keeps it to its end however many presses follow.
+fn shuffle_while_playing(report: &mut Report) -> Result<(), String> {
+    let name = "shuffle while playing";
+    let pattern = Pattern::empty()
+        .with_tempo(133_700)
+        .with_row("kick", "X..x....x..x....")
+        .with_row("snare", "....X..x....X...")
+        .with_row("hat", "x.x...x...x.x...")
+        .with_row("rim", ".x.......x....x.")
+        .with_row("lotom", ".....x...x......")
+        .with_row("hitom", "..........x....x");
+    let mut shuffle = Shuffle::new(KITS[0].1, 1);
+    let mut rig = Rig::with(shuffle.sounds())?;
+    rig.control.apply(&pattern)?;
+    let origin = rig.control.play()?.effective;
+
+    // The sounds that are on, and the frame from which on.
+    let mut chosen = vec![(0, shuffle.sounds())];
+    for press in 0..200usize {
+        rig.render_to(
+            rig.frames() + 1_700 + 100 * (press as u64 % 7),
+            &[BLOCK, 64],
+        )?;
+        // Every tenth press is "shuffle all".
+        let sounds = match press % 10 {
+            9 => shuffle.all(),
+            _ => shuffle.pad(press % PADS),
+        };
+        if !rig.control.choose(sounds) {
+            return Err(format!("press {press} was refused"));
+        }
+        chosen.push((rig.frames(), sounds));
+    }
+    rig.render_to(rig.frames() + u64::from(RATE), &[BLOCK])?;
+
+    let mut hits = whole(&pattern, &rig, origin);
+    for hit in &mut hits {
+        let on = chosen.iter().rev().find(|(from, _)| *from <= hit.frame);
+        hit.sound = on.map_or(0, |(_, sounds)| sounds[usize::from(hit.pad)]);
+    }
+    let mut heard: Vec<(u8, u8)> = hits.iter().map(|h| (h.pad, h.sound)).collect();
+    heard.sort_unstable();
+    heard.dedup();
+    let rings_on = |h: &&Hit| {
+        let end = h.frame + rig.kit.samples(usize::from(h.pad), h.sound).len() as u64;
+        let changed = |(from, sounds): &(u64, Sounds)| {
+            (h.frame + 1..end).contains(from) && sounds[usize::from(h.pad)] != h.sound
+        };
+        chosen.iter().any(changed)
+    };
+    let ringing = hits.iter().filter(rings_on).count();
+    report.check(
+        format!("{name}: the scenario changes sounds that are heard and that ring"),
+        if heard.len() >= 40 && ringing >= 20 {
+            Ok(format!(
+                "{} hits with {} different sounds; {ringing} were still ringing when their pad was changed",
+                hits.len(),
+                heard.len()
+            ))
+        } else {
+            Err(format!("{} sounds, {ringing} ringing", heard.len()))
+        },
+    );
+    prove(report, name, &rig, &hits);
     Ok(())
 }
 
@@ -461,11 +569,13 @@ fn choke(report: &mut Report) -> Result<(), String> {
     let open = Hit {
         frame: origin,
         pad: 3,
+        sound: SYNTH,
         velocity: Step::Accent.velocity(),
     };
     let closed = Hit {
         frame: origin + 6_000,
         pad: 2,
+        sound: SYNTH,
         velocity: Step::Accent.velocity(),
     };
     let frames = rig.left.len();
@@ -519,6 +629,7 @@ fn pads_and_light(report: &mut Report) -> Result<(), String> {
     let tap = Hit {
         frame: 1_000,
         pad: 4,
+        sound: SYNTH,
         velocity: Step::Accent.velocity(),
     };
     report.check(
@@ -681,18 +792,21 @@ fn live_changes(report: &mut Report) -> Result<(), String> {
     let mut hits = expected(&Stretch {
         pattern: &first,
         map: &fast,
+        sounds: [SYNTH; PADS],
         start: (origin, 0),
         window: (0, change),
     });
     hits.extend(expected(&Stretch {
         pattern: &slower,
         map: &slow,
+        sounds: [SYNTH; PADS],
         start: (change, tick),
         window: (change, edit),
     }));
     hits.extend(expected(&Stretch {
         pattern: &edited,
         map: &slow,
+        sounds: [SYNTH; PADS],
         start: (change, tick),
         window: (edit, end),
     }));
@@ -768,7 +882,7 @@ fn ceiling(report: &mut Report) -> Result<(), String> {
 }
 
 /// Once it is playing, four bars must not allocate at all: not in the callback, and not on the control side
-/// either (compiling events and feeding the ring).
+/// either (compiling events, feeding the ring, choosing sounds).
 fn allocations(report: &mut Report) -> Result<(), String> {
     let name = "allocations";
     let pattern = Pattern::demo().with_tempo(174_000).with_swing(58);
@@ -779,11 +893,19 @@ fn allocations(report: &mut Report) -> Result<(), String> {
     // A bar to warm up: every voice, queue and table has been used once.
     rig.render_quietly(bar)?;
     let before = rig.control.stats();
+    let kits: Vec<Sounds> = KITS.iter().map(|(_, sounds)| *sounds).collect();
     let watch = AllocWatch::start();
-    rig.render_quietly(4 * bar)?;
+    // Another kit every sixteenth note or so.
+    for turn in 0..64 {
+        rig.control.choose(kits[turn % kits.len()]);
+        rig.render_quietly(bar / 16)?;
+    }
     let outcome = watch.check_none();
     let after = rig.control.stats();
-    report.check(format!("{name}: none in four bars of playing"), outcome);
+    report.check(
+        format!("{name}: none in four bars of playing with 64 changes of the kit"),
+        outcome,
+    );
     report.check(
         format!("{name}: and it was playing"),
         if after.hits > before.hits + 40 {
@@ -812,6 +934,7 @@ mod tests {
         let hits = expected(&Stretch {
             pattern: &pattern,
             map: &map,
+            sounds: [SYNTH; PADS],
             start: (1_000, 0),
             window: (0, 200_000),
         });
@@ -821,6 +944,7 @@ mod tests {
         let late = expected(&Stretch {
             pattern: &pattern,
             map: &map,
+            sounds: [SYNTH; PADS],
             start: (500, 2 * STEP_TICKS),
             window: (0, 100_000),
         });
@@ -830,10 +954,11 @@ mod tests {
 
     #[test]
     fn the_reference_is_the_sound_at_its_frame_times_its_gain() {
-        let kit = Kit::synth(RATE);
+        let kit = Kit::new(RATE).unwrap();
         let hit = Hit {
             frame: 10,
             pad: 0,
+            sound: SYNTH,
             velocity: Step::On.velocity(),
         };
         let out = paste(&kit, &[hit], 100);
@@ -841,7 +966,7 @@ mod tests {
         let gain = velocity_gain(hit.velocity);
         assert_eq!(
             out[10..100],
-            kit.samples(0)[..90]
+            kit.samples(0, SYNTH)[..90]
                 .iter()
                 .map(|s| s * gain)
                 .collect::<Vec<_>>()[..]
@@ -850,10 +975,11 @@ mod tests {
 
     #[test]
     fn overlapping_hats_make_the_reference_invalid() {
-        let kit = Kit::synth(RATE);
+        let kit = Kit::new(RATE).unwrap();
         let hat = |frame| Hit {
             frame,
             pad: 2,
+            sound: SYNTH,
             velocity: u16::MAX,
         };
         assert!(check_no_choke(&kit, &[hat(0), hat(1_920)]).is_ok());

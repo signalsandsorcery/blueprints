@@ -5,7 +5,7 @@
 //! of the engine live here:
 //!
 //! - [`render`] is the audio callback. It pumps the control side and renders one block. It never allocates.
-//! - [`set_step`], [`apply`], [`play`], [`stop`] and [`tap`] are called from a message handler, between two callbacks.
+//! - [`set_step`], [`apply`], [`play`], [`stop`], [`choose`] and [`tap`] are called from a message handler, between two callbacks.
 //!   [`apply`] allocates, because `procession` takes a new timeline by reference to `Vec`s.
 //!
 //! The device half is `aethergate-web`'s [`WebRunner`], which runs the very same `Process` as the desktop app.
@@ -18,6 +18,7 @@ use std::cell::RefCell;
 use aethergate_web::WebRunner;
 use blueprint_web::{DARK, Lights};
 use drum_machine::engine::{self, Control, Settings};
+use drum_machine::kit::PADS;
 use drum_machine::pattern::{Meter, Pattern, Step};
 
 /// The most frames [`render`] does at once: what browsers ask a worklet for. A change is heard three blocks ahead at
@@ -167,4 +168,17 @@ pub extern "C" fn stop() -> bool {
 #[unsafe(no_mangle)]
 pub extern "C" fn tap(pad: usize, value: u32) -> bool {
     with(|m| m.control.tap(pad, step(value))).unwrap_or(false)
+}
+
+/// Choose each pad's sound, playing or not: eight digits from 0 to 8, the first pad's first, read as one number. 0 is the
+/// synthesized sound. Hits from the next block on have it, and so has a [`tap`] after this. False if it is no such number.
+#[unsafe(no_mangle)]
+pub extern "C" fn choose(digits: u32) -> bool {
+    let mut sounds = [0; PADS];
+    let mut rest = digits;
+    for sound in sounds.iter_mut().rev() {
+        *sound = (rest % 10) as u8;
+        rest /= 10;
+    }
+    rest == 0 && with(|m| m.control.choose(sounds)).unwrap_or(false)
 }
