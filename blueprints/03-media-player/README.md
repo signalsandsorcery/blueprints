@@ -64,7 +64,7 @@ rustup target add wasm32-unknown-unknown        # once
 cargo run --release -p media-player-web         # writes web/dist/media-player.html
 ```
 
-The result is one HTML file of about 410 KB with everything in it. Put it on any web host that serves `https`, or
+The result is one HTML file of about 430 KB with everything in it. Put it on any web host that serves `https`, or
 double-click it. It loads nothing from anywhere and sends nothing.
 
 - Press Play, or open your own files. You can also drop them anywhere on the page.

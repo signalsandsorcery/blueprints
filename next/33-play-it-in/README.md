@@ -95,7 +95,7 @@ rustup target add wasm32-unknown-unknown   # once
 cargo run --release -p play-it-in-web      # writes 33-play-it-in/web/dist/play-it-in.html
 ```
 
-The result is one HTML file of about 590 KB with everything in it. Put it on any web host, or double-click it. It
+The result is one HTML file of about 530 KB with everything in it. Put it on any web host, or double-click it. It
 loads nothing from anywhere and sends nothing.
 
 Press **Play**: four bars go round with a click on every beat. Play over them: the letters `A W S E D …` are piano

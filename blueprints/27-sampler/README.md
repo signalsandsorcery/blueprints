@@ -61,7 +61,7 @@ rustup target add wasm32-unknown-unknown     # once
 cargo run --release -p sampler-web           # writes web/dist/sampler.html
 ```
 
-The result is one HTML file of about 430 KB with everything in it. Put it on any web host that serves `https`, or
+The result is one HTML file of about 420 KB with everything in it. Put it on any web host that serves `https`, or
 double-click it. It loads nothing from anywhere and sends nothing.
 
 - Drag the marks in the wave: blue for what is played, green for what repeats. Or type the places in seconds.

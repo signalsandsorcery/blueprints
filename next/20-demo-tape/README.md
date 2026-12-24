@@ -90,7 +90,7 @@ rustup target add wasm32-unknown-unknown   # once
 cargo run --release -p demo-tape-web       # writes 20-demo-tape/web/dist/demo-tape.html
 ```
 
-The result is one HTML file of about 350 KB with everything in it. Put it on any web host that serves `https`, or
+The result is one HTML file of about 280 KB with everything in it. Put it on any web host that serves `https`, or
 double-click it; a browser gives a microphone only to a page from `https` or from this computer. It loads nothing
 from anywhere and sends nothing. The build also writes `web/dist/test.html`, the same page with one more button, which
 works the real controls and reports. Its microphone is a tone made in the page: no real one is opened.

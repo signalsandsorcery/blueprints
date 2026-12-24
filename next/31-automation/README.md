@@ -73,7 +73,7 @@ twice to take it out. A knob goes with its curve while it plays, and your hand o
 cargo run --release -p automation-web      # writes 31-automation/web/dist/automation.html
 ```
 
-The result is one HTML file of about 530 KB with everything in it. Put it on any web host that serves `https`, or
+The result is one HTML file of about 480 KB with everything in it. Put it on any web host that serves `https`, or
 double-click it. It loads nothing from anywhere and sends nothing. The build also writes `web/dist/test.html`, the same
 page with one more button, which works the real controls and reports.
 

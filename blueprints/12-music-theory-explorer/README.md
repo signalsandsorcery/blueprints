@@ -79,7 +79,7 @@ rustup target add wasm32-unknown-unknown        # once
 cargo run --release -p music-theory-web         # writes web/dist/music-theory-explorer.html
 ```
 
-The result is one HTML file of about 650 KB with everything in it. Put it on any web host that serves `https`, or double-click it.
+The result is one HTML file of about 680 KB with everything in it. Put it on any web host that serves `https`, or double-click it.
 It loads nothing from anywhere and sends nothing.
 
 - Press a chord. The outlined ones are the best next chords, and the bar at the foot of each card says how strongly the
