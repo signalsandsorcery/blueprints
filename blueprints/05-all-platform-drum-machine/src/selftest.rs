@@ -21,7 +21,7 @@ use std::time::Instant;
 use aethergate::Offline;
 use blueprint_testkit::{
     AllocWatch, Outcome, Report, check_ceiling, check_fingerprint, check_identical,
-    check_no_clicks, check_null, check_same, check_silent, from_db, peak,
+    check_no_clicks, check_noticed, check_null, check_same, check_silent, from_db, peak,
 };
 use orrery_time::TempoMap;
 use procession::Ticks;
@@ -344,6 +344,15 @@ fn straight(report: &mut Report) -> Result<(), String> {
         check_same("kicks", &kicks, &by_hand),
     );
     prove(report, name, &rig, &hits);
+    // The deliberate break: the same null test, with one hit pasted one frame late.
+    let mut late = hits.clone();
+    let middle = late.len() / 2;
+    late[middle].frame += 1;
+    let broken = paste(&rig.kit, &late, rig.left.len());
+    report.check(
+        format!("{name}: one hit a single frame late is noticed"),
+        check_noticed(check_null(&rig.left, &broken, NULL_DB)),
+    );
 
     let seconds = rig.frames() as f64 / f64::from(RATE);
     report.note(

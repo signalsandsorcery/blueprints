@@ -166,6 +166,10 @@ and the app has no code for that.
 `--self-test` builds the same engine, renders with no device and checks what came out. It prints one line per check and
 exits 0 only if all pass. `cargo test` runs it too.
 
+**Its role among the blueprints:** this one tests the join between musical time and a loop whose bars have different meters, up to a
+continuous piece from 7/8 into 5/4 and back to the start. No other blueprint tests that. **The deliberate break** is in
+the first scenario: one note is moved by a single frame, and the null test has to notice.
+
 | Scenario | What it proves |
 | --- | --- |
 | Four chords | C, G, Am, F. Every note starts and ends on the frame worked out from whole numbers, and the audio equals a reference to 90 dB or better. |

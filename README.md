@@ -6,13 +6,22 @@ crates on crates.io: a timeline sequencer, a sampler, an audio device layer, a r
 A **blueprint** is a complete small app built from those crates and nothing else of ours. Read one to see how the
 pieces fit, copy one to start your own, or run one to check the crates on your machine.
 
+### In your browser
+
+Each of these is one web page in one file, and works in a terminal too.
+
 | Blueprint | What it is | Crates it shows |
 | --- | --- | --- |
 | [01: wave editor](blueprints/01-wave-editor/) | Cut, copy, paste, fade and repair a recording, down to the single sample, with an exact Undo. On the command line, and as [a web page in one file](blueprints/01-wave-editor/README.md#run-it-in-a-browser). [Tutorial](blueprints/01-wave-editor/TUTORIAL.md) | `scriptorium-codec`, `cantrips`, `aethergate`, `aethergate-cpal`, `aethergate-web`, `runecraft-core`, `runecraft-rt` |
 | [03: media player](blueprints/03-media-player/) | Open some WAV or AIFF files. No gap between them, no click when you jump, and any stretch repeats. In a terminal, and as [a web page in one file](blueprints/03-media-player/README.md#run-it-in-a-browser). [Tutorial](blueprints/03-media-player/TUTORIAL.md) | `cantrips`, `scriptorium-codec`, `aethergate`, `aethergate-cpal`, `aethergate-web`, `runecraft-core`, `runecraft-rt` |
 | [05: all-platform drum machine](blueprints/05-all-platform-drum-machine/) | Eight drums with eight samples each, Shuffle, sixteen steps, swing, 4/4 or 7/8, changes while it plays. In a terminal, and as [a web page in one file](blueprints/05-all-platform-drum-machine/README.md#run-it-in-a-browser). [Tutorial](blueprints/05-all-platform-drum-machine/TUTORIAL.md) | `procession`, `orrery-time`, `cantrips`, `aethergate`, `aethergate-cpal`, `aethergate-web`, `runecraft-core`, `runecraft-rt`, `scriptorium-codec` |
-| [06: count-in recorder](blueprints/06-count-in-recorder/) | A metronome counts in, the input is recorded from the downbeat and lined up with what was heard; every missing frame counted and named. [Tutorial](blueprints/06-count-in-recorder/TUTORIAL.md) | `orrery-time`, `aethergate`, `aethergate-cpal`, `runecraft-core`, `runecraft-rt`, `cantrips`, `scriptorium-codec` |
 | [12: music theory explorer](blueprints/12-music-theory-explorer/) | Press a chord, hear it, and see where it leads and why. Up to eight bars in a loop, each with its own chord and meter. In a terminal, and as [a web page in one file](blueprints/12-music-theory-explorer/README.md#run-it-in-a-browser). [Tutorial](blueprints/12-music-theory-explorer/TUTORIAL.md) | `procession`, `orrery-time`, `cantrips`, `aethergate`, `aethergate-cpal`, `aethergate-web`, `runecraft-core`, `runecraft-rt`, `scriptorium-codec` |
+
+### On your computer
+
+| Blueprint | What it is | Crates it shows |
+| --- | --- | --- |
+| [06: count-in recorder](blueprints/06-count-in-recorder/) | A metronome counts in, the input is recorded from the downbeat and lined up with what was heard; every missing frame counted and named. [Tutorial](blueprints/06-count-in-recorder/TUTORIAL.md) | `orrery-time`, `aethergate`, `aethergate-cpal`, `runecraft-core`, `runecraft-rt`, `cantrips`, `scriptorium-codec` |
 
 More blueprints will be added here, each in its own folder under `blueprints/`.
 
@@ -73,6 +82,8 @@ A blueprint shows the components at work, so its documents have the same parts e
 - **The tutorial**, `TUTORIAL.md`: the app built in steps. Each step adds one component, shows the lines of the real
   source that use it, and ends with a command and something to hear or see.
 - **Gaps**: what the crates do not give yet.
+- **One test role.** Each blueprint tests a join between crates that no other one tests, and its README names it. Its
+  self-test also breaks something on purpose and has to notice.
 - **A test for all of it.** `tests/docs.rs` compares the formula with the `Cargo.toml` files and finds each piece of the
   tutorial's code in the source, so neither can go out of date unseen. The self-test proves the sound.
 

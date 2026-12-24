@@ -111,6 +111,10 @@ prints one line per check and exits 0 only if all pass. `cargo test` runs it too
 different periods (256 and 480 frames), count frames from unrelated numbers, start at different times and report
 latencies, so nothing lines up by accident.
 
+**Its role among the blueprints:** this one tests the join between two devices, one that plays and one that records, each with a
+clock and a delay of its own. No other blueprint opens an input. **The deliberate break** is under Aligned take: a take one
+frame late has to be noticed.
+
 | Scenario | What it proves |
 | --- | --- |
 | Click track | Every click is on its beat's frame, with accents on the bars, at 133.7 bpm where no beat is a round number. |

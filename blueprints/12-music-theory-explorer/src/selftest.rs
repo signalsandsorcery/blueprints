@@ -10,8 +10,8 @@ use std::sync::Arc;
 
 use aethergate::Offline;
 use blueprint_testkit::{
-    AllocWatch, Outcome, Report, check_fingerprint, check_identical, check_no_clicks, check_null,
-    check_same, check_silent, peak,
+    AllocWatch, Outcome, Report, check_fingerprint, check_identical, check_no_clicks, check_noticed,
+    check_null, check_same, check_silent, peak,
 };
 use cantrips::sampler::{Note, NoteId, Pool, SamplerConfig};
 use procession::PPQ;
@@ -301,6 +301,20 @@ fn four_chords(report: &mut Report) -> Result<(), String> {
     report.check(
         format!("{name}: fingerprint"),
         check_fingerprint(&rig.left, 0x7273_f6f5_f45d_af6c),
+    );
+    // The deliberate break: the same null test, with one note starting one frame late.
+    let end = rig.frames();
+    let start = rig.log.iter().map(|h| h.frame).min().unwrap_or(0);
+    let mut late = expected(&song, start, end);
+    let middle = late.len() / 2;
+    late[middle].from += 1;
+    report.check(
+        format!("{name}: one note a single frame late is noticed"),
+        check_noticed(check_null(
+            &rig.left,
+            &reference(&late, end as usize)?,
+            NULL_DB,
+        )),
     );
     // By hand: a beat at 100 a minute is 28 800 frames, so a bar is 115 200. Middle C is in C, Am and F.
     let origin = rig.log.iter().map(|h| h.frame).min().unwrap_or(0);

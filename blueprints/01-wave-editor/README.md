@@ -163,6 +163,10 @@ sample keeps exactly the level it had. No edit has to know about fades.
 exits 0 only if all pass. `cargo test` runs it too. The file is noise, in which every frame differs from every other. What an
 edit should give is worked out beside it by moving samples in a plain list.
 
+**Its role among the blueprints:** this one tests the join between a file and a list of edits over it. The samples are read out of
+order, backwards and in pieces while they play, and the list can change under the player. No other blueprint tests that.
+**The deliberate break** is under Joins: with smoothing off, a cut in the middle of a wave has to be found as a click.
+
 | Scenario | What it proves |
 | --- | --- |
 | Cut and paste | At the same place it is the file bit for bit, smoothing on or off, and one piece again. So is a stretch turned round, cut, pasted and turned back. |

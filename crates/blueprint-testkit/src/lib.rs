@@ -133,6 +133,15 @@ pub fn null_depth_db(actual: &[f32], reference: &[f32]) -> f64 {
     }
 }
 
+/// A deliberate break: the same check on something made wrong on purpose. It passes if the check finds the fault, so a
+/// check that has stopped looking is seen.
+pub fn check_noticed(check: Outcome) -> Outcome {
+    match check {
+        Ok(text) => Err(format!("not noticed: {text}")),
+        Err(text) => Ok(text),
+    }
+}
+
 /// The null test: `actual` equals `reference` to within `limit_db` (a negative number such as −90).
 ///
 /// On failure it names the first frame whose difference is above the limit, which is usually where the bug is.
