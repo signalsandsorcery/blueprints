@@ -49,6 +49,14 @@ fn read(path: &Path) -> Result<String, String> {
     Ok(text.replace("\r\n", "\n"))
 }
 
+/// Whether a document still has a mark like `@@SIZE@@`, which stands where a measured figure is to be filled in.
+fn finished(name: &str, text: &str) -> Result<(), String> {
+    match text.lines().find(|line| line.contains("@@")) {
+        Some(line) => Err(format!("{name} is not finished: {}", line.trim())),
+        None => Ok(()),
+    }
+}
+
 /// The text of the section with this heading, up to the next heading of the same level.
 fn section<'a>(text: &'a str, heading: &str) -> Option<&'a str> {
     let (_, rest) = text.split_once(&format!("\n## {heading}\n"))?;
@@ -171,6 +179,7 @@ fn workspace(folder: &Path) -> Result<String, String> {
 
 fn formula(folder: &Path) -> Result<BTreeMap<String, Row>, String> {
     let readme = read(&folder.join("README.md"))?;
+    finished("README.md", &readme)?;
     let table =
         section(&readme, "The formula").ok_or("README.md has no section \"The formula\"")?;
     let mut rows = BTreeMap::new();
@@ -261,6 +270,7 @@ pub fn check_tutorial(folder: &str) -> Outcome {
     let folder = Path::new(folder);
     let mut missing: BTreeSet<String> = formula(folder)?.into_keys().collect();
     let text = read(&folder.join("TUTORIAL.md"))?;
+    finished("TUTORIAL.md", &text)?;
     let mut pieces = 0;
     for step in text.split("\n## ").filter(|s| s.starts_with("Step ")) {
         let title = step.lines().next().unwrap_or_default();
@@ -394,6 +404,16 @@ mod tests {
             |folder: &str| format!("[`b`]({OURS}x/tree/{COMMIT}/crates/{folder}) at `0123456`");
         assert_eq!(component(&deep("b")), Some("b"));
         assert_eq!(component(&deep("c")), None);
+    }
+
+    #[test]
+    fn a_mark_that_is_left_is_found() {
+        assert!(finished("README.md", "The page is 1 MB.\n").is_ok());
+        let left = finished("README.md", "# A\nThe page is @@SIZE@@.\n");
+        assert_eq!(
+            left.unwrap_err(),
+            "README.md is not finished: The page is @@SIZE@@."
+        );
     }
 
     #[test]

@@ -1,9 +1,9 @@
-//! The worklet's callback allocates nothing.
+//! The worklet's callback asks for no memory and frees none.
 //!
 //! `runecraft-rt`'s guarded allocator does not build for the browser, so this runs the same exported functions
 //! natively, in the order `worklet.js` calls them, and counts there. No test harness: nothing else may be running.
 
-use blueprint_testkit::{AllocWatch, Report};
+use blueprint_testkit::{AllocWatch, Report, as_callback};
 use drum_machine_web as web;
 
 #[global_allocator]
@@ -32,10 +32,12 @@ fn main() {
             // Another sound for every pad, all different.
             web::choose([12_345_678, 87_654_321, 11_111_111, 0][block / 100 % 4]);
         }
-        web::render(128);
-        while web::next_light() {
-            lights += 1;
-        }
+        as_callback(|| {
+            web::render(128);
+            while web::next_light() {
+                lights += 1;
+            }
+        });
     }
     report.check(
         "a minute in blocks of 128 frames, with 225 changes of the kit",

@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Before and after</title>
+<style>
+  :root { color-scheme: dark; --ground: #14171a; --card: #1d2226; --text: #e8eaeb; --quiet: #9aa4ab; --was: #5f6d77; --is: #f2b134; }
+  body { margin: 0; padding: 2rem 1rem 6rem; background: var(--ground); color: var(--text); font: 1rem/1.45 system-ui, sans-serif; }
+  main { max-width: 60rem; margin: auto; }
+  h1 { font-size: 1.6rem; margin: 0 0 .5rem; }
+  label { display: inline-block; margin-bottom: 1.5rem; }
+  article { background: var(--card); border-radius: .75rem; padding: 1rem 1.25rem; margin-bottom: 1rem; }
+  h2 { font-size: 1.15rem; margin: 0; display: inline; overflow-wrap: anywhere; }
+  h2 + p { display: inline; margin-left: .75rem; color: var(--quiet); }
+  .wave { position: relative; height: 8rem; margin: .75rem 0; cursor: pointer; }
+  svg { width: 100%; height: 100%; display: block; }
+  path { fill: none; vector-effect: non-scaling-stroke; stroke-width: 1.6; }
+  .before { stroke: var(--was); }
+  .after { stroke: var(--is); opacity: .85; }
+  .peak { stroke: var(--quiet); stroke-width: 1; stroke-dasharray: 3 5; }
+  [data-heard=before] .before { stroke: var(--text); }
+  [data-heard=before] .after { opacity: .25; }
+  .wave i { position: absolute; top: 0; bottom: 0; left: 0; width: 2px; background: var(--text); visibility: hidden; }
+  [data-heard] .wave i { visibility: visible; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; }
+  .row p { margin: 0; color: var(--quiet); }
+  button { font: inherit; min-width: 6rem; padding: .6rem 1rem; border: 2px solid var(--was); border-radius: .5rem; background: none; color: inherit; cursor: pointer; }
+  button[aria-pressed=true] { background: var(--is); border-color: var(--is); color: #14171a; }
+  button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+  table { border-spacing: .9rem 0; font-variant-numeric: tabular-nums; }
+  th { font-weight: 400; color: var(--quiet); text-align: right; }
+  td { text-align: right; } td:last-child { text-align: left; color: var(--quiet); }
+  td:nth-child(3) { color: var(--is); }
+</style>
+<main>
+<h1>Before and after</h1>
+<label><input type="checkbox" id="even" checked> Play both equally loud, so that only the sound differs</label>
+<p id="says" role="status"></p>
+<!-- songs -->
+</main>
+<script>
+  // One song plays at a time, in one of its two versions. The other version takes over at the same place.
+  const even = document.getElementById('even');
+  const says = document.getElementById('says');
+  let heard; // the version that plays, as an audio element
+
+  const level = (audio) => {
+    const louder = +audio.closest('article').dataset.louder;
+    const isAfter = audio.previousElementSibling?.tagName === 'AUDIO';
+    const down = !even.checked ? 0 : isAfter ? Math.max(0, louder) : Math.max(0, -louder);
+    return 10 ** (-down / 20);
+  };
+
+  function halt() {
+    if (!heard) return;
+    heard.pause();
+    const song = heard.closest('article');
+    delete song.dataset.heard;
+    for (const button of song.querySelectorAll('button')) button.ariaPressed = false;
+    heard = undefined;
+  }
+
+  async function play(song, version, share) {
+    const [before, after] = song.querySelectorAll('audio');
+    const [next, other] = version === 'after' ? [after, before] : [before, after];
+    const again = heard === next && share === undefined;
+    const at = heard === next || heard === other ? heard.currentTime : other.currentTime || next.currentTime;
+    halt();
+    if (again) return;
+    says.textContent = '';
+    heard = next;
+    song.dataset.heard = version;
+    song.querySelector(`[data-play=${version}]`).ariaPressed = true;
+    next.volume = level(next);
+    try {
+      if (!next.duration) {
+        next.load();
+        await new Promise((ready, fail) => { next.onloadedmetadata = ready; next.onerror = fail; });
+      }
+      next.currentTime = share === undefined ? (at < next.duration ? at : 0) : share * next.duration;
+      if (heard === next) await next.play();
+    } catch (error) {
+      if (heard !== next || error.name === 'AbortError') return;
+      halt();
+      says.textContent = `This browser cannot play ${decodeURIComponent(next.getAttribute('src'))}. Is the file still there?`;
+    }
+  }
+
+  for (const song of document.querySelectorAll('article')) {
+    for (const button of song.querySelectorAll('button')) {
+      button.ariaPressed = false;
+      button.onclick = () => play(song, button.dataset.play);
+    }
+    song.querySelector('.wave').onclick = ({ clientX, currentTarget }) => {
+      const { left, width } = currentTarget.getBoundingClientRect();
+      play(song, song.dataset.heard ?? 'after', (clientX - left) / width);
+    };
+    for (const audio of song.querySelectorAll('audio')) audio.onended = () => { audio.currentTime = 0; halt(); };
+  }
+  even.onchange = () => { if (heard) heard.volume = level(heard); };
+
+  (function follow() {
+    if (heard?.duration) {
+      heard.closest('article').querySelector('i').style.left = `${100 * heard.currentTime / heard.duration}%`;
+    }
+    requestAnimationFrame(follow);
+  }());
+</script>
+</html>

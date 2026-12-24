@@ -22,6 +22,7 @@ Each of these is one web page in one file, and works in a terminal too.
 | Blueprint | What it is | Crates it shows |
 | --- | --- | --- |
 | [06: count-in recorder](blueprints/06-count-in-recorder/) | A metronome counts in, the input is recorded from the downbeat and lined up with what was heard; every missing frame counted and named. [Tutorial](blueprints/06-count-in-recorder/TUTORIAL.md) | `orrery-time`, `aethergate`, `aethergate-cpal`, `runecraft-core`, `runecraft-rt`, `cantrips`, `scriptorium-codec` |
+| [15: mastering command line](blueprints/15-mastering-command-line/) | A folder of songs in, the same songs out at one loudness and under one peak level, with a page that switches between before and after while it plays. [Tutorial](blueprints/15-mastering-command-line/TUTORIAL.md) | `scriptorium-codec`, `cantrips` |
 
 More blueprints will be added here, each in its own folder under `blueprints/`.
 
@@ -93,9 +94,9 @@ Each blueprint lists its own gaps. These are the ones that several of them met, 
 
 | Missing | The crate it belongs to | Who needs it |
 | --- | --- | --- |
-| Reading FLAC files | `scriptorium-codec` | [01](blueprints/01-wave-editor/README.md#gaps), [03](blueprints/03-media-player/README.md#gaps) |
+| Reading FLAC files | `scriptorium-codec` | [01](blueprints/01-wave-editor/README.md#gaps), [03](blueprints/03-media-player/README.md#gaps), [15](blueprints/15-mastering-command-line/README.md#gaps) |
 | Changing the length or the speed of a sound without changing its pitch | `cantrips` | [01](blueprints/01-wave-editor/README.md#gaps), [03](blueprints/03-media-player/README.md#gaps) |
-| The outline of a file, for drawing its wave | `scriptorium-codec` | [01](blueprints/01-wave-editor/README.md#gaps), [03](blueprints/03-media-player/README.md#gaps) |
+| The outline of a file, for drawing its wave | `scriptorium-codec` | [01](blueprints/01-wave-editor/README.md#gaps), [03](blueprints/03-media-player/README.md#gaps), [15](blueprints/15-mastering-command-line/README.md#gaps) |
 | A list of pieces over audio, counted in samples | `procession` | [01](blueprints/01-wave-editor/README.md#gaps) |
 | A ready-made AudioWorklet with a clock of what is heard | `aethergate-web` | [01](blueprints/01-wave-editor/README.md#gaps), [03](blueprints/03-media-player/README.md#gaps), [05](blueprints/05-all-platform-drum-machine/README.md#gaps), [12](blueprints/12-music-theory-explorer/README.md#gaps) |
 
@@ -108,6 +109,7 @@ blueprints/
   05-all-platform-drum-machine/   the app: a library, a command line and its self-test
   06-count-in-recorder/           the same shape: a library, a command line and its self-test
   12-music-theory-explorer/       the same shape, and a web page
+  15-mastering-command-line/      a library, a command line and its self-test
 next/                             blueprints on a component at a named commit, a workspace of its own
 crates/
   blueprint-testkit/              headless audio checks shared by every blueprint, and the check of its documents

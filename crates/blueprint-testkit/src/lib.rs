@@ -386,6 +386,15 @@ impl AllocWatch {
     }
 }
 
+/// Runs `f` as the audio callback. With the guarded allocator installed, asking for memory in it or freeing any ends the
+/// process at once. A count alone, as [`AllocWatch`] keeps it, does not see memory that is freed.
+#[cfg(feature = "alloc-watch")]
+pub fn as_callback<T>(f: impl FnOnce() -> T) -> T {
+    runecraft_rt::alloc_guard::prime_thread();
+    let _callback = runecraft_rt::alloc_guard::RealtimeScope::enter();
+    f()
+}
+
 /// A number made from the samples' bits (64-bit FNV-1a), to compare one platform's render with another's.
 pub fn fingerprint(samples: &[f32]) -> u64 {
     let mut hash = 0xcbf2_9ce4_8422_2325u64;

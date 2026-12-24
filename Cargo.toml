@@ -14,6 +14,7 @@ members = [
     "blueprints/06-count-in-recorder",
     "blueprints/12-music-theory-explorer",
     "blueprints/12-music-theory-explorer/web",
+    "blueprints/15-mastering-command-line",
 ]
 
 [workspace.package]

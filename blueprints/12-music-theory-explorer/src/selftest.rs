@@ -10,8 +10,8 @@ use std::sync::Arc;
 
 use aethergate::Offline;
 use blueprint_testkit::{
-    AllocWatch, Outcome, Report, check_fingerprint, check_identical, check_no_clicks, check_noticed,
-    check_null, check_same, check_silent, peak,
+    AllocWatch, Outcome, Report, check_fingerprint, check_identical, check_no_clicks,
+    check_noticed, check_null, check_same, check_silent, peak,
 };
 use cantrips::sampler::{Note, NoteId, Pool, SamplerConfig};
 use procession::PPQ;
