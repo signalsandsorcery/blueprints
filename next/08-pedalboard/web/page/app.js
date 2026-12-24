@@ -85,11 +85,42 @@ function recall() {
   } catch { /* it was written by something else */ }
 }
 
+// The board before each change, so that every one of them can be taken back.
+const UNDO = 200;
+let before = [];
+let turning; // the knob that a hand is on: all of one turn is one change
+const boardNow = () => JSON.stringify({ order, settings });
+function keep(was) {
+  if (was !== boardNow()) before = [...before, was].slice(-UNDO);
+  $('undo').disabled = !before.length;
+}
+
+function undo() {
+  if (!before.length || held) return;
+  ({ order, settings } = JSON.parse(before.pop()));
+  turning = undefined;
+  takeBoard();
+  keep(boardNow());
+  say('Back to how it was before');
+}
+
+// The whole board is another one.
+function takeBoard() {
+  turned.clear();
+  showAll();
+  tend(first()[0]);
+  remember();
+}
+
 const allSettings = () => settings.flatMap((one, pedal) => one.map((value, knob) => [pedal, knob, value]));
 
 const turned = new Map(); // what the engine has not been told of yet
 function turn(pedal, knob, value) {
+  const was = boardNow();
   settings[pedal][knob] = value;
+  const hand = knob ? `${pedal}.${knob}` : undefined; // a switch is pressed, not turned
+  if (hand === undefined || hand !== turning) keep(was);
+  turning = hand;
   turned.set(`${pedal}.${knob}`, [pedal, knob, value]);
   tell(() => {
     const set = [...turned.values()];
@@ -113,8 +144,10 @@ function tend(message) {
   }, 20);
 }
 
-function setOrder(next, still) {
+function setOrder(next, still, was = boardNow()) {
   order = next;
+  turning = undefined;
+  keep(was);
   showOrder(still);
   tend({ arrange: order });
   remember();
@@ -200,6 +233,8 @@ const boxes = pedals.map(({ title, knobs }, pedal) => {
     Object.assign(input, { id, type: 'range', min: least, max: most, step: most - least > 1000 ? 100 : most - least > 200 ? 5 : 1 });
     input.ariaLabel = `${title} ${label}`;
     const dial = bindSlider(input, output, { unit, home, onInput: (value) => turn(pedal, n + 1, value) });
+    // Taken and let go: what comes next is another change.
+    for (const event of ['pointerdown', 'change']) input.addEventListener(event, () => { turning = undefined; }, true);
     return { ...dial, element: made('div', 'dial', text, output, input) };
   });
   const foot = made('button', 'foot');
@@ -270,7 +305,7 @@ let held; // { id, pedal, x, y, off, before }
 function lift(event, pedal, grip) {
   if (event.button || held) return;
   grip.setPointerCapture(event.pointerId);
-  held = { id: event.pointerId, pedal, x: event.clientX, y: event.clientY, moved: false, before: order };
+  held = { id: event.pointerId, pedal, x: event.clientX, y: event.clientY, moved: false, before: order, board: boardNow() };
   grip.onpointermove = carry;
   grip.onpointerup = () => putDown(grip);
   grip.onpointercancel = () => putDown(grip, held.before);
@@ -308,7 +343,7 @@ function carry(event) {
 
 function putDown(grip, back) {
   grip.onpointermove = grip.onpointerup = grip.onpointercancel = null;
-  const { pedal, moved } = held;
+  const { pedal, moved, board } = held;
   held = undefined;
   if (!moved) return;
   const { box } = boxes[pedal];
@@ -316,7 +351,7 @@ function putDown(grip, back) {
   box.classList.add('gliding');
   box.style.transform = '';
   setTimeout(() => box.classList.remove('gliding'), 200);
-  setOrder(back ?? order, pedal);
+  setOrder(back ?? order, pedal, board);
 }
 
 // Put the echo directly before the drive, or at the end.
@@ -327,12 +362,13 @@ function echoGoes(before) {
 }
 
 function startOver() {
+  const was = boardNow();
   order = pedals.map((_, pedal) => pedal);
   settings = pedals.map(homeOf);
-  turned.clear();
-  showAll();
-  tend(first()[0]);
-  remember();
+  turning = undefined;
+  keep(was);
+  takeBoard();
+  if (was !== boardNow()) say('Undo brings your board back.');
 }
 
 function typed(event) {
@@ -354,6 +390,7 @@ function typed(event) {
 $('play').onclick = press;
 $('after').onclick = () => echoGoes(false);
 $('before').onclick = () => echoGoes(true);
+$('undo').onclick = undo;
 $('again').onclick = startOver;
 for (const button of $('sounds').children) button.onclick = () => takeDemo(+button.dataset.sound);
 $('volume').value = store.get('volume') ?? 80;

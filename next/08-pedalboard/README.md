@@ -68,7 +68,8 @@ double-click it. It loads nothing from anywhere and sends nothing.
 
 - Drag a pedal by its name, or move it one place with its arrows. While you carry it, you hear the board without it.
 - Press **On** to switch a pedal. The keys 1 to 4 do the same, counted from the left. Space plays and stops.
-- Press a slider twice to set it back. The page remembers your board; **Start over** forgets it.
+- Press a slider twice to set it back. The page remembers your board. **Start over** sets all of it back, and
+  **Undo** takes back the last change, Start over too, up to 200 of them.
 
 | Browser | Checked |
 | --- | --- |
