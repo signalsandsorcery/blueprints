@@ -157,7 +157,7 @@ that is one frame late has to be noticed.
 | Hands | 200 moves, trims, levels and Undos while it plays make no step larger than the tones and a 5 ms fade can make. |
 | Round and round | Each round begins on its frame. |
 | Block sizes | Blocks of 128, 256 and ragged sizes give the same audio, bit for bit. |
-| The demo | A fingerprint of its song. |
+| The demo | A fingerprint of its song, but for the places where one sound fades into another: those are a sine, whose last bit differs between systems. There the sound is what a sum by hand gives, to −120 dB. |
 | Allocations | A minute with a new arrangement in every block allocates nothing on the audio side. |
 
 ## Gaps
