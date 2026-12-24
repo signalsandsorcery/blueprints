@@ -122,7 +122,7 @@ kbd { font: inherit; color: var(--text); padding: 1px 6px; border-radius: 4px; b
   .machine { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; border: 0; border-radius: 0; box-shadow: none; padding: 14px 12px 0; }
   #status { order: 1; flex: 1 0 100%; text-align: left; }
   #status:empty { display: none; }
-  .sounds { flex-wrap: nowrap; overflow-x: auto; margin: 14px -12px 10px; padding: 0 12px; }
+  .sounds { flex-wrap: nowrap; overflow-x: auto; margin: 14px -12px 10px; padding: 0 12px; scrollbar-width: none; }
   .sounds button { flex: none; min-height: 40px; touch-action: pan-x; }
   .timeline { flex: none; height: 300px; }
   .tools { gap: 10px; border: 0; }

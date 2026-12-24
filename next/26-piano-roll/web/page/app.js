@@ -105,12 +105,10 @@ function save() {
 }
 
 // The notes of the file take the place of those here. That is one step, so Undo brings the old ones back.
+const MOST_BYTES = 2 ** 20; // what the engine takes, see file_room() in src/lib.rs
 async function openFile(file) {
-  // The engine says how large a file can be. A larger one is not even read.
-  if (!desk.file_room(Math.min(file.size, 2 ** 31))) return say(`Not opened: ${file.name} is too large`, 15);
   let bytes;
-  try { bytes = new Uint8Array(await file.arrayBuffer()); } catch { return say(`Not opened: ${file.name} cannot be read`, 15); }
-  // Asked for again: the notes may have been worked on while the file was read.
+  try { bytes = await fileBytes(file, MOST_BYTES); } catch (error) { return say(`Not opened: ${file.name}: ${error.message}`, 15); }
   const room = desk.file_room(bytes.length);
   new Uint8Array(desk.memory.buffer, room, bytes.length).set(bytes);
   const wasKept = isKept();

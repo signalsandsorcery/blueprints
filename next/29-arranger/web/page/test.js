@@ -88,6 +88,9 @@ async function thePage() {
   $('clear').click();
   await addFiles([wavOf('one.wav', wave(4, 400)), new File(['ID3 not a sound this app reads'], 'song.mp3')], 0, 0);
   check('a file is added, and one it cannot read is refused', clips.length === 1 && clips[0].frames === 4 * RATE && $('status').textContent.includes('song.mp3: not a WAV or AIFF file'), $('status').textContent);
+  const huge = hugeFile('huge.wav');
+  await addFiles([huge], 0, 0);
+  checkHuge(huge, $('status').textContent);
   await addFiles([wavOf('other rate.wav', wave(1, 100).subarray(0, 22050), 22050)], 1, 0);
   check('one at another sample rate is brought to this one', Math.abs(clips[1].frames - RATE) < 2, `22050 frames at 22 050 Hz became ${clips[1].frames}`);
   key('Delete');

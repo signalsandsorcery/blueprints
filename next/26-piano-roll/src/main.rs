@@ -74,7 +74,11 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
 
 /// The notes of a MIDI file. What the file had beyond them is said, so that nothing is lost in silence.
 fn open(path: &str) -> Result<Clip, String> {
-    let bytes = std::fs::read(path).map_err(|e| format!("could not read {path}: {e}"))?;
+    let problem = |e: std::io::Error| format!("could not read {path}: {e}");
+    // Before it is read: no memory is taken for a file that is refused anyway.
+    let size = std::fs::metadata(path).map_err(problem)?.len();
+    midi::fits(size).map_err(|why| format!("{path} was not opened: {why}"))?;
+    let bytes = std::fs::read(path).map_err(problem)?;
     let (clip, left) = midi::open(&bytes).map_err(|why| format!("{path} was not opened: {why}"))?;
     if !left.is_nothing() {
         eprintln!("{path} had more than the piano roll holds: {left}");

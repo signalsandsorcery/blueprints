@@ -132,6 +132,21 @@ fn main() {
     }));
 }
 
+/// The largest file that is opened, in bytes: 20 minutes of stereo at 96 kHz as floats fit.
+const LARGEST: u64 = 1 << 30;
+
+/// A file's bytes. Its size is asked first, so that no memory is taken for a file that is refused anyway.
+fn bytes_of(name: &str) -> Result<Vec<u8>, String> {
+    let problem = |e: std::io::Error| format!("{name}: {e}");
+    let size = std::fs::metadata(name).map_err(problem)?.len();
+    if size > LARGEST {
+        return Err(format!(
+            "{name}: it has {size} bytes, and the most is {LARGEST}"
+        ));
+    }
+    std::fs::read(name).map_err(problem)
+}
+
 /// Do every task. The first file gives the sample rate, and the others are converted to it.
 fn arrange(tasks: &[Task]) -> Result<(Arc<Arrangement>, u32), String> {
     if tasks.is_empty() {
@@ -148,8 +163,7 @@ fn arrange(tasks: &[Task]) -> Result<(Arc<Arrangement>, u32), String> {
         };
         match task {
             Task::Place(track, second, file) => {
-                let bytes = std::fs::read(file).map_err(|e| format!("{file}: {e}"))?;
-                let mut sound = Sound::read(bytes).map_err(|e| format!("{file}: {e}"))?;
+                let mut sound = Sound::read(bytes_of(file)?).map_err(|e| format!("{file}: {e}"))?;
                 if rate == 0 {
                     rate = sound.hertz();
                 } else if rate != sound.hertz() {
@@ -280,6 +294,17 @@ mod tests {
 
     fn args(line: &str) -> Result<Args, String> {
         parse_args(line.split_whitespace().map(String::from))
+    }
+
+    #[test]
+    fn a_file_that_is_too_large_is_refused_before_it_is_read() {
+        let path = std::env::temp_dir().join(format!("arranger-too-large-{}", std::process::id()));
+        std::fs::File::create(&path)
+            .and_then(|file| file.set_len(LARGEST + 1))
+            .unwrap();
+        let answer = bytes_of(path.to_str().unwrap());
+        std::fs::remove_file(&path).unwrap();
+        assert!(answer.unwrap_err().contains("and the most is"));
     }
 
     #[test]

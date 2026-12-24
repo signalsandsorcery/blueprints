@@ -20,7 +20,7 @@ component is a Rust crate that you can use in your own app.
 
 | Component | It gives | What it does here | Where |
 | --- | --- | --- | --- |
-| [`cantrips`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/01dbb434a370497dfe85cf21da0e8c8bc9e92e11/crates/cantrips) at `01dbb43` | Clips, sampler, gain | A clip is a part of a sound with a level and two fades. It is cut, and it is added to what plays. The sampler brings a file to the song's sample rate. | [`src/arrangement.rs`](src/arrangement.rs), [`src/document.rs`](src/document.rs), [`src/sound.rs`](src/sound.rs) |
+| [`cantrips`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/b5a6abf9b870975451c5b6f2e52d2167bf1e9650/crates/cantrips) at `b5a6abf` | Clips, sampler, gain | A clip is a part of a sound with a level and two fades. It is cut, and it is added to what plays. The sampler brings a file to the song's sample rate. | [`src/arrangement.rs`](src/arrangement.rs), [`src/document.rs`](src/document.rs), [`src/sound.rs`](src/sound.rs) |
 | [`scriptorium-codec`](https://crates.io/crates/scriptorium-codec) 0.1.0 ([source](https://github.com/signalsandsorcery/scriptorium-audio-media)) | Audio files | Reads WAV and AIFF a quarter of a second at a time, so that a page can draw in between, and writes the saved song. | [`src/sound.rs`](src/sound.rs), [`src/save.rs`](src/save.rs) |
 | [`aethergate`](https://crates.io/crates/aethergate) 0.1.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | The audio callback | Is the one interface the engine is written for. It also runs the engine with no device, for tests. | [`src/engine.rs`](src/engine.rs) |
 | [`aethergate-cpal`](https://crates.io/crates/aethergate-cpal) 0.1.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | Loudspeakers on a computer | Plays the engine on Windows, macOS and Linux. | [`src/main.rs`](src/main.rs) |
@@ -175,6 +175,7 @@ What this app needed and does not have. The first part is for the crates' owners
 
 | Limit | Why |
 | --- | --- |
+| In the page a file can have at most 1 GiB. | The page asks for the size first, so a larger file is never read. |
 | An arrangement is not kept when the page is closed, and cannot be saved as one. Only its sound can. | It would need a file format, with the sounds in it. |
 | The tempo is only a grid. It does not change the sounds. | That needs a time-stretch. |
 | Where two clips fade into each other they cannot be cut. | Each part would need its own share of that fade. |

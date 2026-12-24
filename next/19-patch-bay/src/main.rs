@@ -81,8 +81,19 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
     Ok(out)
 }
 
+/// The largest patch that is opened, in bytes. A full bay is far smaller.
+const LARGEST: u64 = 1 << 20;
+
 fn read_patch(path: &str) -> Result<Patch, String> {
-    let text = std::fs::read_to_string(path).map_err(|e| format!("could not read {path}: {e}"))?;
+    let problem = |e: std::io::Error| format!("could not read {path}: {e}");
+    // Before it is read: no memory is taken for a file that is refused anyway.
+    let size = std::fs::metadata(path).map_err(problem)?.len();
+    if size > LARGEST {
+        return Err(format!(
+            "{path} has {size} bytes, and the most is {LARGEST}"
+        ));
+    }
+    let text = std::fs::read_to_string(path).map_err(problem)?;
     Patch::from_text(&text).map_err(|e| format!("{path}, {e}"))
 }
 

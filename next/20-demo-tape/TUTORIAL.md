@@ -10,7 +10,7 @@ calls whenever it has frames for you or needs the next ones. A **take** is one r
 
 ## Step 1: four bars in frames
 
-Component: [`orrery-time`](https://crates.io/crates/orrery-time), tempo and meter.
+Component: [`orrery-time`](https://github.com/signalsandsorcery/orrery-musical-time/tree/8f1e3c6bc7352d15419ccaefa1fafea9d39708bd/crates/orrery-time) at `8f1e3c6`, tempo and meter.
 
 The beat has 64 steps, sixteen to a bar. At 96 beats a minute and 48 000 frames a second a step is 7 500 frames long. At
 most tempos it is no whole number, so the steps are not counted up: each one is asked for.
@@ -39,7 +39,7 @@ cargo run --release -p demo-tape -- --tempo 97.3
 
 ## Step 2: a beat
 
-Component: [`cantrips-synth`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/01dbb434a370497dfe85cf21da0e8c8bc9e92e11/crates/cantrips-synth), a synth kit.
+Component: [`cantrips-synth`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/b5a6abf9b870975451c5b6f2e52d2167bf1e9650/crates/cantrips-synth), a synth kit.
 
 A kick, a snare, a hat and a bass, each made from the kit's oscillators, noise, filters and envelopes. This is the
 beginning of the kick: a sine and an envelope that dies away in a fifth of a second.
@@ -73,7 +73,7 @@ cargo run --release -p demo-tape -- --save beat.wav
 
 ## Step 3: a take over the beat
 
-Component: [`cantrips`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/01dbb434a370497dfe85cf21da0e8c8bc9e92e11/crates/cantrips), clips and effects.
+Component: [`cantrips`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/b5a6abf9b870975451c5b6f2e52d2167bf1e9650/crates/cantrips), clips and effects.
 
 A take is a row of samples, and a clip plays such a row at a place in time. It rises over its first 3 ms and falls over
 its last 10 ms, so a note that rings at either end is no click where the four bars come round, and a take that was

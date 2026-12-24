@@ -5,8 +5,11 @@
 //! - `page/`, the scripts every page starts with: `sound.js` (starting the sound, and the clock of what is *heard*),
 //!   `worklet.js` (running an engine in an AudioWorklet), `test.js` (measuring both in the browser) and `slider.js`
 //!   (Glyphwork's slider, a copy).
+//! - `page/stand-in.js`, which every `test.html` begins with: a test page opens no real microphone and no real MIDI
+//!   device.
 //! - `page/glyphwork.js`, all of Glyphwork's widgets for a page that names `Glyphwork`, in place of the slider alone: a
 //!   copy that nobody edits, see `page/glyphwork.from`.
+//! - `page/file.js`, for a page that opens a person's files: it asks a file's size before its bytes.
 
 #[cfg(not(target_family = "wasm"))]
 pub mod build;
@@ -77,10 +80,16 @@ impl Lights {
 
     /// A change is about to be made that is heard from frame `from` on, so steps announced from there may be wrong.
     /// They are announced again. Call it *before* the change, while `step_at` still answers for the frames before it.
+    ///
+    /// Two changes can come before anything is rendered between them. Then the second takes nothing back, and
+    /// `step_at` is not asked: the first change is made by then, and after a Stop an engine may say of every frame
+    /// that nothing plays, also of those before the Stop. The light would never be told to go out.
     pub fn take_back(&mut self, from: u64, step_at: impl Fn(u64) -> i32) {
-        let from = from.min(self.announced);
-        self.step = from.checked_sub(1).map_or(DARK, step_at);
-        (self.frame, self.announced) = (from, from);
+        if from < self.announced {
+            self.step = from.checked_sub(1).map_or(DARK, step_at);
+            self.announced = from;
+        }
+        self.frame = self.announced;
     }
 }
 
@@ -126,5 +135,28 @@ mod tests {
         let fast =
             |frame: u64| ((frame.max(1500) - 1500) / 500) as i32 + (frame / 1000).min(1) as i32;
         assert_eq!(all(&mut lights, 2600, fast), [(2, 2000), (3, 2500)]);
+    }
+
+    #[test]
+    fn a_second_change_before_anything_is_rendered_does_not_ask_about_the_past() {
+        let plays = |frame: u64| (frame / 1000) as i32;
+        // After its Stop this engine says of every frame that nothing plays.
+        let stopped = |_: u64| DARK;
+        let mut lights = Lights::default();
+        assert_eq!(all(&mut lights, 2500, plays).last(), Some(&(2, 2000)));
+        // Stop, heard from frame 2300 on.
+        lights.take_back(2300, plays);
+        assert_eq!((lights.step(), lights.frame()), (2, 2300));
+        // Another change at once, and one that is heard later still: neither takes anything back.
+        for from in [2300, 2400] {
+            lights.take_back(from, stopped);
+            assert_eq!((lights.step(), lights.frame()), (2, 2300));
+        }
+        // The light is told to go out, on the frame of the Stop.
+        assert_eq!(all(&mut lights, 2600, stopped), [(DARK, 2300)]);
+        // A change that reaches back over what was announced since asks, as before.
+        lights.take_back(2450, stopped);
+        assert_eq!((lights.step(), lights.frame()), (DARK, 2450));
+        assert_eq!(all(&mut lights, 2600, stopped), []);
     }
 }

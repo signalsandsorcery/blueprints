@@ -25,10 +25,10 @@ async function work() {
   reading = false;
 }
 
+const MOST_BYTES = 2 ** 30;
 // Reads a file's header. Throws an error with a sentence for a person.
 async function openFile(blob) {
-  if (blob.size > 2 ** 30) throw new Error('larger than 1 GB');
-  const bytes = new Uint8Array(await blob.arrayBuffer());
+  const bytes = await fileBytes(blob, MOST_BYTES);
   // The address first: asking for it can move the memory.
   const room = files.file_room(bytes.length);
   new Uint8Array(files.memory.buffer, room, bytes.length).set(bytes);
@@ -79,6 +79,7 @@ const store = {
 let list = []; // { id, name, blob, demo, rate, channels, frames, outline, loudness, even }
 let current; // the item whose wave is shown
 let loop; // [from, to] in frames of the current file
+let kept; // the same, without what a hand is marking just now
 let numbers = 0;
 let even = store.get('even') === 'true';
 let repeat = store.get('repeat') === 'true';
@@ -120,7 +121,7 @@ function remove(item) {
       if (playing) toggle();
       current = undefined;
       cued = undefined;
-      loop = undefined;
+      loop = kept = undefined;
       showCurrent();
     }
   } else prepareNext();
@@ -160,7 +161,7 @@ function hand(item) {
 // Show a file from frame `at`, and play it or have it ready.
 async function select(item, at, play) {
   const mine = ++wish;
-  if (item !== current) loop = undefined;
+  if (item !== current) loop = kept = undefined;
   current = item;
   cued = next = undefined;
   place = { id: item.id, at };
@@ -239,11 +240,12 @@ function seek(at) {
   paint();
 }
 
+// The engine takes nothing shorter than a fiftieth of a second.
+const shortest = () => current.rate / 50;
+
 function setLoop(stretch) {
-  // The engine takes nothing shorter than a fiftieth of a second.
-  if (stretch && stretch[1] - stretch[0] < current.rate / 50) return;
-  drag = undefined;
-  loop = stretch?.map(Math.round);
+  if (stretch && stretch[1] - stretch[0] < shortest()) return;
+  loop = kept = stretch?.map(Math.round);
   if (engineHas(current)) send({ loop: loop ?? null });
   showLoop();
   paint();
@@ -271,7 +273,7 @@ function light(playsOn, report) {
   if (item && item === next && report.at === 0) {
     // The engine went on by itself, with no gap.
     next = undefined;
-    if (item !== current) loop = undefined;
+    if (item !== current) loop = kept = undefined;
     current = cued = item;
     showCurrent();
     showList();
@@ -292,82 +294,68 @@ const clock = (seconds, digits = 0) => {
 };
 const seconds = (frames) => frames / (current?.rate ?? 1);
 
-// Draw an outline into a canvas of its own, in one colour.
-function drawOutline({ outline }, width, height, colour, bar, gap) {
-  const canvas = new OffscreenCanvas(Math.max(1, width), Math.max(1, height));
-  const context = canvas.getContext('2d');
-  context.fillStyle = colour;
-  const most = Math.max(0.05, outline.reduce((m, x) => Math.max(m, Math.abs(x)), 0));
-  const count = Math.floor(width / (bar + gap));
-  const points = outline.length / 2;
+// The lowest and the highest sample in each of `count` parts of the frames between `from` and `to`, out of a file's outline.
+function peaksOf({ outline }, from, to, count) {
+  const all = new Float32Array(2 * count);
+  const each = (to - from) / OUTLINE / count;
   for (let n = 0; n < count; n++) {
-    const from = Math.floor((n * points) / count);
-    const to = Math.max(from + 1, Math.floor(((n + 1) * points) / count));
-    let [low, high] = [0, 0];
-    for (let i = from; i < Math.min(to, points); i++) {
-      low = Math.min(low, outline[2 * i]);
-      high = Math.max(high, outline[2 * i + 1]);
+    const first = Math.floor(from / OUTLINE + n * each);
+    const last = Math.min(outline.length / 2, Math.max(first + 1, Math.floor(from / OUTLINE + (n + 1) * each)));
+    for (let i = first; i < last; i++) {
+      all[2 * n] = Math.min(all[2 * n], outline[2 * i]);
+      all[2 * n + 1] = Math.max(all[2 * n + 1], outline[2 * i + 1]);
     }
-    const top = height / 2 - (high / most) * (height / 2 - 1);
-    const bottom = height / 2 - (low / most) * (height / 2 - 1);
-    context.beginPath();
-    context.roundRect(n * (bar + gap), Math.min(top, height / 2 - bar / 2), bar, Math.max(bar, bottom - top), bar / 2);
-    context.fill();
   }
-  return canvas;
+  return all;
+}
+// A quiet file fills the height too.
+const topOf = ({ outline }) => outline.reduce((most, x) => Math.max(most, Math.abs(x)), 0.05);
+
+// The small one in the list.
+function drawSmall(item, canvas) {
+  const pen = canvas.getContext('2d');
+  pen.fillStyle = '#7b8794';
+  const bars = canvas.width / 4;
+  const peaks = peaksOf(item, 0, item.frames, bars);
+  const reach = (canvas.height / 2 - 1) / topOf(item);
+  for (let n = 0; n < bars; n++) {
+    const [low, high] = [peaks[2 * n] * reach, peaks[2 * n + 1] * reach];
+    pen.fillRect(4 * n, canvas.height / 2 - Math.max(1, high), 2, Math.max(2, high - low));
+  }
 }
 
-let drawn; // the current file's outline at the canvas's size, twice: to come and played
-let pointed; // where the mouse points, 0 to 1
-const canvas = $('canvas');
+const wave = Glyphwork.bindWaveform($('wave'), {
+  seek,
+  // A stretch to repeat, or null. While the hand moves it is only shown.
+  stretch: (marked) => { loop = marked ?? undefined; showLoop(); paint(); },
+  drop() {
+    if (!loop) return setLoop(undefined);
+    const [from, to] = loop;
+    // The engine takes nothing shorter.
+    if (to - from < shortest()) return putBack();
+    setLoop(loop);
+    // A stretch marked somewhere else is meant to be heard now.
+    if (here() < from || here() >= to) seek(from);
+  },
+  cancel: putBack,
+}, { label: 'Place in the file', format: (frame) => clock(seconds(frame)), bar: 2 });
+
+function putBack() {
+  loop = kept;
+  showLoop();
+  paint();
+}
 
 function paint() {
-  const scale = devicePixelRatio || 1;
-  const width = Math.round(canvas.clientWidth * scale);
-  const height = Math.round(canvas.clientHeight * scale);
-  if (canvas.width !== width || canvas.height !== height) {
-    [canvas.width, canvas.height] = [width, height];
-    drawn = undefined;
-  }
-  const context = canvas.getContext('2d');
-  context.clearRect(0, 0, width, height);
-  if (current) {
-    if (drawn?.item !== current) {
-      const [bar, gap] = [Math.round(2 * scale), Math.max(1, Math.round(scale))];
-      drawn = { item: current, ahead: drawOutline(current, width, height, '#5d6875', bar, gap), played: drawOutline(current, width, height, '#ffb765', bar, gap) };
-    }
-    const at = here();
-    const x = Math.round((at / current.frames) * width);
-    if (loop) {
-      const [from, to] = loop.map((frame) => (frame / current.frames) * width);
-      context.fillStyle = '#8db4ee2e';
-      context.fillRect(from, 0, to - from, height);
-      context.fillStyle = '#8db4ee';
-      for (const edge of [from, to - 2 * scale]) context.fillRect(edge, 0, 2 * scale, height);
-    }
-    if (x > 0) context.drawImage(drawn.played, 0, 0, x, height, 0, 0, x, height);
-    if (x < width) context.drawImage(drawn.ahead, x, 0, width - x, height, x, 0, width - x, height);
-    context.fillStyle = '#fff';
-    context.fillRect(Math.min(x, width - 2 * scale), 0, Math.max(1, Math.round(1.5 * scale)), height);
-    if (pointed !== undefined) {
-      context.fillStyle = '#ffffff55';
-      context.fillRect(pointed * width, 0, 1, height);
-    }
-    showTime(at);
-  } else showTime(0);
+  const at = current ? here() : 0;
+  wave.mark(loop ?? null);
+  wave.playhead(current ? at : null);
+  showTime(at);
 }
 
-let told;
 function showTime(at) {
   const now = clock(seconds(at), 1);
   if ($('time').textContent !== now) $('time').textContent = now;
-  // For a screen reader once a second is enough.
-  const whole = Math.floor(seconds(at));
-  if (told !== whole) {
-    told = whole;
-    $('wave').ariaValueNow = whole;
-    $('wave').ariaValueText = clock(whole);
-  }
 }
 
 // Every picture while something moves.
@@ -383,14 +371,13 @@ function animate() {
 }
 
 function showCurrent() {
-  drawn = told = undefined;
-  drag = undefined; // A stretch that is being marked is one of the file before.
+  const item = current;
+  wave.show(item ? { frames: item.frames, step: 5 * item.rate, top: topOf(item), peaks: (from, to, columns) => peaksOf(item, from, to, columns) } : null);
   $('name').textContent = current?.name ?? 'No file is open';
   $('length').textContent = current ? `of ${clock(seconds(current.frames))}` : '';
   $('kind').textContent = current
     ? `${current.rate / 1000} kHz, ${current.channels === 2 ? 'stereo' : 'mono'}, ${Number.isFinite(current.loudness) ? `${current.loudness.toFixed(1).replace('-', '−')} LUFS` : 'silent'}`
     : 'Open some WAV or AIFF files, or drop them here';
-  $('wave').ariaValueMax = Math.floor(seconds(current?.frames ?? 0));
   showLoop();
   paint();
 }
@@ -417,7 +404,7 @@ function showList() {
     const row = document.createElement('li');
     item.small ??= Object.assign(document.createElement('canvas'), { width: 240, height: 48, ariaHidden: true });
     if (!item.small.drawn) {
-      item.small.getContext('2d').drawImage(drawOutline(item, 240, 48, '#7b8794', 2, 2), 0, 0);
+      drawSmall(item, item.small);
       item.small.drawn = true;
     }
     const face = button('file', '', () => select(item, 0, true), span('number', at + 1), span('name', item.name), item.small, span('long', clock(item.frames / item.rate)));
@@ -452,53 +439,6 @@ function showSwitches() {
 }
 
 // ───────────────────────── hands ─────────────────────────
-
-// On the wave a press goes to a place. A drag marks a stretch to repeat, or moves an edge of the one there is.
-let drag;
-const share = (event) => {
-  const box = canvas.getBoundingClientRect();
-  return Math.min(1, Math.max(0, (event.clientX - box.left) / box.width));
-};
-const edgeAt = (event) => loop?.findIndex((frame) => {
-  const { width } = canvas.getBoundingClientRect();
-  return Math.abs(frame / current.frames - share(event)) * width < 8;
-}) ?? -1;
-
-$('wave').onpointerdown = (event) => {
-  if (!current || event.button) return;
-  const edge = edgeAt(event);
-  // The other edge stays where it is.
-  drag = { x: event.clientX, from: edge < 0 ? share(event) : loop[1 - edge] / current.frames, moved: false, edge, before: loop };
-  $('wave').setPointerCapture(event.pointerId);
-};
-$('wave').onpointermove = (event) => {
-  pointed = event.pointerType === 'mouse' ? share(event) : undefined;
-  $('wave').style.cursor = current && edgeAt(event) >= 0 ? 'ew-resize' : '';
-  if (drag && (drag.moved || Math.abs(event.clientX - drag.x) > 6)) {
-    drag.moved = true;
-    loop = [drag.from, share(event)].sort((a, b) => a - b).map((part) => Math.round(part * current.frames));
-    showLoop();
-  }
-  paint();
-};
-$('wave').onpointerup = (event) => {
-  if (!drag) return;
-  const { moved, before } = drag;
-  drag = undefined;
-  if (!moved) return seek(share(event) * current.frames);
-  const [from, to] = loop;
-  if (to - from < current.rate / 50) { loop = before; showLoop(); return paint(); }
-  setLoop(loop);
-  // A stretch marked somewhere else is meant to be heard now.
-  if (here() < from || here() >= to) seek(from);
-};
-$('wave').onpointercancel = () => {
-  if (drag) loop = drag.before;
-  drag = undefined;
-  showLoop();
-  paint();
-};
-$('wave').onpointerleave = () => { pointed = undefined; paint(); };
 
 function loopEdge(at) {
   if (!current) return;
@@ -565,7 +505,6 @@ addEventListener('drop', (event) => {
   $('drop').hidden = true;
   add([...event.dataTransfer.files]);
 });
-new ResizeObserver(paint).observe(canvas);
 
 showVolume();
 showSwitches();

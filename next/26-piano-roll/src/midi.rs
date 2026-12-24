@@ -65,16 +65,21 @@ impl fmt::Display for Left {
     }
 }
 
+/// Whether a file of `size` bytes is looked at.
+pub fn fits(size: u64) -> Result<(), String> {
+    match size > LARGEST as u64 {
+        true => Err(format!(
+            "the file has {size} bytes, and the most is {LARGEST}"
+        )),
+        false => Ok(()),
+    }
+}
+
 /// A file as a clip, and what was left of the file. Or the reason why it is none.
 ///
 /// All tracks and channels go into the one clip. Its length is the file's, in whole bars, at most sixteen.
 pub fn open(bytes: &[u8]) -> Result<(Clip, Left), String> {
-    if bytes.len() > LARGEST {
-        let size = bytes.len();
-        return Err(format!(
-            "the file has {size} bytes, and the most is {LARGEST}"
-        ));
-    }
+    fits(bytes.len() as u64)?;
     let file = read(bytes).map_err(|error| error.to_string())?;
     let Time::PerQuarter(per_quarter) = file.song.time else {
         return Err("its time is that of a film, which has no bars".into());

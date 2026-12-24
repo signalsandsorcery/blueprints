@@ -1,0 +1,100 @@
+:root {
+  color-scheme: dark;
+  --room: #0d0f12;
+  --panel: #181b20;
+  --edge: #262b32;
+  --well: #101216;
+  --text: #e4e7ea;
+  --quiet: #929ba6;
+  --lamp: #ffb765;
+  --grid: #2b313a;
+  font: 15px/1.4 "Avenir Next", Avenir, "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-content: center; grid-template-columns: minmax(0, 1040px); gap: 14px; padding: 24px;
+  color: var(--text); background: radial-gradient(120% 90% at 50% 0, #1a1e24, var(--room) 70%);
+  -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent;
+}
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; }
+:focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+.machine {
+  /* One column that is never wider than the page, however many keys the keyboard has: it has a strip to move along. */
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 22px 26px 22px; border-radius: 18px;
+  background: linear-gradient(#1c2026, var(--panel) 120px); border: 1px solid var(--edge);
+  box-shadow: inset 0 1px #ffffff12, 0 30px 80px #0009;
+}
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+h1 { margin: 0; font-size: 1.3rem; font-weight: 600; letter-spacing: -.01em; }
+#status { flex: 1 1 200px; margin: 0; min-height: 1.4em; color: var(--quiet); }
+
+.play { flex: none; width: 46px; height: 46px; border-radius: 50%; display: grid; place-content: center; background: var(--lamp); color: #14171b; box-shadow: inset 0 1px #ffffff55, 0 2px 6px #0008; }
+.play svg { width: 24px; height: 24px; fill: currentColor; }
+.play .halt, .play[aria-pressed=true] .go { display: none; }
+.play[aria-pressed=true] .halt { display: block; }
+
+/* The four bars. The page draws them itself: see app.js. */
+#round { width: 100%; height: 190px; border-radius: 10px; background: #0b0d10; border: 1px solid var(--edge); }
+
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; padding: 12px 16px; border-radius: 12px; background: var(--well); border: 1px solid var(--edge); }
+.note { flex: 1 1 100%; margin: 0; color: var(--quiet); font-size: .9rem; }
+
+.switches { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.switches span { color: var(--quiet); font-size: .9rem; margin-right: 6px; }
+.switches button { padding: 6px 11px; min-height: 34px; border-radius: 8px; background: #1b1f25; border: 1px solid var(--edge); color: var(--quiet); font-weight: 500; white-space: nowrap; }
+.switches button:hover { color: var(--text); }
+.switches [aria-pressed=true] { background: #2b313a; color: var(--text); box-shadow: inset 0 1px #ffffff14; }
+#along[aria-pressed=true] { background: var(--lamp); color: #14171b; border-color: var(--lamp); }
+
+/* Glyphwork's slider: the track is filled as far as --fill says. */
+.slide { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 0 8px; width: 170px; min-width: 0; }
+.slide.wide { flex: 1 1 260px; }
+.slide label { color: var(--quiet); font-size: .9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.slide output { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.slide small { color: var(--quiet); }
+.slide input { grid-column: 1 / -1; appearance: none; -webkit-appearance: none; width: 100%; height: 32px; margin: 0; background: none; cursor: pointer; touch-action: pan-y; }
+.slide input::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, #aab4bf var(--fill), #0c0e11 var(--fill)); }
+.slide input::-moz-range-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, #aab4bf var(--fill), #0c0e11 var(--fill)); }
+.slide input::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -6px; border-radius: 50%; background: #e4e7ea; }
+.slide input::-moz-range-thumb { width: 18px; height: 18px; border: 0; border-radius: 50%; background: #e4e7ea; }
+.slide.wide input::-webkit-slider-runnable-track { background: linear-gradient(90deg, var(--lamp) var(--fill), #0c0e11 var(--fill)); }
+.slide.wide input::-moz-range-track { background: linear-gradient(90deg, var(--lamp) var(--fill), #0c0e11 var(--fill)); }
+/* It has nothing to do as things are. */
+.idle { opacity: .45; }
+
+/* Glyphwork's keyboard: its own style, and here its place and its height. On a phone it has a strip to move along. */
+#keyboard { height: 120px; --key-min: 26px; }
+
+.hints { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 18px; justify-content: center; color: var(--quiet); font-size: .86rem; }
+kbd { font: inherit; padding: 1px 6px; border-radius: 5px; border: 1px solid var(--edge); background: var(--panel); color: var(--text); }
+
+.made { color: var(--quiet); font-size: .9rem; }
+.made summary { cursor: pointer; text-align: center; }
+.made table { border-collapse: collapse; margin: 12px 0; }
+.made :is(th, td) { padding: 6px 10px; text-align: left; vertical-align: top; border-top: 1px solid var(--edge); }
+.made a { color: var(--text); }
+.made code { font-size: .92em; }
+
+@media (max-width: 760px) {
+  body { padding: 10px; }
+  .machine { padding: 16px 14px; }
+  header .slide { width: calc(50% - 9px); }
+  .slide input { height: 44px; margin: -6px 0; }
+  #round { height: 150px; }
+  #keyboard { height: 170px; --key-min: 44px; }
+}
+/* A phone, upright or on its side: the keys stay at the bottom of the screen, so that Play, the four bars and the keys
+   are seen together. What lies between them moves under the keys. */
+@media (max-width: 760px), (max-height: 520px) {
+  body { place-content: start center; }
+  #keyboard { position: sticky; bottom: 0; z-index: 1; padding-top: 8px; background: var(--panel); box-shadow: 0 -10px 14px -8px #000c; }
+}
+@media (max-height: 520px) {
+  body { padding: 8px; gap: 8px; }
+  .machine { gap: 8px; padding: 10px 14px; }
+  .play { width: 40px; height: 40px; }
+  #round { height: 96px; }
+  #keyboard { height: 150px; --key-min: 44px; }
+}

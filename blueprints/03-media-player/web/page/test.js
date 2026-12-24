@@ -65,7 +65,7 @@ async function speed() {
 }
 
 const key = (name) => document.body.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: name }));
-const heardAt = () => +$('wave').ariaValueNow;
+const heardAt = () => Math.floor(seconds(+$('wave').ariaValueNow));
 const chosenRow = () => [...$('list').children].findIndex((row) => row.querySelector('[aria-current]'));
 async function until(what, ms = 4000) {
   const end = performance.now() + ms;
@@ -73,7 +73,7 @@ async function until(what, ms = 4000) {
   return Boolean(what());
 }
 function point(type, part) {
-  const box = canvas.getBoundingClientRect();
+  const box = $('wave').getBoundingClientRect();
   $('wave').dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, pointerType: 'mouse', clientX: box.left + part * box.width, clientY: box.top + 20 }));
 }
 
@@ -83,6 +83,9 @@ async function thePage() {
   await add([noise('one.wav', 4, 48000 * 20, 48000), noise('two.wav', 5, 44100 * 10, 44100), new File(['ID3 not a sound this player reads'], 'three.mp3')]);
   check('files are listed, and the demo makes way', $('list').children.length === 2 && $('name').textContent === 'one.wav', `${$('list').children.length} files, ${$('name').textContent}`);
   check('a file it cannot read is named', $('status').textContent.includes('three.mp3: not a WAV or AIFF file'), $('status').textContent);
+  const huge = hugeFile('huge.wav');
+  await add([huge]);
+  checkHuge(huge, $('status').textContent);
 
   key(' ');
   const plays = await until(() => moving);

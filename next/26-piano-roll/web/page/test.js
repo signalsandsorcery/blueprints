@@ -180,6 +180,10 @@ async function files() {
     refused.push(await drop(bytes, name));
   }
   check('a file that is no good changes nothing, and it says why', refused.every((why) => why.startsWith('Not opened: ')) && new Set(refused).size === 5 && withoutIds() === here && stepName('undo') === steps, refused.join(' | '));
+  const huge = hugeFile('huge.mid');
+  await openFile(huge);
+  checkHuge(huge, $('status').textContent);
+  check('the page and the engine take the same size', desk.file_room(MOST_BYTES) > 0 && desk.file_room(MOST_BYTES + 1) === 0, `${MOST_BYTES} bytes`);
 
   // Twenty bars with a note each.
   told = await drop(midi(120, Array.from({ length: 20 }, (_, bar) => [384 * bar, 96, 60])), 'long.mid');

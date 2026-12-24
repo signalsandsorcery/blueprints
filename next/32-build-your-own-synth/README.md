@@ -24,7 +24,7 @@ part** = a synthesizer. Every component is a Rust crate that you can use in your
 
 | Component | It gives | What it does here | Where |
 | --- | --- | --- | --- |
-| [`cantrips-synth`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/01dbb434a370497dfe85cf21da0e8c8bc9e92e11/crates/cantrips-synth) at `01dbb43` | A synth kit | Gives the voice its oscillator, noise, filter, envelope and LFO. Turns that one voice into sixteen: chords, stealing, exact frames, smooth controls, a limiter. | [`src/voice.rs`](src/voice.rs) |
+| [`cantrips-synth`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/b5a6abf9b870975451c5b6f2e52d2167bf1e9650/crates/cantrips-synth) at `b5a6abf` | A synth kit | Gives the voice its oscillator, noise, filter, envelope and LFO. Turns that one voice into sixteen: chords, stealing, exact frames, smooth controls, a limiter. | [`src/voice.rs`](src/voice.rs) |
 | [`aethergate`](https://crates.io/crates/aethergate) 0.1.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | The audio callback | Is the one interface the engine is written for. It also runs the engine with no device, for WAV files and tests. | [`src/engine.rs`](src/engine.rs) |
 | [`runecraft-core`](https://crates.io/crates/runecraft-core) 0.4.1 ([source](https://github.com/signalsandsorcery/runecraft-audio-core)) | A queue with no lock | Carries keys and knobs to the audio thread, which never waits. | [`src/engine.rs`](src/engine.rs) |
 | [`aethergate-cpal`](https://crates.io/crates/aethergate-cpal) 0.1.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | Loudspeakers on a computer | Plays the engine on Windows, macOS and Linux. | [`src/main.rs`](src/main.rs) |

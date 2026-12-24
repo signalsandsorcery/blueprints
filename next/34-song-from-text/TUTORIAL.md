@@ -28,7 +28,7 @@ Every word knows its line and its column. So a mistake can be named where it sta
 
 ## Step 1: a clock
 
-Component: [`orrery-time`](https://crates.io/crates/orrery-time), musical time.
+Component: [`orrery-time`](https://github.com/signalsandsorcery/orrery-musical-time/tree/8f1e3c6bc7352d15419ccaefa1fafea9d39708bd/crates/orrery-time) at `8f1e3c6`, musical time.
 
 At 104 beats a minute a beat lasts 27,692.3 frames. If you round that and add it up, the end of the song is off. The tempo
 map counts every tick from the start instead.
@@ -75,7 +75,7 @@ cargo run --release -p song-from-text -- 34-song-from-text/tunes/night-drive.txt
 
 ## Step 3: one note
 
-Component: [`cantrips-synth`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/01dbb434a370497dfe85cf21da0e8c8bc9e92e11/crates/cantrips-synth), a synth kit.
+Component: [`cantrips-synth`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/b5a6abf9b870975451c5b6f2e52d2167bf1e9650/crates/cantrips-synth), a synth kit.
 
 A voice is what one note sounds like. The kit makes sixteen of them into an instrument. What matters here is how a note
 begins: always from the same state. Then it sounds the same in a scene by itself and in the middle of the tune.
@@ -128,7 +128,7 @@ cargo run --release -p song-from-text -- --self-test
 
 ## Step 5: a transition
 
-Component: [`runepact-writer`](https://github.com/signalsandsorcery/runepact-contract/tree/61b87ff153e4f9a8647f91ee668c33839cdb4c25/crates/runepact-writer), a song writer.
+Component: [`runepact-writer`](https://github.com/signalsandsorcery/runepact-contract/tree/28198f2483c5ac39b9c1cf2af73cc41d5f59641f/crates/runepact-writer), a song writer.
 
 A song holds its scenes and what is played between them. The scene before is played until it is still, so what comes after
 its end is what rings. The transition is that, over the start of the next scene.
@@ -244,7 +244,7 @@ cargo run --release -p song-from-text -- 34-song-from-text/tunes/night-drive.txt
 
 ## Step 10: is it the tune?
 
-Component: [`runepact-reader`](https://github.com/signalsandsorcery/runepact-contract/tree/61b87ff153e4f9a8647f91ee668c33839cdb4c25/crates/runepact-reader), a whole song, or one reason.
+Component: [`runepact-reader`](https://github.com/signalsandsorcery/runepact-contract/tree/28198f2483c5ac39b9c1cf2af73cc41d5f59641f/crates/runepact-reader), a whole song, or one reason.
 
 The order goes from Verse to Chorus. A listener may go from Chorus to Verse to End, or any other way. The reader says what is
 played on each way, and the self-test compares it with the same two scenes played in one go.

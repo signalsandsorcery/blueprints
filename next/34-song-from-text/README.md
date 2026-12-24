@@ -32,12 +32,12 @@ from text. The components are Rust crates that you can use in your own app.
 
 | Component | It gives | What it does here | Where |
 | --- | --- | --- | --- |
-| [`orrery-time`](https://crates.io/crates/orrery-time) 0.4.0 ([source](https://github.com/signalsandsorcery/orrery-musical-time)) | Musical time | Says on which frame a beat falls, with no error that grows. | [`src/band.rs`](src/band.rs) |
+| [`orrery-time`](https://github.com/signalsandsorcery/orrery-musical-time/tree/8f1e3c6bc7352d15419ccaefa1fafea9d39708bd/crates/orrery-time) at `8f1e3c6` | Musical time | Says on which frame a beat falls, with no error that grows. | [`src/band.rs`](src/band.rs) |
 | [`procession`](https://crates.io/crates/procession) 0.1.0 ([source](https://github.com/signalsandsorcery/procession-timeline-engine)) | A sequencer | Repeats each line until its scene is full, and gives every key that goes down or up its frame. | [`src/band.rs`](src/band.rs) |
-| [`cantrips-synth`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/01dbb434a370497dfe85cf21da0e8c8bc9e92e11/crates/cantrips-synth) at `01dbb43` | A synth kit | The parts of the five sounds, and an instrument for each track. | [`src/voice.rs`](src/voice.rs) |
+| [`cantrips-synth`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/b5a6abf9b870975451c5b6f2e52d2167bf1e9650/crates/cantrips-synth) at `b5a6abf` | A synth kit | The parts of the five sounds, and an instrument for each track. | [`src/voice.rs`](src/voice.rs) |
 | [`leyline-audio-graph`](https://crates.io/crates/leyline-audio-graph) 0.2.0 ([source](https://github.com/signalsandsorcery/leyline-audio-graph)) | An audio graph | Plays all tracks together, each key on its own frame. | [`src/band.rs`](src/band.rs) |
-| [`runepact-writer`](https://github.com/signalsandsorcery/runepact-contract/tree/61b87ff153e4f9a8647f91ee668c33839cdb4c25/crates/runepact-writer) at `61b87ff` | A song writer | Writes the scenes, the transitions and the order as one file, and reads it again before the app gets it. | [`src/song.rs`](src/song.rs) |
-| [`runepact-reader`](https://github.com/signalsandsorcery/runepact-contract/tree/61b87ff153e4f9a8647f91ee668c33839cdb4c25/crates/runepact-reader) at `61b87ff` | A whole song, or one reason | Gives the self-test every transition of the file. | [`src/selftest.rs`](src/selftest.rs) |
+| [`runepact-writer`](https://github.com/signalsandsorcery/runepact-contract/tree/28198f2483c5ac39b9c1cf2af73cc41d5f59641f/crates/runepact-writer) at `28198f2` | A song writer | Writes the scenes, the transitions and the order as one file, and reads it again before the app gets it. | [`src/song.rs`](src/song.rs) |
+| [`runepact-reader`](https://github.com/signalsandsorcery/runepact-contract/tree/28198f2483c5ac39b9c1cf2af73cc41d5f59641f/crates/runepact-reader) at `28198f2` | A whole song, or one reason | Gives the self-test every transition of the file. | [`src/selftest.rs`](src/selftest.rs) |
 | [`minstrel-engine`](https://github.com/signalsandsorcery/minstrel-audio-player/tree/214a7995d22f23e9ef83e1f2dcd114c62751b250/crates/minstrel-engine) at `214a799` | A song player | Plays the file, for you and for the self-test. | [`src/main.rs`](src/main.rs) |
 | [`aethergate`](https://crates.io/crates/aethergate) 0.1.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | The audio callback | Asks the sound device for the song's own rate. In the self-test it runs the player with no device. | [`src/main.rs`](src/main.rs) |
 | [`aethergate-cpal`](https://crates.io/crates/aethergate-cpal) 0.1.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | Loudspeakers on a computer | Plays the song on Windows, macOS and Linux. | [`src/main.rs`](src/main.rs) |
@@ -148,7 +148,6 @@ What this app needed and does not have. The first part is for the crates' owners
 | `cantrips-synth`, `runepact-writer`, `runepact-reader` and `minstrel-engine` are not on crates.io. | The app is in `next/` and names them by a commit. |
 | `minstrel-engine` names `aethergate` by a commit, so its player does not fit the released `aethergate-cpal`: to Rust, they are two crates. | Two lines under `[patch]` in [`next/Cargo.toml`](../Cargo.toml) give it the released one. |
 | The limiter of `cantrips-synth`'s `Instrument` cannot be switched off. | The voices are made 32 times quieter and their sum 32 times louder: [`src/band.rs`](src/band.rs). |
-| `quiet_ends` in `runepact-writer` does not say as a number how far it reaches. | The app has the number a second time: [`src/song.rs`](src/song.rs). |
 | With `cantrips-synth`'s feature `portable-math` every platform would make the same bits. But a feature that one app switches on is switched on for every app that is built together with it. | The app takes the system's maths. The same text gives the same file on one computer. On another system some samples can be a step apart. |
 
 | Limit | Why |

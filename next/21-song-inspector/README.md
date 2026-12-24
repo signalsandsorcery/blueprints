@@ -20,7 +20,7 @@ your own app.
 
 | Component | It gives | What it does here | Where |
 | --- | --- | --- | --- |
-| [`runepact-reader`](https://github.com/signalsandsorcery/runepact-contract/tree/61b87ff153e4f9a8647f91ee668c33839cdb4c25/crates/runepact-reader) at `61b87ff` | A whole song, or one reason | Reads a `.sasplay` file: checks all of it, decodes every sound, and says which scene joins which. | [`src/lib.rs`](src/lib.rs) |
+| [`runepact-reader`](https://github.com/signalsandsorcery/runepact-contract/tree/28198f2483c5ac39b9c1cf2af73cc41d5f59641f/crates/runepact-reader) at `28198f2` | A whole song, or one reason | Reads a `.sasplay` file: checks all of it, decodes every sound, and says which scene joins which. | [`src/lib.rs`](src/lib.rs) |
 
 `runepact-reader` decodes the sounds with our `scriptorium-flac`. It reads the song's manifest with `serde_json` and
 compares hashes with `sha2`. Those two are not ours, and they are the only other libraries that this blueprint brings into
@@ -148,7 +148,7 @@ What this app needed and does not have. The first part is for the crates' owners
 | Limit | Why |
 | --- | --- |
 | It plays nothing. | It is for looking. |
-| The whole song is in memory, decoded: 660 MiB for an hour, which is the most it opens. A file of more than 512 MiB is refused as too large. | These are the reader's limits for a player. |
+| The whole song is in memory, decoded: 660 MiB for an hour, which is the most it opens. A file of more than 512 MiB is refused as too large, and the page does not even read it. | These are the reader's limits for a player. |
 | In a browser the module asks for 128 MiB before it reads any song, and holds about 260 MiB after it has read some. For a song of more than six minutes it asks for 720 MiB more, and reads the song twice. | So that a song too large for the browser is told apart from a damaged one. |
 | The second step, for a song of more than six minutes, ran in the tests on a computer only. No song that long has been read by the module in a browser. That the module answers "too large" when a browser has no memory left has not been seen to happen: the tests give it a browser that says no. | The kit's songs are short, and no browser here ran out of memory. |
 | The page was checked in Chrome and in WebKit on a Mac only: not in Firefox, not on Windows or Linux, and not on a real phone, where only the layout at 390 pixels was looked at. | Those were the browsers at hand. |

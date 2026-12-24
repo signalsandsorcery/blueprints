@@ -12,16 +12,17 @@ There is one component, and every step uses a little more of it.
 
 ## Step 1: open a song
 
-Component: [`runepact-reader`](https://github.com/signalsandsorcery/runepact-contract/tree/61b87ff153e4f9a8647f91ee668c33839cdb4c25/crates/runepact-reader), which reads a song.
+Component: [`runepact-reader`](https://github.com/signalsandsorcery/runepact-contract/tree/28198f2483c5ac39b9c1cf2af73cc41d5f59641f/crates/runepact-reader), which reads a song.
 
 `open` takes the bytes of the whole file. It checks the archive, every hash and every transition, and decodes every sound.
 Then it gives back a song, or a refusal. There is nothing in between: a song that it gives back can be played.
+The program asks for the file's size first, and does not read one that is over the reader's limit.
 
 From [`src/main.rs`](src/main.rs):
 
 ```rust
-let bytes = std::fs::read(&path).map_err(|e| format!("could not read {name}: {e}"))?;
-let opened = open(&bytes);
+let bytes = std::fs::read(&path).map_err(problem)?;
+open(&bytes)
 ```
 
 **See it.** The example song, which is made from generated tones:
@@ -32,7 +33,7 @@ cargo run --release -p song-inspector -- 21-song-inspector/web/page/example.sasp
 
 ## Step 2: a song that will not play
 
-Component: [`runepact-reader`](https://github.com/signalsandsorcery/runepact-contract/tree/61b87ff153e4f9a8647f91ee668c33839cdb4c25/crates/runepact-reader).
+Component: [`runepact-reader`](https://github.com/signalsandsorcery/runepact-contract/tree/28198f2483c5ac39b9c1cf2af73cc41d5f59641f/crates/runepact-reader).
 
 A refusal names one code, such as `CHUNK_HASH_MISMATCH`. The codes are the same in every reader of the format, so a
 program can act on them. The message beside it is for a log.
@@ -62,7 +63,7 @@ cargo run --release -p song-inspector -- --self-test
 
 ## Step 3: every transition
 
-Component: [`runepact-reader`](https://github.com/signalsandsorcery/runepact-contract/tree/61b87ff153e4f9a8647f91ee668c33839cdb4c25/crates/runepact-reader).
+Component: [`runepact-reader`](https://github.com/signalsandsorcery/runepact-contract/tree/28198f2483c5ac39b9c1cf2af73cc41d5f59641f/crates/runepact-reader).
 
 A song answers one question about transitions: what lies between these two ends? An end is a scene, or silence. So the
 inspector asks for every pair. It also marks the ones that are heard when the song plays by itself, in its order.
@@ -82,7 +83,7 @@ cargo run --release -p song-inspector -- 21-song-inspector/web/page/example.sasp
 
 ## Step 4: how loud
 
-Component: [`runepact-reader`](https://github.com/signalsandsorcery/runepact-contract/tree/61b87ff153e4f9a8647f91ee668c33839cdb4c25/crates/runepact-reader).
+Component: [`runepact-reader`](https://github.com/signalsandsorcery/runepact-contract/tree/28198f2483c5ac39b9c1cf2af73cc41d5f59641f/crates/runepact-reader).
 
 The reader gives every sound as plain numbers: 16 bits, left and right in turn. The loudest of them is the peak. The
 root of the mean of their squares is the average level.
@@ -112,7 +113,7 @@ cargo run --release -p song-inspector -- 21-song-inspector/web/page/example.sasp
 
 ## Step 5: for another program
 
-Component: [`runepact-reader`](https://github.com/signalsandsorcery/runepact-contract/tree/61b87ff153e4f9a8647f91ee668c33839cdb4c25/crates/runepact-reader).
+Component: [`runepact-reader`](https://github.com/signalsandsorcery/runepact-contract/tree/28198f2483c5ac39b9c1cf2af73cc41d5f59641f/crates/runepact-reader).
 
 `--json` prints everything as one line of JSON, or the refusal with its code. The text is written by hand. A song's names
 are its maker's, so they are put between quotes with care.
@@ -132,7 +133,7 @@ cargo run --release -p song-inspector -- 21-song-inspector/web/page/example.sasp
 
 ## Step 6: in a browser
 
-Component: [`runepact-reader`](https://github.com/signalsandsorcery/runepact-contract/tree/61b87ff153e4f9a8647f91ee668c33839cdb4c25/crates/runepact-reader).
+Component: [`runepact-reader`](https://github.com/signalsandsorcery/runepact-contract/tree/28198f2483c5ac39b9c1cf2af73cc41d5f59641f/crates/runepact-reader).
 
 The page gets the same crate as WebAssembly, behind four calls: room for the file, open it, where the answer is, and the
 wave of one sound. A browser gives less memory than a computer. Running out of it in the middle of a song would stop the

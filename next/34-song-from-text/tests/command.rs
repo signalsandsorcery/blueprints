@@ -89,8 +89,10 @@ fn what_cannot_be_read_written_or_understood_is_status_2() {
     // A folder is in the way: the song cannot be put there, and nothing is left beside it.
     std::fs::create_dir(folder.join("way.sasplay")).unwrap();
     std::fs::write(folder.join("way.sasplay").join("x"), "").unwrap();
+    std::fs::write(folder.join("long.txt"), " ".repeat((1 << 20) + 1)).unwrap();
     for (args, why) in [
         (&[][..], "which tune?"),
+        (&["long.txt", "--check"], "long.txt has 1048577 bytes"),
         (&["gone.txt", "--check"], "could not read gone.txt"),
         (
             &["bytes.txt", "--check"],
@@ -111,7 +113,10 @@ fn what_cannot_be_read_written_or_understood_is_status_2() {
         assert_eq!((status, out.as_str()), (2, ""), "{args:?}");
         assert!(errors.starts_with(why), "{args:?}: {errors}");
     }
-    assert_eq!(names(&folder), ["bytes.txt", "t.txt", "way.sasplay"]);
+    assert_eq!(
+        names(&folder),
+        ["bytes.txt", "long.txt", "t.txt", "way.sasplay"]
+    );
     let (status, out, _) = run(&folder, &["--help"]);
     assert!(status == 0 && out.contains("EXIT STATUS"));
 }

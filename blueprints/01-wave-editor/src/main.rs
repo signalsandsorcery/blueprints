@@ -203,13 +203,25 @@ fn main() {
     }));
 }
 
+/// The largest file that is opened, in bytes: the longest sound that can be edited fits, in stereo.
+const LARGEST: u64 = 1 << 30;
+
+/// A file's bytes. Its size is asked first, so that no memory is taken for a file that is refused anyway.
+fn bytes_of(name: &str) -> Result<Vec<u8>, String> {
+    let problem = |e: std::io::Error| format!("{name}: {e}");
+    let size = std::fs::metadata(name).map_err(problem)?.len();
+    if size > LARGEST {
+        return Err(format!(
+            "{name}: it has {size} bytes, and the most is {LARGEST}"
+        ));
+    }
+    std::fs::read(name).map_err(problem)
+}
+
 /// Open the file and do every task, saying what each one did.
 fn edit(args: &Args) -> Result<Arc<Edit>, String> {
     let (name, bytes) = match &args.file {
-        Some(file) => (
-            file.as_str(),
-            std::fs::read(file).map_err(|e| format!("{file}: {e}"))?,
-        ),
+        Some(file) => (file.as_str(), bytes_of(file)?),
         None => (demo::NAME, demo::file()),
     };
     let mut doc = Document::new(Sound::read(0, bytes).map_err(|e| format!("{name}: {e}"))?);
@@ -311,6 +323,18 @@ mod tests {
 
     fn args(line: &str) -> Result<Args, String> {
         parse_args(line.split_whitespace().map(String::from))
+    }
+
+    #[test]
+    fn a_file_that_is_too_large_is_refused_before_it_is_read() {
+        let path =
+            std::env::temp_dir().join(format!("wave-editor-too-large-{}", std::process::id()));
+        std::fs::File::create(&path)
+            .and_then(|file| file.set_len(LARGEST + 1))
+            .unwrap();
+        let answer = bytes_of(path.to_str().unwrap());
+        std::fs::remove_file(&path).unwrap();
+        assert!(answer.unwrap_err().contains("and the most is"));
     }
 
     #[test]

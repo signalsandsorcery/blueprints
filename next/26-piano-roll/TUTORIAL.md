@@ -9,7 +9,7 @@ every channel. The **callback** is the function the audio device calls whenever 
 
 ## Step 1: bars and beats
 
-Component: [`orrery-time`](https://crates.io/crates/orrery-time), tempo and meter.
+Component: [`orrery-time`](https://github.com/signalsandsorcery/orrery-musical-time/tree/8f1e3c6bc7352d15419ccaefa1fafea9d39708bd/crates/orrery-time) at `8f1e3c6`, tempo and meter.
 
 The notes are kept in ticks, so a faster tempo changes none of them. A map says on which frame a tick falls. The tempo goes in
 as thousandths of a beat a minute.
@@ -64,7 +64,7 @@ cargo run --release -p piano-roll -- --self-test
 
 ## Step 3: a piano
 
-Component: [`cantrips`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/01dbb434a370497dfe85cf21da0e8c8bc9e92e11/crates/cantrips),
+Component: [`cantrips`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/b5a6abf9b870975451c5b6f2e52d2167bf1e9650/crates/cantrips),
 a sampler and a limiter.
 
 The piano is one tone for every six keys. The sampler plays the nearest one faster or slower. A note keeps the number it began

@@ -3,6 +3,9 @@
 // The page's own script says how it looks. It has: first(), the messages the engine takes before its first block;
 // level(), the volume from 0 to 1; light(step), to move the light from `lit` to a step, -1 for none; showPlaying(), to
 // draw `playing`; and say(text), for a line of text. light() also gets the whole message, for a worklet with about().
+//
+// An engine may say more than steps: that a note was played, for one. A page that has engineSays(message) gets every
+// message of its worklet that has no `step`, as it arrives. A page without it needs none: then every message is a step.
 
 const $ = (id) => document.getElementById(id);
 
@@ -42,6 +45,7 @@ function open() {
     node.port.onmessage = ({ data }) => {
       if (data.refused) say('The engine refused that change.');
       else if (data.from !== undefined) coming = coming.filter(({ frame }) => frame < data.from);
+      else if (data.step === undefined && typeof engineSays === 'function') engineSays(data);
       else {
         coming.push(data);
         followUnseen();

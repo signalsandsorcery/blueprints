@@ -6,6 +6,8 @@ released on crates.io. So this folder is a workspace of its own, and it names th
 
 | Blueprint | What it is | What it waits for |
 | --- | --- | --- |
+| [04: slow-downer](04-slow-downer/) | Slow a song down and keep its pitch, or change its pitch and keep its speed. Drag across the hard part and it repeats, a little faster each time. In a web page and in a terminal. [Tutorial](04-slow-downer/TUTORIAL.md) | `cantrips` with its time-stretch, on crates.io |
+| [07: looper](07-looper/) | Play a few notes and they come round again. Play over them, layer on layer, and take the last one off while it sounds. A layer stays on its sample for a thousand rounds. In a browser and in a terminal. [Tutorial](07-looper/TUTORIAL.md) | `cantrips-synth` on crates.io |
 | [08: pedalboard](08-pedalboard/) | Four guitar pedals that change places while they sound: squeeze, drive, tone and echo. Hear what their order does to a riff or to your own recording. In a terminal and in a web page. [Tutorial](08-pedalboard/TUTORIAL.md) | `cantrips` with its drive and its equalizer, on crates.io |
 | [09: plug-in host](09-plugin-host/) | Open one VST3 plug-in, or on macOS an Audio Unit, play it, see its window, and keep its sound in a file. When it crashes, the program goes on and brings it back. In a terminal. [Tutorial](09-plugin-host/TUTORIAL.md) | `summoner-scan` on crates.io, and Summoner 0.4.3 |
 | [19: patch bay](19-patch-bay/) | Oscillators, filters and echoes that you join with cables while they sound. No click, no stop, and a circle is refused in words. In a terminal and in a web page. [Tutorial](19-patch-bay/TUTORIAL.md) | `cantrips-synth`, the synth kit, and `leyline` with its `would_cut`, on crates.io |
@@ -18,6 +20,7 @@ released on crates.io. So this folder is a workspace of its own, and it names th
 | [30: clip launcher](30-clip-launcher/) | A grid of loops. Press one while the others play, and it begins on the next bar, to the frame. A whole row starts with one press. In a browser and in a terminal. [Tutorial](30-clip-launcher/TUTORIAL.md) | `cantrips` with its clips, on crates.io |
 | [31: automation](31-automation/) | A loop, and curves that move its level, filter, pan and echo: steps, straight lines and bent ones, exact to the frame at any tempo. A hand on a knob takes over, and nothing clicks. In a terminal and in a web page. [Tutorial](31-automation/TUTORIAL.md) | `cantrips-synth`, the synth kit, on crates.io |
 | [32: build your own synth](32-build-your-own-synth/) | A classic synthesizer: oscillator, noise, filter, envelope and LFO, seventeen controls, sixteen notes. Its one voice is fifty lines that you can change. In a terminal and in a web page. [Tutorial](32-build-your-own-synth/TUTORIAL.md) | `cantrips-synth`, the synth kit, on crates.io |
+| [33: play it in](33-play-it-in/) | Play notes over a beat of four bars, hear them come round, and tighten their timing afterwards by as much as you like. A note lies where you heard it, and what you played is kept. A web page to play with your computer's keys, and a terminal app that takes key strokes from a file. [Tutorial](33-play-it-in/TUTORIAL.md) | Aethergate with `heard_at`, which says which frame was heard at a moment, and Orrery with its lines for notes, on crates.io |
 | [34: song from text](34-song-from-text/) | Write a tune as a few lines of text and get a song: scenes, an order, and a transition for every way from one scene to another, with nothing cut off. A mistake is named with its line and column. In a terminal. [Tutorial](34-song-from-text/TUTORIAL.md) | `cantrips-synth`, `runepact-writer`, `runepact-reader` and `minstrel-engine` on crates.io |
 
 ## How it differs from `blueprints/`
@@ -28,8 +31,9 @@ released on crates.io. So this folder is a workspace of its own, and it names th
   this repository.
 - **One blueprint can be ahead of the others.** If only one needs the new part of a released component, it names the
   commit in its own `Cargo.toml` and in that of its `web/` crate, and the other blueprints stay on the release. Its
-  formula gives that commit. `20-demo-tape` does so with Aethergate. It names the version beside the commit, because
-  [`Cargo.toml`](Cargo.toml) gives the released Aethergate to whatever asks that repository for any version.
+  formula gives that commit. `20-demo-tape` and `33-play-it-in` do so with Aethergate. They name the version beside the
+  commit, because [`Cargo.toml`](Cargo.toml) gives the released Aethergate to whatever asks that repository for any
+  version.
 - **Everything else is the same**: versions from crates.io, no `unsafe`, the guarded audio callback, a `--self-test`,
   the formula, the tutorial, the gaps and `tests/docs.rs`. A formula in this folder gives the commit where a version
   would stand: ``[`name`](https://github.com/signalsandsorcery/<repository>/tree/<commit>) at `<its first seven letters>` ``,

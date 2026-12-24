@@ -10,7 +10,7 @@ A **parameter** is one thing a curve moves, such as the cutoff.
 
 ## Step 1: a sound that keeps to the tempo
 
-Component: [`cantrips-synth`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/01dbb434a370497dfe85cf21da0e8c8bc9e92e11/crates/cantrips-synth), a synth kit.
+Component: [`cantrips-synth`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/b5a6abf9b870975451c5b6f2e52d2167bf1e9650/crates/cantrips-synth), a synth kit.
 
 The loop is 32 notes on one small voice: an oscillator, shaped by an envelope. Why not a recording? A recording has its
 length in frames and keeps it whatever the tempo is. Notes are played where the tempo puts them. So the curves, which are
@@ -56,7 +56,7 @@ cargo run --release -p automation
 
 ## Step 3: musical time
 
-Component: [`orrery-time`](https://crates.io/crates/orrery-time), tempo and meter.
+Component: [`orrery-time`](https://github.com/signalsandsorcery/orrery-musical-time/tree/8f1e3c6bc7352d15419ccaefa1fafea9d39708bd/crates/orrery-time) at `8f1e3c6`, tempo and meter.
 
 The tempo map says on which frame a tick falls. The points are in ticks, so another tempo moves them all, and the lines
 with them. A tempo may change in the middle of a line. The sequencer ends the line there and begins another, because a line
@@ -105,7 +105,7 @@ cargo run --release -p automation -- --self-test
 
 ## Step 5: the four things that move
 
-Component: [`cantrips`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/01dbb434a370497dfe85cf21da0e8c8bc9e92e11/crates/cantrips), small effects that work on plain buffers.
+Component: [`cantrips`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/b5a6abf9b870975451c5b6f2e52d2167bf1e9650/crates/cantrips), small effects that work on plain buffers.
 
 The level is drawn in dB, and its gain is made on every frame. A straight line in dB is a fade that sounds even. A straight
 line in gain is not: it seems to do nothing for a long time and then falls away.
@@ -137,7 +137,7 @@ cargo run --release -p automation -- --flat --point cutoff@0=200:bent --point cu
 
 ## Step 6: no click at a jump
 
-Component: [`cantrips-synth`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/01dbb434a370497dfe85cf21da0e8c8bc9e92e11/crates/cantrips-synth), whose `Glide` lands on its target exactly.
+Component: [`cantrips-synth`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/b5a6abf9b870975451c5b6f2e52d2167bf1e9650/crates/cantrips-synth), whose `Glide` lands on its target exactly.
 
 That sweep ends at 8 000 Hz and begins again at 200 Hz. A value that jumps is a click. When something changes, the audio
 side looks at the value before and after on that same frame. The difference is kept as a remainder.

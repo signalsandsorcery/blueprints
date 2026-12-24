@@ -165,6 +165,7 @@ What this app needed and does not have. The first part is for the crates' owners
 
 | Limit | Why |
 | --- | --- |
+| In the page a file can have at most 1 GiB. | The page asks for the size first, so a larger file is never read. |
 | One sound for all keys. | Far from its own key a sound gets thin or dull. Many sounds side by side would be another app. |
 | No MIDI keyboard. | A browser asks for permission to use one, and not all have it. |
 | Of files with more than two channels, the first two are used. | They are the front left and right. A true mixdown needs the file's channel layout. |

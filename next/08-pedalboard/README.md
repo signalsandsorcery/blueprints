@@ -19,7 +19,7 @@ pedalboard to play with. Every component is a Rust crate that you can use in you
 
 | Component | It gives | What it does here | Where |
 | --- | --- | --- | --- |
-| [`cantrips`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/01dbb434a370497dfe85cf21da0e8c8bc9e92e11/crates/cantrips) at `01dbb43` | Effects, a sampler and a limiter | Is in each of the four pedals, repeats the riff, and keeps the sum below full level. | [`src/pedal.rs`](src/pedal.rs), [`src/engine.rs`](src/engine.rs) |
+| [`cantrips`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/b5a6abf9b870975451c5b6f2e52d2167bf1e9650/crates/cantrips) at `b5a6abf` | Effects, a sampler and a limiter | Is in each of the four pedals, repeats the riff, and keeps the sum below full level. | [`src/pedal.rs`](src/pedal.rs), [`src/engine.rs`](src/engine.rs) |
 | [`leyline-audio-graph`](https://crates.io/crates/leyline-audio-graph) 0.2.0 ([source](https://github.com/signalsandsorcery/leyline-audio-graph)) | An audio graph | Runs the pedals in the order of the cables, fades each cable that changes, and keeps what a pedal has heard. | [`src/board.rs`](src/board.rs) |
 | [`scriptorium-codec`](https://crates.io/crates/scriptorium-codec) 0.1.0 ([source](https://github.com/signalsandsorcery/scriptorium-audio-media)) | Audio files | Reads WAV and AIFF a quarter of a second at a time, so that a page can draw in between, and writes the result. | [`src/sound.rs`](src/sound.rs), [`src/main.rs`](src/main.rs) |
 | [`aethergate`](https://crates.io/crates/aethergate) 0.1.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | The audio callback | Is the one interface the engine is written for. It also runs the engine with no device, for WAV files and tests. | [`src/engine.rs`](src/engine.rs) |
@@ -167,6 +167,7 @@ What this app needed and does not have. The first part is for the crates' owners
 
 | Limit | Why |
 | --- | --- |
+| In the page a file can have at most 1 GiB. | The page asks for the size first, so a larger file is never read. |
 | Four pedals, one of each. | They are enough to hear what an order does. |
 | No amplifier and no loudspeaker cabinet. | A recording with a real one, or the Tone pedal after the drive, comes close. |
 | Of files with more than two channels, the first two are used. | They are the front left and right. A true mixdown needs the file's channel layout. |
