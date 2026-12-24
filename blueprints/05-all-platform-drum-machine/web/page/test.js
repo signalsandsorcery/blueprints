@@ -107,7 +107,7 @@ function shuffled() {
 
 function links() {
   const back = Object.values(STYLES).every(({ beat: p }) => same(read(write(p)), p));
-  check('a link gives the same pattern back', back, write(STYLES.Seven.beat));
+  check('a link gives the same pattern back', back, write(STYLES.Waltz.beat));
   const broken = ['', '1', '2-44-120-50-0.0.0.0.0.0.0.0', '1-44-120-50-0.0.0', '1-44-x-50-0.0.0.0.0.0.0.0', '1-44-120-50-zzzzzz.0.0.0.0.0.0.0'];
   check('a broken link is refused', broken.every((t) => read(t) === null), `${broken.length} kinds`);
   check('the last change is stored', store.get('pattern') === address(), store.get('pattern'));
@@ -210,7 +210,7 @@ async function stylesAndKits() {
   let heard = await bar();
   let seen = grid();
   const styles = [];
-  const suits = { House: 'Electronic', 'Hip hop': 'Trap', Swing: 'Acoustic', Seven: 'Synth', Rock: 'Acoustic' };
+  const suits = { House: 'Electronic', 'Hip hop': 'Trap', Swing: 'Acoustic', Waltz: 'Acoustic', Ballad: 'Synth', Rock: 'Acoustic' };
   for (const [name, kitName] of Object.entries(suits)) {
     const before = { heard, seen, lights: lights.length, told: told.length };
     press('beats', name);
@@ -285,9 +285,9 @@ function undone() {
     () => { setDial('tempo', 141); $('tempo').dispatchEvent(new Event('change')); },
     () => press('beats', 'Hip hop'),
     () => press('kits', 'Acoustic'),
-    () => $('meter').querySelector('[data-meter="7/8"]').click(),
+    () => $('meter').querySelector('[data-meter="6/8"]').click(),
     () => $('clear').click(),
-    () => press('beats', 'Seven'),
+    () => press('beats', 'Waltz'),
   ]) {
     edit();
     states.push(picture());
@@ -309,7 +309,6 @@ function oldLinks() {
     '1-44-112-50-h71c0.7lf1.9lzn9.3.0.0.0.0-33333333': 'Rock + Trap',
     '1-44-124-54-has60.0.8yx9s.1x74o.7lf0.0.0.590': 'House + Acoustic',
     '1-44-90-64-hemvi.7r1i.9xdru.f6r.0.0.0.2a-22222222': 'Swing + Electronic',
-    '1-78-132-50-h3lxr.7lf0.9lzn9.0.0.70.29.f6r-00000000': 'Seven + Synth',
   };
   const wrong = Object.entries(links).filter(([link, wanted]) => {
     pattern = read(link);
@@ -318,6 +317,29 @@ function oldLinks() {
     return `${pressed('beats')} + ${pressed('kits')}` !== wanted || address() !== link;
   });
   check('links from before open the same beat with the same sounds', wrong.length === 0, `${Object.keys(links).length} links, ${wrong.length} wrong`);
+}
+
+// The page had 7/8 before. Its links and what it kept open in 4/4, with every step where it was.
+async function sevenEight() {
+  press('beats', 'Rock');
+  location.hash = '#1-78-132-50-h3lxr.7lf0.9lzn9.0.0.70.29.f6r-00000000';
+  for (let wait = 0; wait < 100 && pattern.tempo !== 132; wait++) await sleep(10);
+  const rows = ['X.....x.X.....', '....X.......X.', 'x.x.x.x.x.x.x.', '', '', '..........x..x', '...........x..', '......x.......'];
+  const seen = `${pressed('meter')}, ${$('tempo').value} bpm, ${pressed('kits')}, ${cells[0].filter(({ box }) => !box.hidden).length} steps`;
+  check('a link with 7/8 opens in 4/4 with its steps', seen === '4/4, 132 bpm, Synth, 16 steps' && grid() === rows.map((line) => row(line).join('')).join(' '), seen);
+  check('and is a link with 4/4 from then on', address().startsWith('1-44-132-50-h3lxr.7lf0.') && same(read(address()), pattern), address());
+}
+
+// 3/4 and 6/8 have the same twelve steps. The numbers over them, and the wider gaps, are where the beats start.
+function meters() {
+  const wanted = { '4/4': '1...2...3...4...', '3/4': '1...2...3...', '6/8': '1.....2.....' };
+  const wrong = Object.keys(wanted).filter((meter) => {
+    $('meter').querySelector(`[data-meter="${meter}"]`).click();
+    const shown = lamps.filter((lamp) => !lamp.hidden);
+    const gaps = cells.map((line) => line.filter(({ box }) => !box.hidden).map(({ box }) => (box.classList.contains('first') ? '1' : '.')).join(''));
+    return shown.map((lamp) => lamp.textContent || '.').join('') !== wanted[meter] || gaps.some((line) => line !== wanted[meter].replace(/\d/g, '1'));
+  });
+  check('each meter shows its own beats', wrong.length === 0 && $('meter').children.length === 3, Object.entries(wanted).map((one) => one.join(' ')).join(', ') + (wrong.length ? `; wrong: ${wrong}` : ''));
 }
 
 const mine = { pattern: copy(pattern), sounds };
@@ -331,14 +353,16 @@ function restore() {
 
 async function checks() {
   await exactFrames('Acoustic', '4/4', 120, 50, 48000);
-  await exactFrames('Trap', '7/8', 133, 62, 44100);
-  await exactFrames('Electronic', '4/4', 97, 71, 48000);
+  await exactFrames('Trap', '3/4', 133, 62, 44100);
+  await exactFrames('Electronic', '6/8', 97, 71, 48000);
   await exactFrames('Synth', '4/4', 141, 55, 44100);
   await stylesAndKits();
   shuffled();
   undone();
   links();
   oldLinks();
+  await sevenEight();
+  meters();
   await speed();
   await aChangeBeforeHiding(() => setDial('tempo', 90), ({ pattern }) => pattern?.tempo === 90);
   await lightOnTheGrid();

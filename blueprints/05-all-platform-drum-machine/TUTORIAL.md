@@ -73,12 +73,12 @@ TempoMap::new(
 )
 ```
 
-**Hear it.** The same bar twice as fast, and in 7/8:
+**Hear it.** The same bar twice as fast, and a bar of 3/4:
 
 ```sh
 cargo run --release -p all-platform-drum-machine -- --tempo 60
 cargo run --release -p all-platform-drum-machine -- --tempo 120
-cargo run --release -p all-platform-drum-machine -- --meter 7/8
+cargo run --release -p all-platform-drum-machine -- --meter 3/4
 ```
 
 ## Step 3: the bar repeats

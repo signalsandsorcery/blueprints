@@ -37,11 +37,11 @@ USAGE
   drum-machine --self-test            run the headless checks; exit 0 if all pass
 
 OPTIONS
-  --style <name>       rock, house, hiphop, swing or seven: a beat, its tempo and
-                       swing, and a kit. The other options then change parts of it
-  --tempo <bpm>        30 to 300 (default 120)
+  --style <name>       rock, house, hiphop, swing, waltz or ballad: a beat, its tempo
+                       and swing, and a kit. The other options then change parts of it
+  --tempo <bpm>        30 to 300 quarter notes a minute, in every meter (default 120)
   --swing <percent>    50 to 75; 50 is straight (default 50)
-  --meter <4/4|7/8>    (default 4/4)
+  --meter <name>       4/4, 3/4 or 6/8 (default 4/4)
   --kit <name>         acoustic, electronic, trap or synth: only the sounds
                        (default acoustic)
   --bars <n>           bars to render with --render (default 4)
@@ -51,7 +51,7 @@ COMMANDS WHILE PLAYING
   play, stop           start and stop the bar
   tempo 96.5           change the tempo
   swing 62             change the swing
-  meter 7/8            change the meter (the bar starts again)
+  meter 3/4            change the meter (the bar starts again)
   kick 5               toggle a step: off, hit, accent, off (steps count from 1)
   kick 5 X             set a step: X accent, x hit, . off
   hat x.x.x.x.x.x.x.x. set a pad's whole row
@@ -108,10 +108,7 @@ fn parse_args(args: impl Iterator<Item = String>) -> Result<Args, String> {
             "--tempo" => out.pattern = out.pattern.with_tempo(milli_bpm(&value("--tempo")?)?),
             "--swing" => out.pattern = out.pattern.with_swing(number(&value("--swing")?)? as u8),
             "--meter" => {
-                let text = value("--meter")?;
-                let meter = Meter::parse(&text)
-                    .ok_or_else(|| format!("unknown meter {text}; use 4/4 or 7/8"))?;
-                out.pattern = out.pattern.with_meter(meter);
+                out.pattern = out.pattern.with_meter(Meter::parse(&value("--meter")?)?);
             }
             "--style" => drop(value("--style")?),
             "--kit" => out.sounds = kit(&value("--kit")?)?,
@@ -214,8 +211,8 @@ fn read_line(pattern: &Pattern, line: &str) -> Asked {
             Err(e) => Asked::Unknown(e),
         },
         ["meter", meter] => match Meter::parse(meter) {
-            Some(m) => Asked::Apply(pattern.with_meter(m)),
-            None => Asked::Unknown(format!("unknown meter {meter}; use 4/4 or 7/8")),
+            Ok(m) => Asked::Apply(pattern.with_meter(m)),
+            Err(e) => Asked::Unknown(e),
         },
         [pad, rest @ ..] => {
             let Some(index) = pad_named(pad) else {
@@ -565,16 +562,16 @@ mod tests {
     #[test]
     fn options_set_the_pattern() {
         let a = args(&[
-            "--tempo", "96.5", "--swing", "62", "--meter", "7/8", "--bars", "2",
+            "--tempo", "96.5", "--swing", "62", "--meter", "6/8", "--bars", "2",
         ])
         .unwrap();
         assert_eq!(
             (a.pattern.milli_bpm, a.pattern.swing, a.pattern.meter),
-            (96_500, 62, Meter::SevenEight)
+            (96_500, 62, Meter::SixEight)
         );
         assert_eq!(a.bars, 2);
         assert!(args(&["--tempo"]).is_err());
-        assert!(args(&["--meter", "3/4"]).is_err());
+        assert!(args(&["--meter", "7/8"]).is_err());
         assert!(args(&["--loud"]).is_err());
         assert_eq!(args(&["--kit", "hiphop"]).unwrap().sounds, [3; 8]);
         assert!(args(&["--kit", "jazz"]).is_err());
@@ -622,12 +619,13 @@ mod tests {
             panic!()
         };
         assert_eq!(p.milli_bpm, 133_700);
-        let Asked::Apply(p) = read_line(&p, "meter 7/8") else {
+        let Asked::Apply(p) = read_line(&p, "meter 3/4") else {
             panic!()
         };
-        assert_eq!(p.meter, Meter::SevenEight);
-        // Step 15 does not exist in 7/8.
-        assert!(matches!(read_line(&p, "kick 15"), Asked::Unknown(_)));
+        assert_eq!(p.meter, Meter::ThreeFour);
+        // Step 13 does not exist in 3/4.
+        assert!(matches!(read_line(&p, "kick 13"), Asked::Unknown(_)));
+        assert!(matches!(read_line(&p, "meter 7/8"), Asked::Unknown(_)));
         let Asked::Apply(cleared) = read_line(&p, "clear") else {
             panic!()
         };

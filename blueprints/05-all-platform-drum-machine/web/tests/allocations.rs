@@ -17,7 +17,7 @@ fn main() {
             web::set_step(pad, step, 1 + (step as u32 % 2));
         }
     }
-    let ready = ready && web::apply(false, 173_000, 58) && web::play();
+    let ready = ready && web::apply(4, 4, 173_000, 58) && web::play();
     report.check(
         "the engine starts",
         ready.then(|| "ready".into()).ok_or("refused".into()),

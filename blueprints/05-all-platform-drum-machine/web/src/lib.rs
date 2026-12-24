@@ -131,15 +131,17 @@ pub extern "C" fn set_step(pad: usize, at: usize, value: u32) {
     with(|m| m.draft = m.draft.with_step(pad, at, step(value)));
 }
 
-/// Make the written steps the pattern, with this meter, tempo and swing. False if the engine refused it.
+/// Make the written steps the pattern, with this meter (3 and 4 for 3/4), tempo and swing. False if the engine refused it.
 #[unsafe(no_mangle)]
-pub extern "C" fn apply(seven_eight: bool, milli_bpm: u32, swing: u32) -> bool {
+pub extern "C" fn apply(beats: u32, beat: u32, milli_bpm: u32, swing: u32) -> bool {
+    let signature = (beats.try_into().ok(), beat.try_into().ok());
+    let (Some(beats), Some(beat)) = signature else {
+        return false;
+    };
+    let Some(meter) = Meter::with_signature((beats, beat)) else {
+        return false;
+    };
     with(|m| {
-        let meter = if seven_eight {
-            Meter::SevenEight
-        } else {
-            Meter::FourFour
-        };
         let swing = u8::try_from(swing).unwrap_or(u8::MAX);
         m.draft = m
             .draft

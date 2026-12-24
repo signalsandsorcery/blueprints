@@ -50,7 +50,7 @@ pub fn run() -> Report {
         ("sampled kits", sampled_kits),
         ("shuffle while playing", shuffle_while_playing),
         ("block sizes", block_sizes),
-        ("7/8 with swing", seven_eight_swing),
+        ("3/4 and 6/8 with swing", other_meters),
         ("hi-hat choke", choke),
         ("changes while playing", live_changes),
         ("pads and step light", pads_and_light),
@@ -488,37 +488,60 @@ fn block_sizes(report: &mut Report) -> Result<(), String> {
     Ok(())
 }
 
-/// Four bars of 7/8 at 133.7 beats per minute with 62 % swing: nothing lands on a round number.
-fn seven_eight_swing(report: &mut Report) -> Result<(), String> {
-    let name = "7/8 with swing";
+/// Four bars of 3/4 and of 6/8 at 133.7 beats per minute with 62 % swing: nothing lands on a round number. The two bars are
+/// equally long, so each has a drum that sounds only on its beats.
+fn other_meters(report: &mut Report) -> Result<(), String> {
+    meter_with_swing(report, Meter::ThreeFour, "X...x...x...", 3)?;
+    meter_with_swing(report, Meter::SixEight, "X.....x.....", 2)
+}
+
+fn meter_with_swing(
+    report: &mut Report,
+    meter: Meter,
+    beats: &str,
+    count: usize,
+) -> Result<(), String> {
+    let name = &format!("{meter} with swing");
     let pattern = Pattern::empty()
-        .with_meter(Meter::SevenEight)
+        .with_meter(meter)
         .with_tempo(133_700)
         .with_swing(62)
-        .with_row("kick", "X.....x...x...")
-        .with_row("snare", "....X.......X.")
-        .with_row("hat", "x.xxx.x.x.xxx.")
-        .with_row("rim", ".......x......")
-        .with_row("clap", "............x.");
+        .with_row("kick", beats)
+        .with_row("snare", "...X....X..x")
+        .with_row("hat", "x.xxx.x.x.xx")
+        .with_row("rim", ".......x....")
+        .with_row("clap", "..........x.");
     let (rig, origin) = play(&pattern, 4, &[BLOCK])?;
     let hits = whole(&pattern, &rig, origin);
     let map = Arc::clone(rig.control.map());
 
-    // Two checks that do not use the pattern's own step arithmetic.
-    let bar = map.frame_at(Meter::SevenEight.bar_ticks());
-    let bar_by_hand = 3.5 * 60.0 / 133.7 * f64::from(RATE);
+    // Three checks that do not use the pattern's own step arithmetic. A bar is three quarter notes in both.
+    let bar = map.frame_at(meter.bar_ticks());
+    let quarter = 60.0 / 133.7 * f64::from(RATE);
     report.check(
-        format!("{name}: a bar is three and a half beats"),
-        within("the bar", bar, bar_by_hand, 1.0),
+        format!("{name}: a bar is three quarter notes"),
+        within("the bar", bar, 3.0 * quarter, 1.0),
+    );
+    let of = |pad: u8| rig.sorted_hits().into_iter().filter(move |h| h.pad == pad);
+    let far = of(0).enumerate().map(|(n, hit)| {
+        let into_the_bar = (n % count) as f64 * 3.0 * quarter / count as f64;
+        let by_hand = (n / count) as f64 * bar as f64 + into_the_bar;
+        ((hit.frame - origin) as f64 - by_hand).abs()
+    });
+    let (kicks, far) = far.fold((0, 0.0f64), |(n, most), x| (n + 1, most.max(x)));
+    let text = format!("{kicks} kicks, at most {far:.2} frames from where they are by hand");
+    report.check(
+        format!("{name}: four bars of {count} beats"),
+        // And the first beat of the bar after them.
+        if kicks == 4 * count + 1 && far <= 1.0 {
+            Ok(text)
+        } else {
+            Err(text)
+        },
     );
     // The hi-hat row is "x.xxx...": its second hit is on an eighth note and its third is the swung step after it.
-    let hats: Vec<u64> = rig
-        .sorted_hits()
-        .iter()
-        .filter(|h| h.pad == 2)
-        .map(|h| h.frame)
-        .collect();
-    let eighth = 30.0 / 133.7 * f64::from(RATE);
+    let hats: Vec<u64> = of(2).map(|h| h.frame).collect();
+    let eighth = quarter / 2.0;
     let swung = match hats.as_slice() {
         [_, on, off, ..] if off > on => {
             within("the swung hi-hat's delay", off - on, 0.62 * eighth, 2.0)
@@ -651,16 +674,19 @@ fn pads_and_light(report: &mut Report) -> Result<(), String> {
 
     // Playing, a hit on every step: the light must move on exactly the frames the hits are logged on. At the first
     // tempo several ticks can share a frame. At the second there are frames with no tick.
-    for (tempo, swing) in [(133_700, 62), (97_000, 71)] {
+    for (meter, tempo, swing) in [
+        (Meter::ThreeFour, 133_700, 62),
+        (Meter::SixEight, 97_000, 71),
+    ] {
         let mut rig = Rig::new()?;
         let pattern = Pattern::empty()
             .with_row("kick", "xxxxxxxxxxxxxxxx")
-            .with_meter(Meter::SevenEight)
+            .with_meter(meter)
             .with_tempo(tempo)
             .with_swing(swing);
         rig.control.apply(&pattern)?;
         let origin = rig.control.play()?.effective;
-        let bars = 2 * rig.control.map().frame_at(Meter::SevenEight.bar_ticks());
+        let bars = 2 * rig.control.map().frame_at(meter.bar_ticks());
         let mut lit = Vec::new();
         let mut last = None;
         while rig.frames() < origin + bars {
@@ -678,10 +704,12 @@ fn pads_and_light(report: &mut Report) -> Result<(), String> {
             .sorted_hits()
             .iter()
             .enumerate()
-            .map(|(n, hit)| (hit.frame, Some(n % 14)))
+            .map(|(n, hit)| (hit.frame, Some(n % 12)))
             .collect();
         report.check(
-            format!("{name}: the light moves on the frame each step sounds, tempo {tempo}"),
+            format!(
+                "{name}: the light moves on the frame each step sounds, {meter}, tempo {tempo}"
+            ),
             check_same("steps", &lit, &heard),
         );
     }

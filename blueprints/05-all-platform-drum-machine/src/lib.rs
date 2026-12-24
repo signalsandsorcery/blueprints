@@ -1,6 +1,6 @@
 //! Blueprint 05: the all-platform drum machine.
 //!
-//! Eight pads with eight samples each, a bar of sixteenth-note steps, swing, 4/4 or 7/8, and changes of tempo, pattern and
+//! Eight pads with eight samples each, a bar of sixteenth-note steps, swing, 4/4, 3/4 or 6/8, and changes of tempo, pattern and
 //! sound while it plays. Every hit lands on its exact output frame.
 //!
 //! The parts, and the published crate behind each:

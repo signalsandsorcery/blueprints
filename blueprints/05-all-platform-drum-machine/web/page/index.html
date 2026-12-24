@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#14171b">
-<meta name="description" content="Eight drums with eight sounds each, sixteen steps, swing, 4/4 or 7/8. A Rust engine running in this page.">
+<meta name="description" content="Eight drums with eight sounds each, sixteen steps, swing, 4/4, 3/4 or 6/8. A Rust engine running in this page.">
 <title>Drum machine</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%2314171b'/%3E%3Crect x='3' y='3' width='4' height='10' rx='1' fill='%23ffb765'/%3E%3Crect x='9' y='8' width='4' height='5' rx='1' fill='%2378b9c4'/%3E%3C/svg%3E">
 <style>
@@ -26,7 +26,7 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path class="go" d="M8 5.2v13.6L19 12z"/><path class="halt" d="M7 7h10v10H7z"/></svg>
     </button>
     <div class="dial">
-      <label for="tempo">Tempo</label>
+      <label for="tempo" title="Quarter notes a minute, in every meter">Tempo</label>
       <output id="tempoText" for="tempo"></output>
       <input id="tempo" type="range" min="30" max="300" step="1">
     </div>
@@ -41,7 +41,7 @@
       <input id="volume" type="range" min="0" max="100" step="1" value="80">
     </div>
     <div class="meter" id="meter" role="group" aria-label="Meter">
-      <button data-meter="4/4">4/4</button><button data-meter="7/8">7/8</button>
+      <button data-meter="4/4">4/4</button><button data-meter="3/4">3/4</button><button data-meter="6/8">6/8</button>
     </div>
   </section>
 
