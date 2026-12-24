@@ -1,0 +1,74 @@
+{
+  "contractVersion": "0.1.0-draft",
+  "title": "Four places and a wolf",
+  "initialTheme": "camp",
+  "containerLayout": "loose-files",
+  "themes": {
+    "camp": {
+      "bpm": 84,
+      "meter": { "numerator": 4, "denominator": 4 },
+      "lengthTicks": 860160,
+      "postExitTailFrames": 72000,
+      "defaultSync": "bar",
+      "stems": [
+        { "id": "camp-bed", "role": "bed", "uri": "camp-bed.wav", "codec": "wav" },
+        { "id": "camp-tune", "role": "tune", "uri": "camp-tune.wav", "codec": "wav" },
+        { "id": "camp-pulse", "role": "pulse", "uri": "camp-pulse.wav", "codec": "wav" },
+        { "id": "camp-danger", "role": "danger", "uri": "camp-danger.wav", "codec": "wav" }
+      ]
+    },
+    "forest": {
+      "bpm": 108,
+      "meter": { "numerator": 3, "denominator": 4 },
+      "lengthTicks": 645120,
+      "postExitTailFrames": 72000,
+      "defaultSync": "bar",
+      "stems": [
+        { "id": "forest-bed", "role": "bed", "uri": "forest-bed.wav", "codec": "wav" },
+        { "id": "forest-tune", "role": "tune", "uri": "forest-tune.wav", "codec": "wav" },
+        { "id": "forest-pulse", "role": "pulse", "uri": "forest-pulse.wav", "codec": "wav" },
+        { "id": "forest-danger", "role": "danger", "uri": "forest-danger.wav", "codec": "wav" }
+      ]
+    },
+    "ravine": {
+      "bpm": 150,
+      "meter": { "numerator": 4, "denominator": 4 },
+      "lengthTicks": 860160,
+      "postExitTailFrames": 48000,
+      "defaultSync": "bar",
+      "stems": [
+        { "id": "ravine-bed", "role": "bed", "uri": "ravine-bed.wav", "codec": "wav" },
+        { "id": "ravine-tune", "role": "tune", "uri": "ravine-tune.wav", "codec": "wav" },
+        { "id": "ravine-pulse", "role": "pulse", "uri": "ravine-pulse.wav", "codec": "wav" },
+        { "id": "ravine-danger", "role": "danger", "uri": "ravine-danger.wav", "codec": "wav" }
+      ]
+    },
+    "keep": {
+      "bpm": 120,
+      "meter": { "numerator": 7, "denominator": 8 },
+      "lengthTicks": 752640,
+      "postExitTailFrames": 84000,
+      "defaultSync": "bar",
+      "stems": [
+        { "id": "keep-bed", "role": "bed", "uri": "keep-bed.wav", "codec": "wav" },
+        { "id": "keep-tune", "role": "tune", "uri": "keep-tune.wav", "codec": "wav" },
+        { "id": "keep-pulse", "role": "pulse", "uri": "keep-pulse.wav", "codec": "wav" },
+        { "id": "keep-danger", "role": "danger", "uri": "keep-danger.wav", "codec": "wav" }
+      ]
+    }
+  },
+  "transitions": [
+    { "from": "camp", "to": "forest", "kind": "bridge", "bridgeUri": "to-forest.wav", "lengthTicks": 80640 },
+    { "from": "camp", "to": "ravine", "kind": "bridge", "bridgeUri": "to-ravine.wav", "lengthTicks": 107520 },
+    { "from": "camp", "to": "keep", "kind": "bridge", "bridgeUri": "to-keep.wav", "lengthTicks": 94080 },
+    { "from": "forest", "to": "camp", "kind": "bridge", "bridgeUri": "to-camp.wav", "lengthTicks": 107520 },
+    { "from": "forest", "to": "ravine", "kind": "bridge", "bridgeUri": "to-ravine.wav", "lengthTicks": 107520 },
+    { "from": "forest", "to": "keep", "kind": "bridge", "bridgeUri": "to-keep.wav", "lengthTicks": 94080 },
+    { "from": "ravine", "to": "camp", "kind": "bridge", "bridgeUri": "to-camp.wav", "lengthTicks": 107520 },
+    { "from": "ravine", "to": "forest", "kind": "bridge", "bridgeUri": "to-forest.wav", "lengthTicks": 80640 },
+    { "from": "ravine", "to": "keep", "kind": "bridge", "bridgeUri": "to-keep.wav", "lengthTicks": 94080 },
+    { "from": "keep", "to": "camp", "kind": "bridge", "bridgeUri": "to-camp.wav", "lengthTicks": 107520 },
+    { "from": "keep", "to": "forest", "kind": "bridge", "bridgeUri": "to-forest.wav", "lengthTicks": 80640 },
+    { "from": "keep", "to": "ravine", "kind": "bridge", "bridgeUri": "to-ravine.wav", "lengthTicks": 107520 }
+  ]
+}

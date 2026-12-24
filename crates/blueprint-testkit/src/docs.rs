@@ -177,6 +177,16 @@ fn workspace(folder: &Path) -> Result<String, String> {
     Err(format!("{}: in no workspace", folder.display()))
 }
 
+/// The name by which Rust code uses a component. Two of them have a longer name on crates.io, where the short one was
+/// taken.
+fn library(component: &str) -> String {
+    match component {
+        "leyline-audio-graph" => "leyline::".into(),
+        "wayfinder-music" => "wayfinder::".into(),
+        _ => component.replace('-', "_"),
+    }
+}
+
 fn formula(folder: &Path) -> Result<BTreeMap<String, Row>, String> {
     let readme = read(&folder.join("README.md"))?;
     finished("README.md", &readme)?;
@@ -255,7 +265,7 @@ pub fn check_formula(folder: &str) -> Outcome {
             }
             None => return Err(format!("{name} is not in the workspace's Cargo.toml")),
         }
-        if !read(&folder.join(&row.file))?.contains(&name.replace('-', "_")) {
+        if !read(&folder.join(&row.file))?.contains(&library(name)) {
             return Err(format!("{} does not use {name}", row.file));
         }
     }
