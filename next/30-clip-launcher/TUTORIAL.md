@@ -1,4 +1,4 @@
-# Build a clip launcher in eight steps
+# Build a clip launcher in nine steps
 
 Each step is about one component and ends with something you can hear or see. The code is the app's own, cut to the lines that
 matter; `// …` stands for lines left out. The commands run the finished app, so you need not type the code to hear a step.
@@ -39,7 +39,7 @@ one.
 From [`src/loops.rs`](src/loops.rs):
 
 ```rust
-Some(("Heartbeat", &[
+Some(("Pulse", &[
     (Kick,  "x...x...x...x..."),
     (Hat,   "..o...o...o...x."),
 ])),
@@ -203,6 +203,27 @@ while let Some(step) = self.next.filter(|step| step.frame <= self.at) {
 
 ```sh
 cargo run --release -p clip-launcher -- --demo --save song.wav
+```
+
+## Step 9: a web page
+
+Component: [`aethergate-web`](https://crates.io/crates/aethergate-web), loudspeakers in a browser.
+
+The browser's audio thread asks for 128 frames at a time. `WebRunner` takes the same `Process` and renders them.
+
+From [`web/src/lib.rs`](web/src/lib.rs):
+
+```rust
+let runner = WebRunner::new(process, sample_rate, 2, MAX_FRAMES);
+```
+
+The page changes nothing by itself when you press a clip. It shows what the engine reports, and at the moment when you hear
+it. So a clip lights up on its bar.
+
+**Hear it.** This writes one HTML file and prints where. Open it and press a clip, then another one:
+
+```sh
+cargo run --release -p clip-launcher-web
 ```
 
 ## Where to go next

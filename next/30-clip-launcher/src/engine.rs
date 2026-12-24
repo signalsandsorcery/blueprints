@@ -82,8 +82,10 @@ pub struct Report {
 /// What a [`Report`] tells.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum What {
-    /// What you pressed was taken. A press that changes nothing is not told.
+    /// What you pressed was taken.
     Took(Act),
+    /// What you pressed changes nothing. If nothing plays, [`What::Rest`] is told once more. So every press is answered.
+    Nothing,
     /// A track waits: for the clip of a scene, or with `None` for its end.
     Waits {
         /// The column.
@@ -155,10 +157,10 @@ impl Control {
         self.shared.lost.load(Ordering::Relaxed)
     }
 
-    fn order(&mut self, order: Order) -> Result<(), String> {
+    fn order(&mut self, order: Order) -> Result<(), &'static str> {
         self.orders
             .push(order)
-            .map_err(|_| "too many orders at once".into())
+            .map_err(|_| "too many orders at once")
     }
 
     /// Use this set from now on. What plays, halts.
@@ -178,7 +180,7 @@ impl Control {
     }
 
     /// Press something. Refused if there is nothing in that place of the grid.
-    pub fn press(&mut self, act: Act) -> Result<(), String> {
+    pub fn press(&mut self, act: Act) -> Result<(), &'static str> {
         let set = self.held.last().ok_or("there is no set yet")?;
         let there = match act {
             Act::Clip { track, scene } => set.cell(track, scene).is_some(),
@@ -187,7 +189,7 @@ impl Control {
             Act::StopAll | Act::Halt => true,
         };
         if !there {
-            return Err("there is no clip".into());
+            return Err("there is no clip");
         }
         self.order(Order::Do(act))
     }
@@ -288,6 +290,10 @@ impl Audio {
             }
             Order::Do(act) => {
                 if !self.does(act) {
+                    self.tell(here, What::Nothing);
+                    if !self.awake {
+                        self.tell(here, What::Rest);
+                    }
                     return;
                 }
                 self.tell(here, What::Took(act));

@@ -1,5 +1,5 @@
-//! The piano roll's command line: play the example through the default device, write it to a WAV file, or run the
-//! self-test. Notes are drawn on the page in `web/`.
+//! The piano roll's command line: play the example or a MIDI file through the default device, write it to a WAV or a
+//! MIDI file, or run the self-test. Notes are drawn on the page in `web/`.
 
 #![forbid(unsafe_code)]
 
@@ -10,7 +10,7 @@ use std::time::Duration;
 use aethergate::{Direction, Host, OpenRequest};
 use aethergate_cpal::CpalHost;
 use piano_roll::clip::{Clip, TEMPOS};
-use piano_roll::{engine, selftest};
+use piano_roll::{engine, midi, selftest};
 
 /// Every allocation goes through `runecraft-rt`'s guarded allocator. If the audio callback ever allocates or frees, the
 /// program stops at once and says so.
@@ -27,7 +27,9 @@ USAGE
   piano-roll --self-test           run the headless checks; exit 0 if all pass
 
 OPTIONS
-  --tempo <bpm>    30 to 300 quarter notes a minute (default 100)
+  --open <file>    the notes of a MIDI file in place of the example
+  --save <file>    write the notes as a MIDI file
+  --tempo <bpm>    30 to 300 quarter notes a minute (default 100, or the file's)
   --rounds <n>     how often --render plays the bars (default 2)
 
 Notes are drawn on the page: cargo run --release -p piano-roll-web
@@ -38,6 +40,7 @@ struct Args {
     self_test: bool,
     play: bool,
     render: Option<String>,
+    save: Option<String>,
     rounds: u32,
     clip: Clip,
 }
@@ -48,6 +51,7 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
         self_test: false,
         play: false,
         render: None,
+        save: None,
         rounds: 2,
         clip: Clip::demo(),
     };
@@ -58,12 +62,24 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
             "--self-test" => out.self_test = true,
             "--play" => out.play = true,
             "--render" => out.render = Some(value()?),
+            "--open" => out.clip = open(&value()?)?,
+            "--save" => out.save = Some(value()?),
             "--rounds" => out.rounds = number(&value()?, 1, 1_000)?,
             "--tempo" => out.clip.tempo = number(&value()?, TEMPOS.0, TEMPOS.1)?,
             other => return Err(format!("unknown option {other}; try --help")),
         }
     }
     Ok(out)
+}
+
+/// The notes of a MIDI file. What the file had beyond them is said, so that nothing is lost in silence.
+fn open(path: &str) -> Result<Clip, String> {
+    let bytes = std::fs::read(path).map_err(|e| format!("could not read {path}: {e}"))?;
+    let (clip, left) = midi::open(&bytes).map_err(|why| format!("{path} was not opened: {why}"))?;
+    if !left.is_nothing() {
+        eprintln!("{path} had more than the piano roll holds: {left}");
+    }
+    Ok(clip)
 }
 
 fn number(text: &str, low: u32, high: u32) -> Result<u32, String> {
@@ -102,6 +118,11 @@ fn main() {
             let report = selftest::run();
             print!("{}", report.render());
             return Ok(report.exit_code());
+        }
+        if let Some(path) = &args.save {
+            let bytes = midi::save(&args.clip).ok_or("these notes cannot be played")?;
+            std::fs::write(path, &bytes).map_err(|e| format!("could not write {path}: {e}"))?;
+            println!("{path}: {} bytes", bytes.len());
         }
         if let Some(path) = &args.render {
             return render(&args, path).map(|()| 0);
@@ -202,7 +223,14 @@ mod tests {
     #[test]
     fn what_makes_no_sense_is_refused() {
         assert_eq!(args("--tempo 133 --rounds 3").unwrap().clip.tempo, 133);
-        for line in ["--tempo 20", "--tempo", "--rounds 0", "--loud"] {
+        for line in [
+            "--tempo 20",
+            "--tempo",
+            "--rounds 0",
+            "--loud",
+            "--open",
+            "--open /nowhere/at/all.mid",
+        ] {
             assert!(args(line).is_err(), "{line}");
         }
     }

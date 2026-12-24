@@ -4,7 +4,7 @@ Draw notes, hear them, and change them while they sound. Up to sixteen bars go r
 sounding and it ends at once, make it longer and it sounds on, and no key ever hangs. It is built only from Signals &
 Sorcery crates.
 
-It is in [`next/`](../README.md) because it is to open and save MIDI files, with a crate that is not on crates.io yet.
+It is in [`next/`](../README.md) because it opens and saves MIDI files with a crate that is not on crates.io yet.
 
 - **Changes while it plays.** Only the note you change is touched. All others sound on, down to the last sample.
 - **A drag is one step.** Undo takes back a whole drag, two hundred steps deep. Each step has its name.
@@ -12,7 +12,7 @@ It is in [`next/`](../README.md) because it is to open and save MIDI files, with
 
 ## The formula
 
-Sequencer + tempo and meter + sampler + loudspeakers + **the app's own notes** = a piano roll. Every component is a Rust
+Sequencer + tempo and meter + sampler + MIDI files + loudspeakers + **the app's own notes** = a piano roll. Every component is a Rust
 crate that you can use in your own app.
 
 | Component | It gives | What it does here | Where |
@@ -25,6 +25,7 @@ crate that you can use in your own app.
 | [`aethergate-web`](https://crates.io/crates/aethergate-web) 0.1.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | Loudspeakers in a browser | Plays the same engine in a web page. | [`web/src/lib.rs`](web/src/lib.rs) |
 | [`runecraft-core`](https://crates.io/crates/runecraft-core) 0.4.1 ([source](https://github.com/signalsandsorcery/runecraft-audio-core)) | Queues that never lock | Carry the notes from the control side to the audio side. | [`src/engine.rs`](src/engine.rs) |
 | [`runecraft-rt`](https://crates.io/crates/runecraft-rt) 0.4.1 ([source](https://github.com/signalsandsorcery/runecraft-audio-core)) | A guard for the audio thread | Stops the program if the audio callback ever asks for memory. | [`src/main.rs`](src/main.rs) |
+| [`scriptorium-midi`](https://github.com/signalsandsorcery/scriptorium-audio-media/tree/406ef72d53baaa439127a758f9b4979cf03eef91/crates/scriptorium-midi) at `406ef72` | MIDI files | Reads a file into notes, tempo and meter, and writes the clip as a file. | [`src/midi.rs`](src/midi.rs) |
 | [`scriptorium-codec`](https://crates.io/crates/scriptorium-codec) 0.1.0 ([source](https://github.com/signalsandsorcery/scriptorium-audio-media)) | WAV files | Writes what you hear to a file. | [`src/main.rs`](src/main.rs) |
 
 ### The app's own part
@@ -45,6 +46,8 @@ From the folder `next/` (see the [root README](../../README.md) for what to inst
 cargo run --release -p piano-roll                        # list the notes of the example
 cargo run --release -p piano-roll -- --play              # play them in a loop until Enter
 cargo run --release -p piano-roll -- --render notes.wav  # write them to a WAV file
+cargo run --release -p piano-roll -- --save notes.mid    # write them to a MIDI file
+cargo run --release -p piano-roll -- --open song.mid --render song.wav   # hear a MIDI file of your own
 cargo run --release -p piano-roll -- --self-test         # no audio device needed
 ```
 
@@ -121,10 +124,14 @@ What this app needed and does not have. The first part is for the crates' owners
 | --- | --- |
 | `procession` 0.1.0 has no transport that stops at the end of the timeline by itself. | The engine looks for the end each time it compiles, and stops: `pump` in [`src/engine.rs`](src/engine.rs). |
 | `procession` 0.1.0 begins a region again when its notes changed, and every note in it. | Each note is a region of its own, on a lane for its key. |
+| `scriptorium-midi` is not on crates.io. | The app is in `next/` and names it by a commit. |
 
 | Limit | Why |
 | --- | --- |
-| No MIDI files yet, in or out. | There is no released crate for them. It is what this blueprint waits for in `next/`. |
+| A MIDI file is opened into one clip: all its tracks and channels together, its first tempo and meter, its first sixteen bars, and one note for each key at a time. | That is what this roll holds. What a file had beyond it is counted and said, never dropped in silence: [`src/midi.rs`](src/midi.rs). |
+| A file on a film's clock, one with no notes, one of more than 1 MiB, and one with more than 1,024 notes in its first sixteen bars are refused, each with its reason. | The first has no bars, and the others are no clip for this roll. |
+| The page has no buttons for files yet. | The calls are there and tested: `file_room`, `open_file`, `reason`, `left_out`, `save_file` and `file` in [`web/src/lib.rs`](web/src/lib.rs). |
+| No file written by another program has been opened yet. | Every file in the tests is made by the tests. |
 | The page keeps no notes when it is reloaded. | They are to be saved as files. Until then the page asks before it is left. |
 | A change of notes asks for memory on the browser's audio thread, between two callbacks. | The sequencer lives there. The callback itself asks for none. |
 | One sound. | This blueprint is about the notes. |

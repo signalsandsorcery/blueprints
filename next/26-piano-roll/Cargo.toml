@@ -29,6 +29,7 @@ cantrips.workspace = true
 orrery-time.workspace = true
 procession.workspace = true
 runecraft-core.workspace = true
+scriptorium-midi.workspace = true
 
 # What the command line and the self-test need. The browser version (web/) uses the library alone.
 [target.'cfg(not(target_family = "wasm"))'.dependencies]

@@ -70,5 +70,5 @@ kbd { font: inherit; padding: 1px 6px; border-radius: 5px; border: 1px solid var
   body { padding: 10px; }
   .machine { padding: 16px 14px; }
   section, [data-panel=envelope], [data-panel=modulation], [data-panel=voices] { grid-column: 1 / -1; }
-  #keyboard { height: 170px; --key-min: 40px; }
+  #keyboard { height: 170px; --key-min: 44px; }
 }

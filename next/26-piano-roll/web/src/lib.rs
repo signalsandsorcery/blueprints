@@ -19,6 +19,7 @@ use blueprint_web::{DARK, Lights};
 use piano_roll::clip::Clip;
 use piano_roll::document::Document;
 use piano_roll::engine::{self, Control};
+use piano_roll::midi;
 
 /// The most frames [`render`] does at once: what browsers ask a worklet for.
 const MAX_FRAMES: u32 = 128;
@@ -29,6 +30,11 @@ struct Desk {
     chosen: Vec<u32>,
     numbers: Vec<f64>,
     list: Vec<f64>,
+    /// A file: the one the page wrote to be opened, or the one that was saved last.
+    file: Vec<u8>,
+    /// Why the last file was not opened, and what it had that the roll does not hold.
+    reason: String,
+    left_out: String,
 }
 
 impl Desk {
@@ -38,6 +44,9 @@ impl Desk {
             chosen: Vec::new(),
             numbers: Vec::new(),
             list: Vec::new(),
+            file: Vec::new(),
+            reason: String::new(),
+            left_out: String::new(),
         }
     }
 }
@@ -278,11 +287,19 @@ pub extern "C" fn redo() -> bool {
     document(Document::redo)
 }
 
-thread_local!(static NAME: RefCell<&'static str> = const { RefCell::new("") });
+thread_local!(static TEXT: RefCell<String> = const { RefCell::new(String::new()) });
+
+/// Keep a text for the page. Returns its length in bytes; [`text`] says where it is.
+fn say(words: &str) -> usize {
+    TEXT.with_borrow_mut(|text| {
+        text.clear();
+        text.push_str(words);
+        text.len()
+    })
+}
 
 fn name(name: Option<&'static str>) -> usize {
-    NAME.set(name.unwrap_or(""));
-    NAME.with_borrow(|name| name.len())
+    say(name.unwrap_or(""))
 }
 
 /// The name of the step that [`undo`] takes back, for the button. Returns its length in bytes, 0 if there is none;
@@ -298,10 +315,80 @@ pub extern "C" fn redo_name() -> usize {
     name(document(|d| d.redo_name()))
 }
 
-/// Where the last name is, as UTF-8.
+/// Where the last text is, as UTF-8: a name, a reason, or what was left out.
 #[unsafe(no_mangle)]
 pub extern "C" fn text() -> *const u8 {
-    NAME.with_borrow(|name| name.as_ptr())
+    TEXT.with_borrow(|text| text.as_ptr())
+}
+
+/// Room for a MIDI file of `length` bytes. Write the file there, then call [`open_file`]. Null if it is longer than
+/// 1 MiB, which no file for sixteen bars is.
+#[unsafe(no_mangle)]
+pub extern "C" fn file_room(length: usize) -> *mut u8 {
+    desk(|d| {
+        d.file.clear();
+        if length > midi::LARGEST {
+            return std::ptr::null_mut();
+        }
+        d.file.resize(length, 0);
+        d.file.as_mut_ptr()
+    })
+}
+
+/// Open the file in [`file_room`] in place of what is there, as one step for Undo. False if it is refused: then
+/// nothing has changed, and [`reason`] says why. If it is taken, [`left_out`] says what it had that the roll does
+/// not hold.
+#[unsafe(no_mangle)]
+pub extern "C" fn open_file() -> bool {
+    desk(|d| {
+        let opened = midi::open(&d.file);
+        d.file.clear();
+        d.reason.clear();
+        d.left_out.clear();
+        match opened {
+            Ok((clip, left)) => {
+                d.left_out = left.to_string();
+                // The same notes as before are no step, and still the file was taken.
+                d.document.replace("Open", clip);
+                true
+            }
+            Err(reason) => {
+                d.reason = reason;
+                false
+            }
+        }
+    })
+}
+
+/// Why the last [`open_file`] refused its file. Returns the length of the sentence in bytes, 0 if it did not refuse;
+/// [`text`] says where it is.
+#[unsafe(no_mangle)]
+pub extern "C" fn reason() -> usize {
+    desk(|d| say(&d.reason))
+}
+
+/// What the file of the last [`open_file`] had that the roll does not hold, such as notes behind the sixteenth bar
+/// or a second tempo. Returns the length of the sentence in bytes, 0 if the roll has all of it; [`text`] says where
+/// it is.
+#[unsafe(no_mangle)]
+pub extern "C" fn left_out() -> usize {
+    desk(|d| say(&d.left_out))
+}
+
+/// Write the notes as a MIDI file of one track, with the tempo, the meter and the length of the clip. Returns the
+/// file's length in bytes; [`file()`] says where it is.
+#[unsafe(no_mangle)]
+pub extern "C" fn save_file() -> usize {
+    desk(|d| {
+        d.file = midi::save(d.document.clip()).unwrap_or_default();
+        d.file.len()
+    })
+}
+
+/// The file of the last [`save_file`].
+#[unsafe(no_mangle)]
+pub extern "C" fn file() -> *const u8 {
+    desk(|d| d.file.as_ptr())
 }
 
 /// The example in place of what is there, as one step.
@@ -457,4 +544,84 @@ pub extern "C" fn light_tick() -> f64 {
 #[unsafe(no_mangle)]
 pub extern "C" fn per_frame() -> f64 {
     with(|m| m.control.ticks_per_frame()).unwrap_or(0.0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn words(length: usize) -> String {
+        TEXT.with_borrow(|text| {
+            assert_eq!(text.len(), length);
+            text.clone()
+        })
+    }
+
+    fn write_file(bytes: &[u8]) -> bool {
+        let room = file_room(bytes.len());
+        if room.is_null() {
+            return false;
+        }
+        desk(|d| d.file.copy_from_slice(bytes));
+        true
+    }
+
+    fn all_notes() -> Vec<f64> {
+        notes();
+        desk(|d| d.list.clone())
+    }
+
+    #[test]
+    fn a_file_is_saved_opened_and_refused_through_the_page_s_calls() {
+        // Save the example as the page does: a length, and where the bytes are.
+        let length = save_file();
+        let saved = desk(|d| d.file.clone());
+        assert!(length > 100 && saved.len() == length && saved.starts_with(b"MThd"));
+        let before = all_notes();
+
+        // Change the clip, then open what was saved: the notes are back, as one step with a name.
+        assert!(set_tempo(140) && tempo() == 140);
+        let chosen = chosen_room(1);
+        assert!(!chosen.is_null());
+        desk(|d| d.chosen[0] = before[0] as u32);
+        assert!(remove() && all_notes().len() == before.len() - 5);
+        assert!(write_file(&saved) && open_file());
+        assert_eq!((reason(), left_out(), tempo()), (0, 0, 100));
+        // The notes have new numbers. Everything else about them is as it was.
+        let same =
+            |a: &[f64], b: &[f64]| a.chunks(5).zip(b.chunks(5)).all(|(a, b)| a[1..] == b[1..]);
+        let after = all_notes();
+        assert!(after.len() == before.len() && same(&after, &before));
+        // The file's bytes were let go: a second call has nothing to open, and changes nothing.
+        assert!(!open_file() && reason() > 0 && all_notes() == after);
+        assert_eq!(words(undo_name()), "Open");
+        assert!(undo() && all_notes().len() == before.len() - 5);
+
+        // A file that is none changes nothing and says why.
+        let held = all_notes();
+        assert!(write_file(b"not a song") && !open_file());
+        assert_eq!(words(reason()), "not a MIDI file (at byte 0)");
+        assert_eq!((left_out(), all_notes()), (0, held));
+        // The room for a file was given back: a second call opens nothing.
+        assert!(!open_file());
+        assert_eq!(words(reason()), "not a MIDI file (at byte 0)");
+
+        // A file with more than the roll holds is taken, and the page is told what it left out.
+        let mut two = saved.clone();
+        // A second tempo, a quarter note in: the delta time 0x81 0xD2 0x00 is 26 880 ticks.
+        let end = two.len() - 4;
+        assert_eq!(two[end..], [0, 0xFF, 0x2F, 0]);
+        two.truncate(end);
+        let track_length = u32::from_be_bytes([two[18], two[19], two[20], two[21]]);
+        two.extend([
+            0x81, 0xD2, 0x00, 0xFF, 0x51, 3, 0x07, 0xA1, 0x20, 0, 0xFF, 0x2F, 0,
+        ]);
+        two[18..22].copy_from_slice(&(track_length + 9).to_be_bytes());
+        assert!(write_file(&two) && open_file());
+        assert!(words(left_out()).starts_with("changes of tempo: 1"));
+
+        // No room for a file larger than a megabyte.
+        assert!(file_room(midi::LARGEST + 1).is_null() && !file_room(midi::LARGEST).is_null());
+        assert!(!open_file());
+    }
 }

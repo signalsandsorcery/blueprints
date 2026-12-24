@@ -53,7 +53,7 @@ type Pattern = (&'static str, &'static [(Voice, &'static str)]);
 const PATTERNS: [[Option<Pattern>; SCENES]; TRACKS] = [
     [
         None,
-        Some(("Heartbeat", &[
+        Some(("Pulse", &[
             (Kick,  "x...x...x...x..."),
             (Hat,   "..o...o...o...x."),
         ])),
@@ -76,7 +76,7 @@ const PATTERNS: [[Option<Pattern>; SCENES]; TRACKS] = [
         Some(("Steps", &[(Bass, "0-..0-..3-..2-..  0-..0-..4-..3-..")])),
         Some(("Runner", &[(Bass, "0.0.5.0.3.0.5.4.")])),
         None,
-        Some(("Slow walk", &[(Bass, "0-------3-------  4-------2-------")])),
+        Some(("Stroll", &[(Bass, "0-------3-------  4-------2-------")])),
     ],
     [
         Some(("Open", &[

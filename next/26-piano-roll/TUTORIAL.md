@@ -1,4 +1,4 @@
-# Build a piano roll in nine steps
+# Build a piano roll in ten steps
 
 Each step adds one component and ends with something you can hear or see. The code is the app's own, cut to the lines that
 matter; `// …` stands for lines left out. Run the commands from the folder `next/`. The [root README](../../README.md) says
@@ -183,7 +183,46 @@ let bytes = scriptorium_codec::encode_wav(
 cargo run --release -p piano-roll -- --render notes.wav
 ```
 
-## Step 9: in a browser
+## Step 9: a MIDI file
+
+Component: [`scriptorium-midi`](https://github.com/signalsandsorcery/scriptorium-audio-media/tree/406ef72d53baaa439127a758f9b4979cf03eef91/crates/scriptorium-midi),
+MIDI files.
+
+A MIDI file holds notes as two events each, a key down and a key up, at whole ticks. The crate pairs them into notes with
+a length and back. The clip's own tick is one a file can say, so saving rounds nothing.
+
+From [`src/midi.rs`](src/midi.rs):
+
+```rust
+let song = Song {
+    format: Format::Single,
+    // 26 880, which a file can say: its most is 32 767.
+    time: Time::PerQuarter(QUARTER as u16),
+    tracks: vec![track],
+};
+write(&song).ok()
+```
+
+A file can hold more than this roll: several tracks, a tempo that changes, an hour of music. Opening one takes what fits
+and counts the rest.
+
+From [`src/main.rs`](src/main.rs):
+
+```rust
+let (clip, left) = midi::open(&bytes).map_err(|why| format!("{path} was not opened: {why}"))?;
+if !left.is_nothing() {
+    eprintln!("{path} had more than the piano roll holds: {left}");
+}
+```
+
+**Try it.** Save the example, open it again and hear it. Then open a file of your own:
+
+```sh
+cargo run --release -p piano-roll -- --save notes.mid
+cargo run --release -p piano-roll -- --open notes.mid --render notes.wav
+```
+
+## Step 10: in a browser
 
 Component: [`aethergate-web`](https://crates.io/crates/aethergate-web), loudspeakers in a browser.
 

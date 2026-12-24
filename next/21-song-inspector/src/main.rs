@@ -1,0 +1,57 @@
+//! The song inspector's command line: what a `.sasplay` song holds, or why it will not play.
+
+#![forbid(unsafe_code)]
+
+use song_inspector::{json, open, report, selftest};
+
+const HELP: &str = "\
+song-inspector: blueprint 21, the song inspector
+
+USAGE
+  song-inspector <song.sasplay>           its scenes, transitions, lengths and levels, or why it will not play
+  song-inspector <song.sasplay> --json    the same as one JSON text, for another program
+  song-inspector --self-test              run the checks; exit 0 if all pass
+
+EXIT STATUS
+  0  the song is whole
+  1  the song is refused
+  2  the file could not be read, or the command was not understood
+
+The same in a page: cargo run --release -p song-inspector-web
+";
+
+fn run(args: impl Iterator<Item = String>) -> Result<i32, String> {
+    let (mut path, mut as_json) = (None, false);
+    for arg in args {
+        match arg.as_str() {
+            "-h" | "--help" => {
+                print!("{HELP}");
+                return Ok(0);
+            }
+            "--self-test" => {
+                let report = selftest::run();
+                print!("{}", report.render());
+                return Ok(report.exit_code());
+            }
+            "--json" => as_json = true,
+            other if other.starts_with('-') => return Err(format!("unknown argument {other}")),
+            _ if path.is_some() => return Err("one song at a time".into()),
+            _ => path = Some(arg),
+        }
+    }
+    let path = path.ok_or("which song? song-inspector <song.sasplay>, or --help")?;
+    let bytes = std::fs::read(&path).map_err(|e| format!("could not read {path}: {e}"))?;
+    let opened = open(&bytes);
+    match as_json {
+        true => println!("{}", json::answer(&opened)),
+        false => print!("{}", report::text(&path, &opened)),
+    }
+    Ok(i32::from(opened.is_err()))
+}
+
+fn main() {
+    std::process::exit(run(std::env::args().skip(1)).unwrap_or_else(|error| {
+        eprintln!("{error}");
+        2
+    }));
+}

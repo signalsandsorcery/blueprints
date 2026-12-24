@@ -129,7 +129,7 @@ impl Rig {
     }
 
     fn press(&mut self, act: Act) -> Result<(), String> {
-        self.control.press(act)
+        Ok(self.control.press(act)?)
     }
 
     /// The frames on which a track's clips began, started by hand or not.
@@ -316,6 +316,8 @@ fn waiting(report: &mut Report) -> Result<(), String> {
             rig.press(Act::Leave(1))?;
             // To end a track that only waits is the same.
             rig.press(Act::Stop(2))?;
+            // And now there is nothing to end.
+            rig.press(Act::Stop(2))?;
         }
         rig.to(bar_of(&rig, 3), &[BLOCK]);
         Ok(rig)
@@ -335,6 +337,7 @@ fn waiting(report: &mut Report) -> Result<(), String> {
         What::Left(1),
         What::Took(Act::Stop(2)),
         What::Left(2),
+        What::Nothing,
     ];
     let from = told.iter().position(|what| *what == wanted[0]);
     let part: Vec<What> = told[from.unwrap_or(0)..]

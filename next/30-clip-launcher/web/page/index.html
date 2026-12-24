@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#14171b">
+<meta name="description" content="Twenty loops in a grid. Press one while the others play, and it begins on the next bar, exactly in time. A Rust engine running in this page.">
+<title>Clip launcher</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%2314171b'/%3E%3Cpath d='M2 2h3v3H2zM11 2h3v3h-3zM6.5 6.5h3v3h-3zM2 11h3v3H2zM11 11h3v3h-3z' fill='%2355606c'/%3E%3Cpath d='M6.5 2h3v3h-3zM2 6.5h3v3H2zM11 6.5h3v3h-3z' fill='%23ffb765'/%3E%3C/svg%3E">
+<style>
+/* style.css */
+</style>
+</head>
+<body>
+<main class="machine">
+  <header>
+    <button class="play" id="play" aria-pressed="false" aria-label="Play">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="go" d="M8 5.2v13.6L19 12z"/><path class="halt" d="M7 7h10v10H7z"/></svg>
+    </button>
+    <h1>Clip launcher</h1>
+    <div class="beats" id="beats" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <div class="switches">
+      <button id="end">End on the bar</button><button id="save">Save</button>
+    </div>
+    <p id="status" role="status">Press any clip. Then press another.</p>
+  </header>
+
+  <div class="grid" id="grid"></div>
+
+  <div class="dials">
+    <div class="dial">
+      <label for="tempo">Tempo</label>
+      <output id="tempoText" for="tempo"></output>
+      <input id="tempo" type="range" min="70" max="180" step="1" value="112">
+    </div>
+    <div class="dial">
+      <label for="volume">Volume</label>
+      <output id="volumeText" for="volume"></output>
+      <input id="volume" type="range" min="0" max="100" step="1" value="80">
+    </div>
+  </div>
+</main>
+<p class="hints"><span><kbd>1</kbd> to <kbd>5</kbd> a whole row</span> <span><kbd>Space</kbd> play and stop</span> <span>Press a clip that waits to take it back, and one that plays to end it</span></p>
+<details class="made">
+<summary>How it is made</summary>
+<!-- the formula -->
+</details>
+<script type="text/plain" id="worklet">
+/* worklet.js */
+</script>
+<script type="text/plain" id="engine">/* engine.wasm */</script>
+<script type="module">
+/* app.js */
+</script>
+</body>
+</html>

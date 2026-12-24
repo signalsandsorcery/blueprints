@@ -1,0 +1,109 @@
+:root {
+  color-scheme: dark;
+  --room: #0d0f12;
+  --panel: #181b20;
+  --edge: #262b32;
+  --well: #101216;
+  --well-beat: #15181d;
+  --text: #e4e7ea;
+  --quiet: #929ba6;
+  --lamp: #ffb765;
+  font: 15px/1.4 "Avenir Next", Avenir, "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-content: center; grid-template-columns: minmax(0, 980px); gap: 14px; padding: 24px;
+  color: var(--text); background: radial-gradient(120% 90% at 50% 0, #1a1e24, var(--room) 70%);
+  -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent;
+}
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; }
+:focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px; }
+
+.machine {
+  padding: 22px 26px 18px; border-radius: 18px;
+  background: linear-gradient(#1c2026, var(--panel) 120px); border: 1px solid var(--edge);
+  box-shadow: inset 0 1px #ffffff12, 0 30px 80px #0009;
+}
+[hidden] { display: none !important; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; }
+h1 { margin: 0; font-size: 1.3rem; font-weight: 600; letter-spacing: -.01em; }
+h3 { margin: 26px 0 10px; font-size: 1rem; font-weight: 600; }
+.note { margin: -6px 0 10px; color: var(--quiet); font-size: .9rem; }
+
+.drop { margin-top: 20px; padding: 44px 20px; text-align: center; border: 1px dashed #4a535f; border-radius: 12px; background: var(--well); color: var(--quiet); }
+.drop p { margin: 4px 0; }
+.drop b { color: var(--text); font-weight: 600; }
+.drop .tries { margin-top: 18px; }
+.drop button { color: var(--text); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #ffffff55; padding: 6px 2px; }
+.drop.over { border-color: var(--lamp); background: #1b1a18; }
+.drop code { color: var(--text); font: .92em ui-monospace, Menlo, Consolas, monospace; }
+/* Once there is a song, it gets the room. */
+.drop.done { padding: 10px 14px; }
+.drop.done p { display: inline; }
+.drop.done p:nth-child(2) { display: none; }
+
+.verdict { margin-top: 18px; padding: 14px 18px; border-radius: 12px; background: #20252c; border-left: 5px solid #55606c; }
+.verdict h2 { margin: 0; font-size: 1.1rem; font-weight: 600; }
+.verdict p { margin: 4px 0 0; max-width: 70ch; }
+.verdict p:empty { display: none; }
+.verdict .next { color: var(--quiet); }
+.verdict[data-kind=good] { border-color: #7fbf8e; }
+.verdict[data-kind=bad] { border-color: #e98a7d; }
+
+.facts { display: flex; flex-wrap: wrap; gap: 12px 30px; margin: 20px 0 0; }
+.facts dt { font-size: .8rem; color: var(--quiet); }
+.facts dd { margin: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+
+.route { display: flex; align-items: stretch; height: 112px; overflow-x: auto; border-radius: 8px; background: var(--well); }
+.route .scene { flex: 1 0 0; min-width: 72px; padding: 6px 8px; display: flex; flex-direction: column; color: #78b9c4; }
+.route canvas { flex: 1; min-height: 0; width: 100%; }
+.route b { font-size: .85rem; font-weight: 500; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.route small { font-size: .75rem; color: var(--quiet); font-variant-numeric: tabular-nums; }
+.route .join { flex: 1 0 0; min-width: 3px; background: var(--lamp); }
+.route .rest { flex: 1 0 0; min-width: 3px; background: #262b32; }
+
+.wide { overflow-x: auto; }
+#song table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+#song th, #song td { padding: 8px 14px 8px 0; border-top: 1px solid var(--edge); text-align: left; vertical-align: top; font-weight: 400; white-space: nowrap; }
+#song thead th { border: 0; color: var(--quiet); font-size: .85rem; }
+#scenes tbody th { font-weight: 500; white-space: normal; min-width: 130px; }
+#scenes small { display: block; color: var(--quiet); font-size: .8rem; }
+#joins td { color: var(--quiet); }
+#joins .heard { color: var(--lamp); }
+
+.switches { display: flex; gap: 6px; }
+.switches button { padding: 7px 13px; border-radius: 8px; border: 1px solid #343b45; color: var(--quiet); white-space: nowrap; }
+.switches button:hover { background: #262c34; }
+.switches [aria-pressed=true] { color: var(--text); border-color: #5a6572; background: #262c34; }
+
+.made { color: var(--quiet); font-size: .93rem; line-height: 1.55; }
+.made summary { width: max-content; margin: 0 auto; padding: 8px 14px; border-radius: 8px; cursor: pointer; }
+.made summary:hover { color: var(--text); }
+.made[open] { padding: 6px 26px 20px; border-radius: 18px; border: 1px solid var(--edge); background: var(--panel); }
+.made h3 { margin: 24px 0 6px; font-size: 1rem; font-weight: 600; color: var(--text); }
+.made p { max-width: 72ch; }
+.made ul { max-width: 72ch; padding-left: 1.2em; }
+.made li { margin: 6px 0; }
+.made b, .made a { color: var(--text); font-weight: 500; }
+.made a { text-underline-offset: 3px; text-decoration-color: #ffffff55; }
+.made code { font: .92em ui-monospace, Menlo, Consolas, monospace; }
+.made table { width: 100%; border-collapse: collapse; }
+.made th, .made td { padding: 9px 16px 9px 0; border-top: 1px solid var(--edge); text-align: left; vertical-align: top; }
+.made th { border: 0; font-weight: 500; }
+.made td:first-child { white-space: nowrap; }
+.made td:nth-child(2) { min-width: 130px; }
+
+@media (max-width: 720px) {
+  body { padding: 0; display: block; place-content: normal; background: var(--panel); }
+  .machine { border: 0; border-radius: 0; box-shadow: none; padding: 14px 14px 20px; }
+  .switches button, .drop button { min-height: 44px; }
+  .drop { padding: 28px 14px; }
+  #song th, #song td { padding-right: 10px; font-size: .88rem; }
+  #scenes tbody th { min-width: 96px; }
+  .drop.done { display: none; }
+  .made { padding: 0 14px 20px; }
+  .made[open] { padding: 0 14px 20px; border: 0; border-radius: 0; }
+  .made tr { display: block; padding: 10px 0; border-top: 1px solid var(--edge); }
+  .made tr:first-child { display: none; }
+  .made td { display: block; padding: 1px 0; border: 0; }
+}
