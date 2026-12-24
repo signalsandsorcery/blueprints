@@ -1,5 +1,14 @@
-file     dist/glyphwork.js, unchanged
+files    dist/glyphwork.js, and dist/parts/ as glyphwork/, unchanged
 from     https://github.com/signalsandsorcery/glyphwork-audio-ui
-commit   d7ad776e0a4c0b5e724aeabcf9914fcd6b60ff29
+commit   3802fbe35cd48c5aa3ffda77b3f3c4609785402f
 license  MIT
-sha256   e3629f9367bd833ee2718e15d4f2eafa4b148aebe4a560bc4f685f24fe554c22
+sha256   fa1bd8937f3d0c9dd0f0f1bd1204a75494505f00f25dbda7e4db12ea6a8b5bd5  glyphwork.js
+sha256   a9329f9e1ce9bcbdf26bd7e943c1e189198bba1f970b6968c3eb03bf21a0cf79  glyphwork/curve.js
+sha256   28d143f928a9a5352fd75cef67ae0b2129d591cf6a19589362c653534424d744  glyphwork/fader.js
+sha256   b9a73156beba92005b80fbc7d55f8a043a9bbdc7cbcf65a4c367d16ba4a3e9c1  glyphwork/keyboard.js
+sha256   91763c9c1b11132db621d044fd701566b1684bc0e809d095b812e29e10315784  glyphwork/knob.js
+sha256   fbf6f22cbfe3fa4f36f27e8bc2dce91a7d591fd165b8e4af5f177e2adff586ea  glyphwork/line.js
+sha256   484a788ee359f38376cd38d8e41478f0ce6047d471a33c24a7059da7fbfa4e67  glyphwork/meter.js
+sha256   7c0d45eda4ec0a9c84b2bd94c872257be14e6a0a5e109f42f0e6291f53095498  glyphwork/piano-roll.js
+sha256   8adc96c741f55ffd8c3eb3295bb44718117d8d5cb05025f68f03564f698198a5  glyphwork/slider.js
+sha256   acde98f11f129aadb6e87a31aee9716e1ec8e1d68f4b16d07b3272393d54411b  glyphwork/waveform.js

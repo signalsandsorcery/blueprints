@@ -82,7 +82,7 @@ disagree with the sound.
 
 **The widgets are [Glyphwork](https://github.com/signalsandsorcery/glyphwork-audio-ui)'s:** a knob for every
 control, piano keys that also play from the computer's letters, and a line view for each of the two drawings. The build
-puts Glyphwork's one file into the page. A knob and a slider have the same call, so a page that wants sliders changes
+puts the widgets that the page names into it. A knob and a slider have the same call, so a page that wants sliders changes
 one word in [`web/page/app.js`](web/page/app.js).
 
 The build also writes `web/dist/test.html`, the same page with one more button. It works the real controls and
@@ -192,7 +192,7 @@ What this app needed and does not have. The first part is for the crates' owners
 | Gap | What the app does instead |
 | --- | --- |
 | `cantrips-synth` is not on crates.io. | The app is in `next/` and names it by a commit. |
-| Glyphwork is not published as a package. | [`crates/blueprint-web`](../../crates/blueprint-web/) keeps an unchanged copy of its built file, with the commit it is from, and a test of its hash. |
+| Glyphwork is not published as a package. | [`crates/blueprint-web`](../../crates/blueprint-web/) keeps unchanged copies of its built files, with the commit they are from, and a test of their hashes. |
 | The voice count and the glide time are settings of the kit's frame, not controls of its table. | `Audio::block` reads the two controls at the start of each block and tells the frame. |
 | The kit's `Instrument` does not say how far its limiter turned the sound down. | The app shows no such figure. |
 | There is no ready-made way to hand a block to a device with one channel or with more than two. | Ten lines at the end of `Audio::block`, the same as in other blueprints. A candidate for `aethergate`. |

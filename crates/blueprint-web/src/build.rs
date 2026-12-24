@@ -10,9 +10,11 @@
 //! A page that plays no sound takes none of the shared scripts: [`quiet_page`] is for it. Its `page/` has `worker.js`,
 //! which runs the module beside the page, and `reader.js`, which comes before `app.js`.
 //!
-//! Of Glyphwork a page gets the slider alone, `page/slider.js`. A page whose `app.js` names `Glyphwork` gets all of its
-//! widgets instead: `page/glyphwork.js`, a copy that nobody edits. `page/glyphwork.from` says where it is from, and a
-//! test compares the copy with the hash written there.
+//! Of Glyphwork a page gets the slider alone, `page/slider.js`. A page whose `app.js` names `Glyphwork` gets the
+//! widgets that it names instead, as `Glyphwork.bindKnob` or in `const { bindKnob, bindLine } = Glyphwork;`. Each
+//! widget is a file of `page/glyphwork/`. A page that uses what no widget has gets `page/glyphwork.js`, which is all of
+//! Glyphwork, and a name that Glyphwork does not have stops the build. All of these are copies that nobody edits:
+//! `page/glyphwork.from` says where they are from, and a test compares them with the hashes written there.
 //!
 //! Every page ends with the same line: a link to the other examples and one to its own tutorial. No page writes it
 //! itself. [`page`] puts it in, and its looks are in `page/more.css`.
@@ -80,11 +82,12 @@ fn run(web: &Path, library: &str, name: &str, quiet: Option<&[&str]>) -> Result<
     let (shell, app, tests) = match quiet {
         None => {
             let app = both("sound.js", "app.js")?;
-            let widgets = match text(web, "app.js")?.contains("Glyphwork") {
-                true => "glyphwork.js",
-                false => "slider.js",
+            let own = text(web, "app.js")?;
+            let widgets = match own.contains("Glyphwork") {
+                true => widgets(&own, &parts(shared)?, &text(shared, "glyphwork.js")?)?,
+                false => text(shared, "slider.js")?,
             };
-            let app = format!("{}\n{app}", text(shared, widgets)?);
+            let app = format!("{widgets}\n{app}");
             let worklet = both("worklet.js", "worklet.js")?;
             let shell = put(&shell, "/* worklet.js */", &worklet)?;
             (shell, app, both("test.js", "test.js")?)
@@ -126,6 +129,112 @@ fn run(web: &Path, library: &str, name: &str, quiet: Option<&[&str]>) -> Result<
         println!("{} KiB  {}", html.len().div_ceil(1024), path.display());
     }
     Ok(())
+}
+
+/// Glyphwork's widgets, each as a script of its own.
+fn parts(shared: &Path) -> Result<Vec<String>, String> {
+    let folder = shared.join("page/glyphwork");
+    let failed = |e: std::io::Error| format!("{}: {e}", folder.display());
+    let mut files = Vec::new();
+    for file in fs::read_dir(&folder).map_err(failed)? {
+        files.push(file.map_err(failed)?.path());
+    }
+    files.sort();
+    let mut parts = Vec::new();
+    for file in files {
+        let text =
+            String::from_utf8(read(&file)?).map_err(|e| format!("{}: {e}", file.display()))?;
+        parts.push(text.replace("\r\n", "\n"));
+    }
+    Ok(parts)
+}
+
+/// The parts with every name that `app` takes from `Glyphwork`, as one script. It is `whole` when a name is in no part
+/// but there, and when `app` takes nothing by name.
+fn widgets(app: &str, parts: &[String], whole: &str) -> Result<String, String> {
+    let parts: Vec<(&str, Vec<&str>)> = parts.iter().map(|part| (&**part, given(part))).collect();
+    let mut wanted = Vec::new();
+    for name in named(app) {
+        let having = parts.iter().filter(|(_, names)| names.contains(&name));
+        wanted.push((having.count(), name));
+    }
+    // A knob brings the slider with it, so what only one part has comes first.
+    wanted.sort_unstable();
+    let mut chosen: Vec<&(&str, Vec<&str>)> = Vec::new();
+    for (_, name) in wanted {
+        if chosen.iter().any(|(_, names)| names.contains(&name)) {
+            continue;
+        }
+        let having = parts.iter().filter(|(_, names)| names.contains(&name));
+        match having.min_by_key(|(part, _)| part.len()) {
+            Some(part) => chosen.push(part),
+            None if !name.starts_with("bind") && whole.contains(&format!("function {name}(")) => {
+                return Ok(whole.into());
+            }
+            None => {
+                return Err(format!(
+                    "app.js uses Glyphwork.{name}, and no file in crates/blueprint-web/page/glyphwork has it"
+                ));
+            }
+        }
+    }
+    if chosen.is_empty() {
+        return Ok(whole.into());
+    }
+    let texts: Vec<&str> = chosen.iter().map(|(part, _)| *part).collect();
+    Ok(texts.join("\n"))
+}
+
+/// What a script takes from `Glyphwork` by name, each name once.
+fn named(app: &str) -> Vec<&str> {
+    let mut names = Vec::new();
+    for after in app.split("Glyphwork.").skip(1) {
+        let end = after.find(|c: char| !c.is_ascii_alphanumeric() && c != '_' && c != '$');
+        names.push(&after[..end.unwrap_or(after.len())]);
+    }
+    let mut pieces: Vec<&str> = app.split("} = Glyphwork;").collect();
+    pieces.pop();
+    for before in pieces {
+        if let Some((_, list)) = before.rsplit_once("const {") {
+            // `name: own` takes `name`.
+            names.extend(
+                list.split(',')
+                    .filter_map(|name| name.split(':').next())
+                    .map(str::trim),
+            );
+        }
+    }
+    names.retain(|name| !name.is_empty());
+    names.sort_unstable();
+    names.dedup();
+    names
+}
+
+/// The names that a part puts on `Glyphwork`. Glyphwork's build writes each module as `const <module> = (() => {`, with
+/// its names in a line `return { a, b };`, and at the end `return { ...module, ...other };` for those it gives out.
+fn given(part: &str) -> Vec<&str> {
+    let mut modules: Vec<(&str, Vec<&str>)> = Vec::new();
+    let mut given: Vec<&str> = Vec::new();
+    for line in part.lines() {
+        let between = |start: &str, end: &str| line.strip_prefix(start)?.strip_suffix(end);
+        if let Some(module) = between("const ", " = (() => {") {
+            modules.push((module, Vec::new()));
+            continue;
+        }
+        for name in between("return { ", " };")
+            .into_iter()
+            .flat_map(|list| list.split(", "))
+        {
+            if let Some(module) = name.strip_prefix("...") {
+                for (_, names) in modules.iter().filter(|(name, _)| *name == module) {
+                    given.extend(names);
+                }
+            } else if let Some((_, names)) = modules.last_mut() {
+                names.push(name);
+            }
+        }
+    }
+    given
 }
 
 /// Refuses to build when the files that go into the page are not those of the repository that this was started in.
@@ -740,6 +849,52 @@ mod tests {
     }
 
     #[test]
+    fn a_page_gets_the_widgets_that_it_names() {
+        let shared = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let parts = parts(shared).unwrap();
+        let whole = fs::read_to_string(shared.join("page/glyphwork.js")).unwrap();
+        let page = |app: &str| widgets(app, &parts, &whole);
+        let has = |script: &str, name: &str| script.matches(&format!("function {name}(")).count();
+
+        // The knob's file has the slider in it, so the slider's own is not there as well.
+        let script =
+            page("Glyphwork.bindSlider(a);\nconst { bindMeter, bindKnob: dial } = Glyphwork;\n")
+                .unwrap();
+        for (name, times) in [
+            ("bindKnob", 1),
+            ("bindSlider", 1),
+            ("bindMeter", 1),
+            ("bindWaveform", 0),
+            ("bindPianoRoll", 0),
+        ] {
+            assert_eq!(has(&script, name), times, "{name}");
+        }
+        assert!(script.len() < whole.len() / 4);
+        // A scale is in every file: it asks for none of its own, wherever it is named.
+        let script =
+            page("const scale = Glyphwork.ratioScale(1, 2); Glyphwork.bindCurve(a, b, { scale });")
+                .unwrap();
+        assert_eq!(
+            (has(&script, "bindCurve"), has(&script, "ratioScale")),
+            (1, 1)
+        );
+        // Only the whole file has the helpers, and it is the answer when nothing is taken by name.
+        assert_eq!(
+            page("Glyphwork.bindKnob(a); Glyphwork.formatTransport(b);").unwrap(),
+            whole
+        );
+        assert_eq!(
+            page("// Glyphwork's widgets\nuse(Glyphwork);").unwrap(),
+            whole
+        );
+        // A widget without a file, and a slip of the pen.
+        for name in ["bindNothing", "ratioScales"] {
+            let error = page(&format!("Glyphwork.bindKnob(a); Glyphwork.{name}(b);")).unwrap_err();
+            assert!(error.contains(&format!("Glyphwork.{name},")), "{error}");
+        }
+    }
+
+    #[test]
     fn nobody_has_edited_the_copy_of_glyphwork() {
         let page = Path::new(env!("CARGO_MANIFEST_DIR")).join("page");
         let text = |name: &str| {
@@ -753,11 +908,23 @@ mod tests {
             line.map(|line| line[name.len()..].trim().to_string())
                 .unwrap_or_else(|| panic!("no line {name}"))
         };
-        assert_eq!(
-            sha256(text("glyphwork.js").as_bytes()),
-            field("sha256"),
-            "page/glyphwork.js was changed: take it from Glyphwork again"
-        );
+        let mut listed = Vec::new();
+        for line in from.lines().filter_map(|line| line.strip_prefix("sha256")) {
+            let (hash, name) = line.trim().split_once("  ").unwrap();
+            assert_eq!(
+                sha256(text(name).as_bytes()),
+                hash,
+                "page/{name} was changed: take it from Glyphwork again"
+            );
+            listed.push(name.to_string());
+        }
+        let mut there = vec!["glyphwork.js".to_string()];
+        for file in fs::read_dir(page.join("glyphwork")).unwrap() {
+            there.push(format!("glyphwork/{}", file.unwrap().file_name().display()));
+        }
+        listed.sort();
+        there.sort();
+        assert_eq!(listed, there);
         // A whole commit of our own repository, and a licence.
         let commit = field("commit");
         assert!(
