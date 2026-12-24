@@ -13,7 +13,7 @@
 //! widgets instead: `page/glyphwork.js`, a copy that nobody edits. `page/glyphwork.from` says where it is from, and a
 //! test compares the copy with the hash written there.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::{env, fs};
 
@@ -47,6 +47,10 @@ fn done(built: Result<(), String>) {
 /// `quiet` is `None` for a page with sound, and for one without it the files that it carries.
 fn run(web: &Path, library: &str, name: &str, quiet: Option<&[&str]>) -> Result<(), String> {
     let shared = Path::new(env!("CARGO_MANIFEST_DIR"));
+    // Cargo names the folder of the crate that it runs. Without Cargo it is the folder that the program was started in.
+    let started =
+        env::var_os("CARGO_MANIFEST_DIR").map_or_else(env::current_dir, |dir| Ok(dir.into()));
+    one_repository(shared, web, &started.map_err(|e| e.to_string())?)?;
     let text = |folder: &Path, name: &str| {
         let text = read(&folder.join("page").join(name))?;
         let text = String::from_utf8(text).map_err(|e| format!("{name}: {e}"))?;
@@ -105,6 +109,36 @@ fn run(web: &Path, library: &str, name: &str, quiet: Option<&[&str]>) -> Result<
         let path = dist.join(&name);
         fs::write(&path, &html).map_err(|e| format!("{}: {e}", path.display()))?;
         println!("{} KiB  {}", html.len().div_ceil(1024), path.display());
+    }
+    Ok(())
+}
+
+/// Refuses to build when the files that go into the page are not those of the repository that this was started in.
+///
+/// This program knows the folders of its files from the moment it was compiled. Two copies of the repository that share
+/// one target directory look the same to Cargo, so the one can run what was compiled in the other. The page would then
+/// be made of the other one's files, and nothing would say so.
+fn one_repository(shared: &Path, web: &Path, started: &Path) -> Result<(), String> {
+    let root = |path: &Path| {
+        let path = path.canonicalize().unwrap_or_else(|_| path.into());
+        path.ancestors()
+            .find(|folder| folder.join("crates/blueprint-web/page").is_dir())
+            .map(Path::to_path_buf)
+    };
+    // Started outside of any copy, there is nothing to mix up but the two folders that this program knows.
+    let here = root(started).or_else(|| root(web));
+    for (what, folder) in [("shared files", shared), ("own files", web)] {
+        let from = root(folder);
+        if from.is_none() || from != here {
+            let name =
+                |root: Option<PathBuf>, or: &Path| root.unwrap_or(or.into()).display().to_string();
+            return Err(format!(
+                "the page's {what} would come from {}, but this was started in {}. Two copies of the repository share one \
+                 target directory: give each its own with CARGO_TARGET_DIR",
+                name(from, folder),
+                name(here, started),
+            ));
+        }
     }
     Ok(())
 }
@@ -347,6 +381,36 @@ mod tests {
             assert!(!names(format!("\0{word}/a.rs\0").as_bytes(), &folder));
         }
         assert!(!names(b"short", "longer than the module"));
+    }
+
+    #[test]
+    fn a_page_is_made_of_one_copy_of_the_repository() {
+        let all = env::temp_dir().join(format!("blueprint-web-{}", std::process::id()));
+        let made = |copy: &str| {
+            let root = all.join(copy);
+            fs::create_dir_all(root.join("crates/blueprint-web/page")).unwrap();
+            fs::create_dir_all(root.join("next/one/web")).unwrap();
+            let root = root.canonicalize().unwrap();
+            (root.join("crates/blueprint-web"), root.join("next/one/web"))
+        };
+        let (shared, web) = made("mine");
+        let (other_shared, other_web) = made("other");
+        assert_eq!(one_repository(&shared, &web, &web), Ok(()));
+        assert_eq!(one_repository(&shared, &web, &shared), Ok(()));
+        assert_eq!(one_repository(&shared, &web, &env::temp_dir()), Ok(()));
+        for (shared, web, started) in [
+            (&other_shared, &web, &web),
+            (&shared, &other_web, &web),
+            (&other_shared, &other_web, &web),
+            (&other_shared, &web, &env::temp_dir()),
+        ] {
+            let refused = one_repository(shared, web, started).unwrap_err();
+            for copy in ["mine", "other"] {
+                let folder = all.canonicalize().unwrap().join(copy);
+                assert!(refused.contains(&folder.display().to_string()), "{refused}");
+            }
+        }
+        fs::remove_dir_all(&all).unwrap();
     }
 
     /// SHA-256, as `shasum -a 256` gives it.

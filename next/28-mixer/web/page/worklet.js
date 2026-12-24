@@ -14,7 +14,7 @@ registerProcessor('engine', class extends EngineProcessor {
   //   { sound }                  the next of the eight tracks, as a Float32Array that the page's own instance made
   //   { strips, master }         where every knob stands: for each track [level, pan, echo, room, insert, mute, solo]
   //   { play: true or false }
-  //   {}                         nothing new. Send it a few times a second while it plays
+  //   { tend: true }             nothing new. Send it a few times a second while it plays
   // After each of them the engine sends on what the hands have set and gives back the memory of effects that have
   // gone. That may ask for memory, so it happens here, between two callbacks, and never in one.
   change(engine, { sound, strips, master, play }) {
