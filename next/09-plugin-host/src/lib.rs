@@ -7,6 +7,7 @@
 //! - [`host`]: the control side: open, watch, window, save and load.
 //! - [`render`](mod@render): the same plug-in without a sound card, into memory.
 //! - [`selftest`]: the checks, without a sound card.
+//! - [`stand_in`]: what the checks open in the place of a plug-in.
 //!
 //! The library knows no terminal, no device and no operating system.
 #![forbid(unsafe_code)]
@@ -17,3 +18,4 @@ pub mod phrase;
 pub mod player;
 pub mod render;
 pub mod selftest;
+pub mod stand_in;

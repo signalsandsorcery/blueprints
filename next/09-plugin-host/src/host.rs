@@ -20,6 +20,7 @@ use summoner_proto::state_blob;
 
 use crate::phrase::Cue;
 use crate::player::{Chain, Wires};
+use crate::stand_in;
 
 /// The one chain, and its one slot.
 const KEY: u64 = 1;
@@ -89,16 +90,22 @@ pub struct Setup {
     pub rate: u32,
     /// The most frames of one audio call.
     pub most_frames: u32,
+    /// `program` is this app itself, and is to be Summoner's stand-in. For the self-test.
+    pub stand_in: bool,
 }
 
 impl Setup {
     /// Summoner's settings for this program and rate.
     pub fn config(&self) -> Config {
-        Config::new(
+        let mut config = Config::new(
             self.program.clone(),
             f64::from(self.rate),
             Arc::new(NoStateHash),
-        )
+        );
+        if self.stand_in {
+            config.env.push((stand_in::ASK.into(), "1".into()));
+        }
+        config
     }
 }
 

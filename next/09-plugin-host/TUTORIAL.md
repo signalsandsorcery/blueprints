@@ -14,13 +14,15 @@ talks to it.
 Component: [`summoner-testkit`](https://github.com/signalsandsorcery/summoner-plugin-host/tree/9c6ed56057758f9f6d6da409b8cac8b951dc7066/crates/summoner-testkit), a stand-in for the host program.
 
 Start with something that always works. The stand-in speaks the same language as the real host program, but its plug-ins are
-one line of arithmetic. A program of three lines makes it ours:
+one line of arithmetic. Our own program becomes the stand-in when it is started with a certain environment variable, so there
+is only one program to build:
 
-From [`src/bin/stand-in-host.rs`](src/bin/stand-in-host.rs):
+From [`src/stand_in.rs`](src/stand_in.rs):
 
 ```rust
-fn main() {
+if std::env::var_os(ASK).is_some() {
     summoner_testkit::fake_host::main();
+    std::process::exit(0);
 }
 ```
 
@@ -82,11 +84,11 @@ many songs uses a checksum to store each sound once. This one says no:
 From [`src/host.rs`](src/host.rs):
 
 ```rust
-Config::new(
+let mut config = Config::new(
     self.program.clone(),
     f64::from(self.rate),
     Arc::new(NoStateHash),
-)
+);
 ```
 
 **See it.** Name a host program that does not exist, and the app tells you how to get one:

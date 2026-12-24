@@ -23,7 +23,7 @@ Plug-in process + what is in a file + block by block to the plug-in + audio call
 | [`summoner-scan`](https://github.com/signalsandsorcery/summoner-plugin-host/tree/9c6ed56057758f9f6d6da409b8cac8b951dc7066/crates/summoner-scan) at `9c6ed56` | What is in a plug-in file | Finds the plug-ins in the file you name, in a separate process with a time limit. | [`src/find.rs`](src/find.rs) |
 | [`summoner-proto`](https://github.com/signalsandsorcery/summoner-plugin-host/tree/9c6ed56057758f9f6d6da409b8cac8b951dc7066/crates/summoner-proto) at `9c6ed56` | The words both programs speak | Names a plug-in, the size of a block, and checks the bytes of a saved sound. | [`src/host.rs`](src/host.rs) |
 | [`summoner-rt`](https://github.com/signalsandsorcery/summoner-plugin-host/tree/9c6ed56057758f9f6d6da409b8cac8b951dc7066/crates/summoner-rt) at `9c6ed56` | Block by block to the plug-in | Hands each block and its notes to the plug-in and takes the sound back, without ever waiting. | [`src/player.rs`](src/player.rs) |
-| [`summoner-testkit`](https://github.com/signalsandsorcery/summoner-plugin-host/tree/9c6ed56057758f9f6d6da409b8cac8b951dc7066/crates/summoner-testkit) at `9c6ed56` | A stand-in for the plug-in's program | Lets the self-test run with no plug-in. | [`src/bin/stand-in-host.rs`](src/bin/stand-in-host.rs) |
+| [`summoner-testkit`](https://github.com/signalsandsorcery/summoner-plugin-host/tree/9c6ed56057758f9f6d6da409b8cac8b951dc7066/crates/summoner-testkit) at `9c6ed56` | A stand-in for the plug-in's program | Lets the self-test run with no plug-in. | [`src/stand_in.rs`](src/stand_in.rs) |
 | [`runecraft-contracts`](https://crates.io/crates/runecraft-contracts) 0.4.1 ([source](https://github.com/signalsandsorcery/runecraft-audio-core)) | Small agreements between crates | Tells Summoner that this app wants no checksums of the sounds. | [`src/host.rs`](src/host.rs) |
 | [`aethergate`](https://crates.io/crates/aethergate) 0.1.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | The audio callback | Is the one interface that the player is written for, and runs it with no device in the self-test. | [`src/player.rs`](src/player.rs) |
 | [`aethergate-cpal`](https://crates.io/crates/aethergate-cpal) 0.1.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | Loudspeakers | Opens the default output on Windows, macOS and Linux. | [`src/main.rs`](src/main.rs) |
@@ -107,7 +107,8 @@ the frames. A busy computer cannot make the phrase stumble.
 ## The self-test
 
 `--self-test` puts a thread in the place of the sound card and Summoner's stand-in in the place of the plug-in. The
-stand-in's "plug-ins" are so simple that every sample is known. `cargo test` runs it too.
+stand-in's "plug-ins" are so simple that every sample is known. It is this same program, started a second time.
+`cargo test` runs the checks too.
 
 What only this blueprint tests: other people's plug-in windows and saved sounds in a program that is not Signals & Sorcery
 Studio.

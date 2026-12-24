@@ -18,6 +18,7 @@ use plugin_host::phrase::{self, Note};
 use plugin_host::player::player;
 use plugin_host::render::render;
 use plugin_host::selftest::{self, Lab};
+use plugin_host::stand_in;
 
 /// Every allocation in this program goes through `runecraft-rt`'s guarded allocator. If the audio callback ever
 /// allocates or frees, the program stops at once and says so, in debug and release builds alike.
@@ -111,6 +112,7 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
 }
 
 fn main() {
+    stand_in::be_it_if_asked();
     let code = match parse_args(std::env::args().skip(1)) {
         Err(error) => {
             eprintln!("{error}");
@@ -159,7 +161,13 @@ fn self_test(args: &Args) -> i32 {
             return 2;
         }
     };
-    let report = selftest::run(&beside("stand-in-host"), lab.as_ref());
+    let report = match std::env::current_exe() {
+        Ok(me) => selftest::run(&me, lab.as_ref()),
+        Err(e) => {
+            eprintln!("this program does not find itself: {e}");
+            return 2;
+        }
+    };
     print!("{}", report.render());
     report.exit_code()
 }
@@ -213,6 +221,7 @@ fn to_file(
         plugin: found.plugin.clone(),
         rate,
         most_frames: 512,
+        stand_in: false,
     };
     let notes = phrase::built_in();
     // Two seconds more, for what goes on sounding after the last note.
@@ -275,6 +284,7 @@ fn play(found: &Found, program: PathBuf, sound: Option<Vec<u8>>) -> Result<(), S
             plugin: found.plugin.clone(),
             rate: granted.rate,
             most_frames: granted.max_frames_per_call,
+            stand_in: false,
         },
         wires,
     )?;

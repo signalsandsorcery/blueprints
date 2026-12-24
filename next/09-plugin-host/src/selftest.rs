@@ -59,7 +59,7 @@ struct Stage {
     loudness: u32,
 }
 
-/// All checks. `stand_in` is this package's `stand-in-host`.
+/// All checks. `stand_in` is this app's own program, which can be the stand-in too.
 pub fn run(stand_in: &Path, lab: Option<&Lab>) -> Report {
     let mut report = Report::new();
     let stage = pretended(stand_in);
@@ -123,6 +123,7 @@ fn setup(program: &Path, plugin: PluginRef) -> Setup {
         plugin,
         rate: RATE,
         most_frames: CALL as u32,
+        stand_in: false,
     }
 }
 
@@ -130,10 +131,11 @@ fn setup(program: &Path, plugin: PluginRef) -> Setup {
 fn pretended(program: &Path) -> Stage {
     let plug_in = |knobs: &str| {
         let text = format!(r#"{{"format":"fake","fake":{{"name":"test",{knobs}}}}}"#);
-        setup(
-            program,
-            serde_json::from_str(&text).expect("a plug-in of the stand-in"),
-        )
+        let plugin = serde_json::from_str(&text).expect("a plug-in of the stand-in");
+        Setup {
+            stand_in: true,
+            ..setup(program, plugin)
+        }
     };
     let instrument = plug_in(r#""synth":"1","gain":"1.0""#);
     Stage {

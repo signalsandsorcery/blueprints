@@ -8,7 +8,6 @@ license.workspace = true
 repository.workspace = true
 homepage.workspace = true
 publish.workspace = true
-default-run = "plugin-host"
 
 [lib]
 name = "plugin_host"
@@ -17,11 +16,6 @@ path = "src/lib.rs"
 [[bin]]
 name = "plugin-host"
 path = "src/main.rs"
-
-# Summoner's stand-in for the program that holds the plug-ins. The self-test starts it, so it needs no plug-in.
-[[bin]]
-name = "stand-in-host"
-path = "src/bin/stand-in-host.rs"
 
 [[test]]
 name = "selftest"
