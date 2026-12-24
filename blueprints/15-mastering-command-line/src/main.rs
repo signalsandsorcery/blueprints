@@ -303,8 +303,22 @@ fn one(job: &Job, target: Target, args: &Args, home: &Path) -> Result<Song, Stri
     })
 }
 
+/// The largest file that is opened, in bytes: an hour of stereo at 48 kHz in 24 bits fits. Mastering takes about five times
+/// the file in memory.
+const LARGEST: u64 = 1 << 30;
+
+/// A file's bytes. Its size is asked first, so that no memory is taken for a file that is refused anyway.
+fn bytes_of(file: &Path) -> Result<Vec<u8>, String> {
+    let problem = |e: std::io::Error| e.to_string();
+    let size = fs::metadata(file).map_err(problem)?.len();
+    if size > LARGEST {
+        return Err(format!("it has {size} bytes, and the most is {LARGEST}"));
+    }
+    fs::read(file).map_err(problem)
+}
+
 fn load(file: &Path) -> Result<Sound, String> {
-    Sound::read(&fs::read(file).map_err(|e| e.to_string())?)
+    Sound::read(&bytes_of(file)?)
 }
 
 /// The WAV and AIFF files in a folder, by name. A file is a folder of one.
@@ -393,6 +407,20 @@ mod tests {
 
     fn args(line: &str) -> Result<Args, String> {
         parse_args(line.split_whitespace().map(String::from))
+    }
+
+    #[test]
+    fn a_file_that_is_too_large_is_refused_before_it_is_read() {
+        let path = std::env::temp_dir().join(format!(
+            "mastering-command-line-too-large-{}",
+            std::process::id()
+        ));
+        std::fs::File::create(&path)
+            .and_then(|file| file.set_len(LARGEST + 1))
+            .unwrap();
+        let answer = bytes_of(&path);
+        std::fs::remove_file(&path).unwrap();
+        assert!(answer.unwrap_err().contains("and the most is"));
     }
 
     #[test]

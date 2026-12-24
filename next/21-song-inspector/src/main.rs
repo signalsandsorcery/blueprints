@@ -4,7 +4,7 @@
 
 use std::ffi::OsString;
 
-use song_inspector::{json, open, report, selftest};
+use song_inspector::{Code, Limits, Refusal, json, open, report, selftest};
 
 const HELP: &str = "\
 song-inspector: blueprint 21, the song inspector
@@ -44,8 +44,21 @@ fn run(args: impl Iterator<Item = OsString>) -> Result<i32, String> {
     }
     let path = path.ok_or("which song? song-inspector <song.sasplay>, or --help")?;
     let name = path.to_string_lossy();
-    let bytes = std::fs::read(&path).map_err(|e| format!("could not read {name}: {e}"))?;
-    let opened = open(&bytes);
+    let problem = |e: std::io::Error| format!("could not read {name}: {e}");
+    // Before it is read: no memory is taken for a song that is refused anyway.
+    let (size, most) = (
+        std::fs::metadata(&path).map_err(problem)?.len(),
+        Limits::default().stored_bytes,
+    );
+    let opened = if size > most {
+        let message =
+            format!("storedBytes: the song is {size} bytes; this player opens up to {most}");
+        let code = Some(Code::SongOverPlayerLimit);
+        Err(Refusal { code, message })
+    } else {
+        let bytes = std::fs::read(&path).map_err(problem)?;
+        open(&bytes)
+    };
     match as_json {
         true => println!("{}", json::answer(&opened)),
         false => print!("{}", report::text(&name, &opened)),

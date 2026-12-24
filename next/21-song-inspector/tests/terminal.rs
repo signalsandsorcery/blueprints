@@ -3,7 +3,7 @@
 use std::process::{Command, Output};
 
 use song_inspector::selftest::EXAMPLE;
-use song_inspector::{json, open};
+use song_inspector::{Limits, json, open, open_with};
 
 fn run(args: &[&str]) -> (i32, String, String) {
     let program = env!("CARGO_BIN_EXE_song-inspector");
@@ -71,6 +71,25 @@ fn a_refused_song_is_named_with_its_code_and_the_status_is_1() {
         status == 1 && out.contains("will not play: ARCHIVE_MALFORMED"),
         "{out}"
     );
+}
+
+/// By its size alone, and with the reader's own code and words.
+#[test]
+fn a_song_over_the_limit_is_refused_as_the_reader_would() {
+    let path = file("large.sasplay", &[]);
+    let large = std::fs::File::options().write(true).open(&path).unwrap();
+    large.set_len(Limits::default().stored_bytes + 1).unwrap();
+    let (status, out, errors) = run(&["--json", &path]);
+    std::fs::remove_file(&path).unwrap();
+    assert_eq!((status, errors.as_str()), (1, ""));
+    let tiny = Limits {
+        stored_bytes: 1,
+        ..Limits::default()
+    };
+    let own = json::answer(&open_with(EXAMPLE, &tiny))
+        .replace(&format!("is {} bytes", EXAMPLE.len()), "is 536870913 bytes")
+        .replace("up to 1\"", "up to 536870912\"");
+    assert_eq!(out.trim_end(), own);
 }
 
 #[test]

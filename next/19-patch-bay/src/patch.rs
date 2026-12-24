@@ -197,14 +197,27 @@ pub enum Refused {
     NoCommand(String),
 }
 
+/// A word as it was written, for a sentence: only its beginning if it is long, and nothing in it that moves a terminal's
+/// cursor or changes its colours. A patch may come from a stranger.
+fn shown(word: &str) -> String {
+    const LETTERS: usize = 40;
+    let start: String = word.chars().take(LETTERS).collect();
+    let more = if start.len() < word.len() { "…" } else { "" };
+    let start = start.replace(char::is_control, "\u{fffd}");
+    format!("{start}{more}")
+}
+
 impl fmt::Display for Refused {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Refused::NoModule(name) => write!(f, "there is no {name} in the bay"),
+            Refused::NoModule(name) => write!(f, "there is no {} in the bay", shown(name)),
             Refused::NoKind(name) => {
+                let name = shown(name);
                 write!(f, "there is no module \"{name}\": osc, filter or echo")
             }
-            Refused::NoKnob(module, knob) => write!(f, "{module} has no knob \"{knob}\""),
+            Refused::NoKnob(module, knob) => {
+                write!(f, "{module} has no knob \"{}\"", shown(knob))
+            }
             Refused::NoValue(why) => f.write_str(why),
             Refused::Circle(way) => {
                 write!(
@@ -221,7 +234,9 @@ impl fmt::Display for Refused {
             Refused::OutStays => f.write_str("the way out stays"),
             Refused::ManyModules => write!(f, "the bay is full: {MOST_MODULES} modules"),
             Refused::ManyCables => write!(f, "the bay is full: {MOST_CABLES} cables"),
-            Refused::NoCommand(line) => write!(f, "\"{line}\" is no command; try help"),
+            Refused::NoCommand(line) => {
+                write!(f, "\"{}\" is no command; try help", shown(line))
+            }
         }
     }
 }
@@ -651,6 +666,14 @@ mod tests {
             ),
             ("echo1 > out", "line 1: there is no echo1"),
             ("osc0", "line 1: "),
+            (
+                "\x1b[2J\x07 pitch=1",
+                "line 1: there is no \u{fffd}[2J\u{fffd} in the bay",
+            ),
+            (
+                &"x".repeat(1 << 20),
+                "line 1: there is no xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx… in the bay",
+            ),
         ] {
             let why = Patch::from_text(text).words();
             assert!(why.starts_with(words), "{text}: {why}");

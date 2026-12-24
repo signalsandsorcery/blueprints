@@ -149,6 +149,18 @@ struct Word<'a> {
 }
 
 impl Word<'_> {
+    /// The word for a sentence: only its beginning if it is long, and with nothing in it that moves a terminal's cursor.
+    fn shown(&self) -> String {
+        const LETTERS: usize = 40;
+        let start: String = self.text.chars().take(LETTERS).collect();
+        let more = if start.len() < self.text.len() {
+            "…"
+        } else {
+            ""
+        };
+        format!("{start:?}{more}")
+    }
+
     fn wrong<T>(self, what: impl Into<String>) -> Result<T, Mistake> {
         Err(Mistake {
             line: self.line,
@@ -206,7 +218,10 @@ impl<'a> Line<'a> {
     /// Nothing may stand from this place on.
     fn over(&self, at: usize) -> Result<(), Mistake> {
         match self.words.get(at) {
-            Some(word) => word.wrong(format!("expected the end of the line, not {:?}", word.text)),
+            Some(word) => word.wrong(format!(
+                "expected the end of the line, not {}",
+                word.shown()
+            )),
             None => Ok(()),
         }
     }
@@ -237,12 +252,13 @@ pub fn read(text: &str) -> Result<Tune, Mistake> {
             "order" if order.is_some() => return first.wrong("a tune has one order"),
             "order" => order = Some(line),
             name => {
+                let shown = first.shown();
                 let Some(track) = tracks.iter().position(|track| track.name == name) else {
                     let names = WORDS.into_iter();
                     let names = names.chain(tracks.iter().map(|track| track.name.as_str()));
                     let names = names.collect::<Vec<_>>().join(", ");
                     return first.wrong(format!(
-                        "expected a line that begins with {names}, not {name:?}"
+                        "expected a line that begins with {names}, not {shown}"
                     ));
                 };
                 let Some(scene) = scenes.last_mut() else {
@@ -388,9 +404,9 @@ fn read_order(line: &Line<'_>, scenes: &[Scene]) -> Result<Vec<usize>, Mistake> 
         let Some(at) = scenes.iter().position(|scene| scene.name == word.text) else {
             let names: Vec<&str> = scenes.iter().map(|s| s.name.as_str()).collect();
             return word.wrong(format!(
-                "expected a scene: {}, not {:?}",
+                "expected a scene: {}, not {}",
                 names.join(", "),
-                word.text
+                word.shown()
             ));
         };
         if order.last() == Some(&at) {
@@ -482,8 +498,9 @@ fn read_keys(word: Word<'_>, sound: Sound) -> Result<Vec<u8>, Mistake> {
                 }
                 _ => "a note such as c2, eb3 or f#4".into(),
             };
+            let shown = Word { text: name, ..here }.shown();
             return here.wrong(format!(
-                "expected {wanted}, `.` for a rest or `-` to hold, not {name:?}"
+                "expected {wanted}, `.` for a rest or `-` to hold, not {shown}"
             ));
         };
         if keys.contains(&key) {

@@ -16,12 +16,13 @@ Component: [`runepact-reader`](https://github.com/signalsandsorcery/runepact-con
 
 `open` takes the bytes of the whole file. It checks the archive, every hash and every transition, and decodes every sound.
 Then it gives back a song, or a refusal. There is nothing in between: a song that it gives back can be played.
+The program asks for the file's size first, and does not read one that is over the reader's limit.
 
 From [`src/main.rs`](src/main.rs):
 
 ```rust
-let bytes = std::fs::read(&path).map_err(|e| format!("could not read {name}: {e}"))?;
-let opened = open(&bytes);
+let bytes = std::fs::read(&path).map_err(problem)?;
+open(&bytes)
 ```
 
 **See it.** The example song, which is made from generated tones:

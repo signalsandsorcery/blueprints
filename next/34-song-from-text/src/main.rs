@@ -83,9 +83,20 @@ fn read_args(args: impl IntoIterator<Item = String>) -> Result<Option<Asked>, St
     Ok(Some(asked))
 }
 
+/// The largest text that is opened, in bytes. The longest tune is far shorter.
+const LARGEST: u64 = 1 << 20;
+
 fn run(asked: &Asked) -> Result<i32, String> {
     let from = asked.tune.display();
-    let bytes = std::fs::read(&asked.tune).map_err(|e| format!("could not read {from}: {e}"))?;
+    let unread = |e: std::io::Error| format!("could not read {from}: {e}");
+    // Before it is read: no memory is taken for a file that is refused anyway.
+    let size = std::fs::metadata(&asked.tune).map_err(unread)?.len();
+    if size > LARGEST {
+        return Err(format!(
+            "{from} has {size} bytes, and the most is {LARGEST}"
+        ));
+    }
+    let bytes = std::fs::read(&asked.tune).map_err(unread)?;
     let words = String::from_utf8(bytes).map_err(|_| format!("{from} is not a text in UTF-8"))?;
     let wrong = |problem: Problem| {
         eprintln!("{from}: {problem}");

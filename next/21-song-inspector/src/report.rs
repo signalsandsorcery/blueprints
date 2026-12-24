@@ -15,6 +15,17 @@ pub fn text(name: &str, opened: &Result<Song, Refusal>) -> String {
     }
 }
 
+/// A word of the song's own, for a line on a terminal: only its beginning if it is long, and with nothing in it that moves
+/// the cursor, changes colours or turns the direction of the line. A song may come from a stranger.
+fn plain(word: &str) -> String {
+    const LETTERS: usize = 60;
+    let turns = |c: char| matches!(c, '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}');
+    let start: String = word.chars().take(LETTERS).collect();
+    let more = if start.len() < word.len() { "…" } else { "" };
+    let start = start.replace(|c: char| c.is_control() || turns(c), "\u{fffd}");
+    format!("{start}{more}")
+}
+
 /// Minutes, seconds and tenths.
 fn time(frames: usize) -> String {
     let tenths = (frames as f64 / f64::from(RATE) * 10.0).round() as u64;
@@ -39,12 +50,12 @@ fn decibels(linear: f64) -> String {
 }
 
 fn song(name: &str, song: &Song) -> String {
-    let scene =
-        |place: Option<usize>| place.map_or("silence", |place| song.scenes[place].name.as_str());
+    let names: Vec<String> = song.scenes.iter().map(|scene| plain(&scene.name)).collect();
+    let scene = |place: Option<usize>| place.map_or("silence", |place| names[place].as_str());
     let order: Vec<&str> = song.order.iter().map(|place| scene(Some(*place))).collect();
     let mut out = format!("{name}: a whole song\n\n");
     let _ = writeln!(out, "version   {}", song.format_version);
-    let _ = writeln!(out, "id        {}", song.id);
+    let _ = writeln!(out, "id        {}", plain(&song.id));
     let _ = writeln!(
         out,
         "length    {} when it plays by itself",
@@ -60,23 +71,21 @@ fn song(name: &str, song: &Song) -> String {
         );
     }
 
-    let wide = song.scenes.iter().map(|scene| scene.name.chars().count());
+    let wide = names.iter().map(|name| name.chars().count());
     let wide = wide.max().unwrap_or(0).max(5);
     let _ = writeln!(
         out,
         "\n{:wide$}  LENGTH   TEMPO      LOUDEST    AVERAGE",
         "SCENE"
     );
-    for scene in &song.scenes {
+    for (scene, name) in song.scenes.iter().zip(&names) {
         let level = level(scene.clip.samples());
-        let bpm = scene.bpm.map_or("-".into(), |bpm| format!("{bpm} bpm"));
+        let bpm = scene
+            .bpm
+            .map_or("-".into(), |bpm| plain(&format!("{bpm} bpm")));
         let length = time(scene.clip.frames());
         let (peak, rms) = (decibels(level.peak), decibels(level.rms));
-        let _ = writeln!(
-            out,
-            "{:wide$}  {length:<7}  {bpm:<9}  {peak:<9}  {rms}",
-            scene.name
-        );
+        let _ = writeln!(out, "{name:wide$}  {length:<7}  {bpm:<9}  {peak:<9}  {rms}");
     }
 
     let rows: Vec<[String; 4]> = transitions(song)
@@ -141,6 +150,32 @@ fn refusal(name: &str, refusal: &Refusal) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// With names of 65 536 letters and more the columns were wider than a line can be written, and the program ended.
+    #[test]
+    fn names_from_a_stranger_stay_in_their_line() {
+        let opened = crate::open(crate::selftest::EXAMPLE).unwrap();
+        for (name, shown) in [
+            ("n".repeat(100_000), "n".repeat(60) + "…"),
+            (
+                "\x1b[2J\x07\r\nfake".into(),
+                "\u{fffd}[2J\u{fffd}\u{fffd}\u{fffd}fake".into(),
+            ),
+            ("\u{202e}gnp.exe".into(), "\u{fffd}gnp.exe".into()),
+            ("Größe 日本".into(), "Größe 日本".to_owned()),
+        ] {
+            let mut song = opened.clone();
+            (song.id, song.scenes[0].name, song.scenes[0].bpm) = (name.clone(), name, Some(1e308));
+            let out = text("a.sasplay", &Ok(song));
+            assert!(out.contains(&format!("id        {shown}\n")), "{out}");
+            assert!(
+                out.contains(&format!("\n{shown}  0:08.0   1000000")),
+                "{out}"
+            );
+            assert!(out.lines().all(|line| line.chars().count() < 200), "{out}");
+            assert!(!out.contains(['\x1b', '\r', '\x07', '\u{202e}']), "{out}");
+        }
+    }
 
     #[test]
     fn a_missing_way_is_said_and_many_are_counted() {

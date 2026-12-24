@@ -124,6 +124,19 @@ fn main() {
     }));
 }
 
+/// The largest file that is opened, in bytes: 20 minutes of stereo at 96 kHz as floats fit.
+const LARGEST: u64 = 1 << 30;
+
+/// A file's bytes. Its size is asked first, so that no memory is taken for a file that is refused anyway.
+fn bytes_of(name: &str) -> Result<Vec<u8>, String> {
+    let problem = |e: std::io::Error| e.to_string();
+    let size = std::fs::metadata(name).map_err(problem)?.len();
+    if size > LARGEST {
+        return Err(format!("it has {size} bytes, and the most is {LARGEST}"));
+    }
+    std::fs::read(name).map_err(problem)
+}
+
 /// Read every file. One that cannot be played is named and left out.
 fn read(args: &Args) -> Result<Vec<Item>, String> {
     let mut items = Vec::new();
@@ -144,7 +157,7 @@ fn read(args: &Args) -> Result<Vec<Item>, String> {
         };
     };
     for file in &args.files {
-        take(file.clone(), std::fs::read(file).map_err(|e| e.to_string()));
+        take(file.clone(), bytes_of(file));
     }
     if args.files.is_empty() {
         for (name, file) in demo::NAMES.iter().zip(demo::files()) {
@@ -293,6 +306,18 @@ fn play(items: &[Item]) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_file_that_is_too_large_is_refused_before_it_is_read() {
+        let path =
+            std::env::temp_dir().join(format!("media-player-too-large-{}", std::process::id()));
+        std::fs::File::create(&path)
+            .and_then(|file| file.set_len(LARGEST + 1))
+            .unwrap();
+        let answer = bytes_of(path.to_str().unwrap());
+        std::fs::remove_file(&path).unwrap();
+        assert!(answer.unwrap_err().contains("and the most is"));
+    }
 
     #[test]
     fn options_and_files_are_told_apart() {
