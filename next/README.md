@@ -15,7 +15,8 @@ released on crates.io. So this folder is a workspace of its own, and it names th
   this repository.
 - **Everything else is the same**: versions from crates.io, no `unsafe`, the guarded audio callback, a `--self-test`,
   the formula, the tutorial, the gaps and `tests/docs.rs`. A formula in this folder gives the commit where a version
-  would stand.
+  would stand: ``[`name`](https://github.com/signalsandsorcery/<repository>/tree/<commit>) at `<its first seven letters>` ``,
+  with the whole commit in the link. The tutorial's steps name it the same way.
 - **It has its own lock file**, `next/Cargo.lock`. The root workspace does not see this folder, so the root's rule and
   its checks are unchanged.
 

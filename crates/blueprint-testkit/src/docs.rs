@@ -3,6 +3,12 @@
 //! Every README has a section "The formula": a table with one row for each component the app is built from. Its
 //! `TUTORIAL.md` builds the app from them, one after another. Both would go out of date in silence. [`check_formula`]
 //! compares the table with the `Cargo.toml` files, and [`check_tutorial`] looks every piece of code up in its source.
+//!
+//! A row or a step names its component in one of two ways:
+//!
+//! - released, with its version: ``[`cantrips`](https://crates.io/crates/cantrips) 0.5.0`` and a link to its repository;
+//! - not released, with a commit: ``[`cantrips`](https://github.com/signalsandsorcery/<repository>/tree/<commit>) at
+//!   `<its first seven letters>` ``, the whole commit in the link. Only a blueprint in `next/` can have one.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -10,9 +16,30 @@ use std::path::Path;
 
 use crate::Outcome;
 
+/// Where our repositories are.
+const OURS: &str = "https://github.com/signalsandsorcery/";
+
+/// Which state of a component a blueprint is built from.
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum Release {
+    /// A version on crates.io.
+    Version(String),
+    /// A commit of one of our repositories.
+    Commit { repository: String, commit: String },
+}
+
+impl std::fmt::Display for Release {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Version(version) => write!(f, "version {version}"),
+            Self::Commit { repository, commit } => write!(f, "commit {commit} of {repository}"),
+        }
+    }
+}
+
 /// A row of the formula: a component and the file that shows its use.
 struct Row {
-    version: String,
+    release: Release,
     file: String,
 }
 
@@ -43,10 +70,99 @@ fn dependencies(manifest: &str) -> BTreeSet<String> {
     names
 }
 
-/// The component a row or a heading names, as in ``[`cantrips`](https://crates.io/crates/cantrips)``.
+/// The component a row or a step names first, by its link to crates.io or to a commit.
 fn component(text: &str) -> Option<&str> {
-    let (_, rest) = text.split_once("](https://crates.io/crates/")?;
-    rest.split(')').next()
+    let released = text
+        .split_once("](https://crates.io/crates/")
+        .and_then(|(before, rest)| Some((before.len(), rest.split(')').next()?)));
+    let ahead = by_commit(text).map(|(at, name, _)| (at, name));
+    released
+        .into_iter()
+        .chain(ahead)
+        .min_by_key(|(at, _)| *at)
+        .map(|(_, name)| name)
+}
+
+/// The first component that is named by a commit, and where its name ends in `text`.
+fn by_commit(text: &str) -> Option<(usize, &str, Release)> {
+    let link = format!("`]({OURS}");
+    text.match_indices(&link).find_map(|(at, _)| {
+        let name = &text[text[..at].rfind("[`")? + 2..at];
+        let target = text[at + link.len()..].split(')').next()?;
+        let (repository, commit) = target.split_once("/tree/")?;
+        is_commit(commit).then(|| {
+            let release = Release::Commit {
+                repository: repository.into(),
+                commit: commit.into(),
+            };
+            (at, name, release)
+        })
+    })
+}
+
+/// Whether this is a whole commit id, not a branch, a tag or the first letters of one.
+fn is_commit(text: &str) -> bool {
+    text.len() == 40 && text.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+}
+
+/// What a workspace's manifest builds each component from. A released component with a line under `[patch.crates-io]` is
+/// built from that line's commit, whatever version stands above.
+fn releases(manifest: &str) -> Result<BTreeMap<String, Release>, String> {
+    let mut all = BTreeMap::new();
+    for table in ["[workspace.dependencies]", "[patch.crates-io]"] {
+        let lines = manifest.lines().map(str::trim);
+        for line in lines
+            .skip_while(|line| *line != table)
+            .skip(1)
+            .take_while(|line| !line.starts_with('['))
+        {
+            let Some((name, value)) = line.split_once(" = ") else {
+                continue;
+            };
+            if name.starts_with('#') || name.starts_with("blueprint-") {
+                continue;
+            }
+            let release = match value.strip_prefix('"').and_then(|v| v.strip_suffix('"')) {
+                Some(version) => Release::Version(version.into()),
+                None => {
+                    let text = |key: &str| {
+                        let (_, rest) = value.split_once(&format!("{key} = \""))?;
+                        rest.split('"').next()
+                    };
+                    let repository = text("git")
+                        .and_then(|git| git.strip_prefix(OURS))
+                        .map(|name| name.trim_end_matches(".git"));
+                    match (repository, text("rev")) {
+                        (Some(repository), Some(commit)) if is_commit(commit) => Release::Commit {
+                            repository: repository.into(),
+                            commit: commit.into(),
+                        },
+                        // A component by version with features, as in `{ version = "0.1.0", features = [..] }`.
+                        (None, None) if text("version").is_some() => {
+                            Release::Version(text("version").unwrap_or_default().into())
+                        }
+                        _ => return Err(format!("{name}: neither a version nor a whole commit")),
+                    }
+                }
+            };
+            all.insert(name.to_string(), release);
+        }
+    }
+    Ok(all)
+}
+
+/// The manifest of the workspace a blueprint belongs to: `next/` for a blueprint in it, else the repository's.
+fn workspace(folder: &Path) -> Result<String, String> {
+    for up in ["../Cargo.toml", "../../Cargo.toml"] {
+        let file = folder.join(up);
+        if file.exists() {
+            let text = read(&file)?;
+            if text.lines().any(|line| line.trim() == "[workspace]") {
+                return Ok(text);
+            }
+        }
+    }
+    Err(format!("{}: in no workspace", folder.display()))
 }
 
 fn formula(folder: &Path) -> Result<BTreeMap<String, Row>, String> {
@@ -59,20 +175,36 @@ fn formula(folder: &Path) -> Result<BTreeMap<String, Row>, String> {
         let [name, _gives, _does, file] = cells[..] else {
             return Err(format!("this row does not have four cells: {line}"));
         };
-        let id = component(name).ok_or(format!("no link to crates.io in {name}"))?;
-        if !name.contains("](https://github.com/signalsandsorcery/") {
+        let id = component(name).ok_or(format!("no link to crates.io or to a commit in {name}"))?;
+        if !name.contains(&format!("]({OURS}")) {
             return Err(format!("no link to the repository of {id}"));
         }
-        let version = name
-            .split(|c: char| !c.is_ascii_digit() && c != '.')
-            .find(|word| word.matches('.').count() == 2)
-            .ok_or(format!("no version in {name}"))?;
+        let release = match by_commit(name) {
+            Some((_, _, release)) => {
+                let Release::Commit { commit, .. } = &release else {
+                    return Err(format!("no commit in {name}"));
+                };
+                if !name.contains(&format!(" at `{}`", &commit[..7])) {
+                    return Err(format!(
+                        "{id}: the text does not say: at `{}`",
+                        &commit[..7]
+                    ));
+                }
+                release
+            }
+            None => Release::Version(
+                name.split(|c: char| !c.is_ascii_digit() && c != '.')
+                    .find(|word| word.matches('.').count() == 2)
+                    .ok_or(format!("no version in {name}"))?
+                    .into(),
+            ),
+        };
         let file = file
             .split_once("](")
             .and_then(|(_, rest)| rest.split(')').next())
             .ok_or(format!("no link to a file for {id}"))?;
         let row = Row {
-            version: version.into(),
+            release,
             file: file.into(),
         };
         if rows.insert(id.to_string(), row).is_some() {
@@ -83,7 +215,7 @@ fn formula(folder: &Path) -> Result<BTreeMap<String, Row>, String> {
 }
 
 /// Whether the formula in a blueprint's README lists exactly the components in its `Cargo.toml` files, with the versions
-/// this repository uses, and whether each file named does use its component. `folder` is the blueprint's.
+/// or commits its workspace uses, and whether each file named does use its component. `folder` is the blueprint's.
 pub fn check_formula(folder: &str) -> Outcome {
     let folder = Path::new(folder);
     let mut used = dependencies(&read(&folder.join("Cargo.toml"))?);
@@ -98,10 +230,17 @@ pub fn check_formula(folder: &str) -> Outcome {
         let extra: Vec<_> = listed.difference(&used).collect();
         return Err(format!("not listed: {missing:?}; not used: {extra:?}"));
     }
-    let workspace = read(&folder.join("../../Cargo.toml"))?;
+    let built_from = releases(&workspace(folder)?)?;
     for (name, row) in &rows {
-        if !workspace.contains(&format!("\n{name} = \"{}\"\n", row.version)) {
-            return Err(format!("{name} is not at version {}", row.version));
+        match built_from.get(name) {
+            Some(release) if *release == row.release => {}
+            Some(release) => {
+                return Err(format!(
+                    "{name}: the formula says {}, the build uses {release}",
+                    row.release
+                ));
+            }
+            None => return Err(format!("{name} is not in the workspace's Cargo.toml")),
         }
         if !read(&folder.join(&row.file))?.contains(&name.replace('-', "_")) {
             return Err(format!("{} does not use {name}", row.file));
@@ -197,6 +336,55 @@ mod tests {
             [dev-dependencies]\nprocession.workspace = true\n[lints]\nworkspace = true\n";
         let names: Vec<String> = dependencies(manifest).into_iter().collect();
         assert_eq!(names, ["cantrips", "runecraft-rt"]);
+    }
+
+    const COMMIT: &str = "0123456789abcdef0123456789abcdef01234567";
+
+    #[test]
+    fn a_patched_component_is_built_from_its_commit_and_the_others_from_their_version() {
+        let manifest = format!(
+            "[workspace]\nmembers = [\n]\n[workspace.dependencies]\naethergate = \"0.1.0\"\ncantrips = \"0.5.0\"\n\
+             orrery-time = {{ version = \"0.4.0\", features = [\"x\"] }}\n\
+             midi = {{ git = \"{OURS}media\", rev = \"{COMMIT}\" }}\nblueprint-web = {{ path = \"../web\" }}\n\n\
+             # name = {{ git = \"{OURS}<repository>\", rev = \"<commit>\" }}\n\n\
+             [patch.crates-io]\ncantrips = {{ git = \"{OURS}effects.git\", rev = \"{COMMIT}\" }}\n\n\
+             [workspace.lints.rust]\nunsafe_code = \"forbid\"\n"
+        );
+        let commit = |repository: &str| Release::Commit {
+            repository: repository.into(),
+            commit: COMMIT.into(),
+        };
+        let expected = BTreeMap::from([
+            ("aethergate".to_string(), Release::Version("0.1.0".into())),
+            ("cantrips".to_string(), commit("effects")),
+            ("midi".to_string(), commit("media")),
+            ("orrery-time".to_string(), Release::Version("0.4.0".into())),
+        ]);
+        assert_eq!(releases(&manifest), Ok(expected));
+    }
+
+    #[test]
+    fn a_branch_a_short_commit_and_a_folder_are_no_release() {
+        for value in [
+            format!("{{ git = \"{OURS}effects\", branch = \"main\" }}"),
+            format!("{{ git = \"{OURS}effects\", rev = \"0123456\" }}"),
+            format!("{{ git = \"https://example.com/effects\", rev = \"{COMMIT}\" }}"),
+            "{ path = \"../effects\" }".to_string(),
+        ] {
+            let manifest = format!("[patch.crates-io]\ncantrips = {value}\n");
+            assert!(releases(&manifest).is_err(), "{value}");
+        }
+    }
+
+    #[test]
+    fn a_component_is_named_by_crates_io_or_by_a_commit_whichever_comes_first() {
+        let released = "[`a`](https://crates.io/crates/a) 0.1.0 ([source](https://github.com/signalsandsorcery/x))";
+        let ahead = format!("[`b`]({OURS}x/tree/{COMMIT}) at `0123456`");
+        assert_eq!(component(released), Some("a"));
+        assert_eq!(component(&ahead), Some("b"));
+        assert_eq!(component(&format!("{released} and {ahead}")), Some("a"));
+        assert_eq!(component(&format!("{ahead} and {released}")), Some("b"));
+        assert_eq!(component(&format!("[`b`]({OURS}x/tree/main)")), None);
     }
 
     #[test]
