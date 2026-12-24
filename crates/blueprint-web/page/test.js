@@ -169,23 +169,36 @@ async function aChangeBeforeHiding(change, is) {
 }
 
 // Play and then Stop while the sound is still starting. Between two messages of a page the engine can render, and here it
-// always does: each message waits 25 ms after the one before.
-async function stopWhileItStarts(play = () => $('play').click(), stop = play) {
+// always does: each message waits 25 ms after the one before. What is listened to is the engine, or `behind` the volume, for
+// a page whose Stop is there.
+async function stopWhileItStarts(play = () => $('play').click(), stop = play, behind = false) {
   const real = engineIn;
   let ear;
   let loaded;
+  let told; // what the engine was sent, by name. `tend` comes by the clock and says nothing of a press
   engineIn = async (sound, messages) => {
     const node = await real(sound, messages);
     ear = new AnalyserNode(sound, { fftSize: 32768 });
     node.connect(ear).connect(new GainNode(sound, { gain: 0 })).connect(sound.destination);
-    let free = 0;
+    let before = Promise.resolve();
+    told = [];
     node.port.postMessage = (...message) => {
-      const now = performance.now();
-      free = Math.max(now, free + (message[1]?.length ? 0 : 25));
-      setTimeout(() => MessagePort.prototype.postMessage.apply(node.port, message), free - now);
+      if (!message[0].tend) told.push(Object.keys(message[0]).join());
+      // One after the other, because two timers may end in the wrong order.
+      before = before.then(async () => {
+        if (!message[1]?.length) await sleep(25);
+        MessagePort.prototype.postMessage.apply(node.port, message);
+      });
     };
     loaded?.();
     return node;
+  };
+  const listen = async () => {
+    const { node, volume } = await open();
+    volume.disconnect();
+    if (!behind) return;
+    node.disconnect(ear);
+    volume.connect(ear);
   };
   const wave = new Float32Array(32768);
   const loudest = async (ms, enough = Infinity) => {
@@ -202,18 +215,26 @@ async function stopWhileItStarts(play = () => $('play').click(), stop = play) {
     loaded = when === 'at once' ? undefined : stop;
     play();
     if (!loaded) stop();
-    (await open()).volume.disconnect();
+    await listen();
     found.push({ when, level: await loudest(1000), playing });
   }
   check('Stop while the sound still starts: nothing is heard', found.every((one) => one.level === 0 && !one.playing),
     found.map((one) => `${one.when}: level ${one.level.toFixed(4)}${one.playing ? ', and it plays' : ''}`).join('; '));
   loaded = undefined;
-  if (live) letGo();
-  play();
-  (await open()).volume.disconnect();
-  const without = await loudest(6000, 0.001);
-  check('and without the Stop it is heard', without >= 0.001, `level ${without.toFixed(4)}`);
-  stop();
+  const heard = async (...presses) => {
+    if (live) letGo();
+    for (const press of presses) press();
+    await listen();
+    const level = await loudest(6000, 0.001);
+    const all = [...told];
+    stop();
+    return { level, all };
+  };
+  const one = await heard(play);
+  check('and without the Stop it is heard', one.level >= 0.001, `level ${one.level.toFixed(4)}`);
+  const three = await heard(play, stop, play);
+  check('Play, Stop and Play while it starts is one Play', three.level >= 0.001 && three.all.join(' ') === one.all.join(' '),
+    `level ${three.level.toFixed(4)}; told: ${three.all.join(' ')}${three.all.join(' ') === one.all.join(' ') ? '' : `, and by one press: ${one.all.join(' ')}`}`);
   engineIn = real;
   await sleep(700);
   if (live) letGo();

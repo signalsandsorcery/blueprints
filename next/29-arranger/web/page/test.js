@@ -167,6 +167,7 @@ async function checks() {
   $('snap').value = '1';
   await theSound();
   await thePage();
+  await stopWhileItStarts();
 }
 
 const restore = () => { unsaved = false; };

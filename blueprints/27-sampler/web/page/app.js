@@ -98,13 +98,14 @@ function hand({ node: { port } }) {
 
 // Give an order to an engine that has the sound. Orders arrive as they were given.
 async function order(message) {
+  const mine = presses;
   try {
     const running = await open(); // still inside the press, which is when a browser allows sound
     if (given !== running) {
       hand(running);
       given = running;
     }
-    send(message.play === undefined ? message : { play: playing }); // Stop may have been pressed while the sound was starting
+    if (message.play === undefined || mine === presses) send(message);
   } catch { /* the shared part has said why */ }
 }
 

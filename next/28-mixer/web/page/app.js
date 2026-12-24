@@ -110,9 +110,10 @@ async function ready() {
 
 async function press() {
   setPlaying(!playing);
+  const mine = presses;
   let running;
   try { running = await ready(); } catch { return; } // the shared part has said why
-  if (running !== live) return;
+  if (running !== live || mine !== presses) return;
   send({ play: playing });
   if (playing) requestAnimationFrame(follow);
 }

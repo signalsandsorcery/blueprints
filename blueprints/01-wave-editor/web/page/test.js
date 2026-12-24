@@ -227,4 +227,5 @@ async function checks() {
   await anotherFile();
   await speed();
   await thePage();
+  await stopWhileItStarts();
 }
