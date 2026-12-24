@@ -49,9 +49,9 @@ h1 { margin: 0; font-size: 1.3rem; font-weight: 600; letter-spacing: -.01em; }
 .play[aria-pressed=true] .halt { display: block; }
 .play[aria-pressed=true] { box-shadow: inset 0 1px #ffffff26, 0 0 0 1px #0a0c0e, 0 0 0 3px #ffb76566; }
 
-.dial { flex: 1; min-width: 0; display: grid; grid-template-columns: 1fr auto; align-items: baseline; }
-.dial label { color: var(--quiet); }
-.dial output { font-size: 1.3rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+.dial { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 6px; align-items: baseline; }
+.dial label { color: var(--quiet); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dial output { white-space: nowrap; font-size: 1.3rem; font-weight: 500; font-variant-numeric: tabular-nums; }
 .dial output small { font-size: .8rem; font-weight: 400; color: var(--quiet); }
 .dial input {
   grid-column: 1 / -1; width: 100%; height: 28px; margin: 0; background: none; cursor: pointer;
@@ -163,7 +163,7 @@ kbd { font: inherit; color: var(--text); padding: 1px 6px; border-radius: 4px; b
   .drum { grid-template-columns: 30px 1fr; gap: 0; }
   .steps { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
   .first:not(:first-child) { margin-left: 0; }
-  .step { min-height: 26px; border-radius: 5px; }
+  .step { min-height: 32px; border-radius: 5px; }
   .step[data-value="1"]::after { inset: 50% 2px 2px; }
   .step[data-value="2"]::after { inset: 2px; }
   .pad { padding: 0 6px; white-space: normal; flex-direction: column; justify-content: center; gap: 5px; font-size: .8rem; text-align: center; line-height: 1.1; }
@@ -178,6 +178,13 @@ kbd { font: inherit; color: var(--text); padding: 1px 6px; border-radius: 4px; b
   .legend span:last-child { display: none; }
   .acts button { padding: 7px 11px; }
   #status { order: 1; flex: 1 0 100%; min-height: 1.4em; text-align: left; }
+}
+/* Higher for a finger, in the same room. */
+@media (pointer: coarse) { .dial input { height: 44px; margin: -8px 0; } }
+@media (max-width: 380px) { .dial output small { display: none; } }
+/* An enlarged page is this narrow. */
+@media (max-width: 300px) {
+  .kits, .beats { flex-wrap: wrap; }
 }
 @media (forced-colors: active) {
   .step { border: 1px solid; }
