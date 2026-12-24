@@ -1,0 +1,43 @@
+[package]
+name = "adaptive-soundtrack"
+description = "Blueprint 13: a soundtrack that follows a walk across a map, built only from published Signals & Sorcery crates. Four places, a bridge between any two, a layer of danger, with a headless self-test."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+
+[lib]
+name = "adaptive_soundtrack"
+path = "src/lib.rs"
+
+[[bin]]
+name = "adaptive-soundtrack"
+path = "src/main.rs"
+
+# The self-test as a `cargo test` target, without the test harness: see tests/selftest.rs.
+[[test]]
+name = "selftest"
+path = "tests/selftest.rs"
+harness = false
+
+[dependencies]
+aethergate.workspace = true
+cantrips.workspace = true
+leyline-audio-graph.workspace = true
+orrery-time.workspace = true
+runecraft-core.workspace = true
+runepact.workspace = true
+scriptorium-codec.workspace = true
+wayfinder-music.workspace = true
+
+# What the command line and the self-test need. The browser version (web/) uses the library alone.
+[target.'cfg(not(target_family = "wasm"))'.dependencies]
+aethergate-cpal.workspace = true
+blueprint-testkit.workspace = true
+runecraft-rt.workspace = true
+
+[lints]
+workspace = true

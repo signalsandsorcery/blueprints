@@ -2,7 +2,8 @@
 //!
 //! There is no bundler. A web crate has a folder `page/` with `index.html`, `style.css`, `worklet.js`, `app.js` and
 //! `test.js`. [`page`] compiles the crate's library to WebAssembly and puts it and the texts into `index.html` where the
-//! page names them. The three scripts come after the shared ones of the same purpose in this crate's `page/`.
+//! page names them. The three scripts come after the shared ones of the same purpose in this crate's `page/`, and
+//! Glyphwork's slider comes first of all.
 //! `test.html` is the same page with the tests at the end of its script.
 
 use std::path::Path;
@@ -40,7 +41,11 @@ fn run(web: &Path, library: &str, name: &str) -> Result<(), String> {
     };
 
     let wasm = compile(web, library)?;
-    let app = both("sound.js", "app.js")?;
+    let app = format!(
+        "{}\n{}",
+        text(shared, "slider.js")?,
+        both("sound.js", "app.js")?
+    );
     let shell = text(web, "index.html")?;
     let shell = put(&shell, "/* style.css */", &text(web, "style.css")?)?;
     let shell = put(

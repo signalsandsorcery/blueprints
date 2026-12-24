@@ -133,6 +133,15 @@ pub fn null_depth_db(actual: &[f32], reference: &[f32]) -> f64 {
     }
 }
 
+/// A deliberate break: the same check on something made wrong on purpose. It passes if the check finds the fault, so a
+/// check that has stopped looking is seen.
+pub fn check_noticed(check: Outcome) -> Outcome {
+    match check {
+        Ok(text) => Err(format!("not noticed: {text}")),
+        Err(text) => Ok(text),
+    }
+}
+
 /// The null test: `actual` equals `reference` to within `limit_db` (a negative number such as −90).
 ///
 /// On failure it names the first frame whose difference is above the limit, which is usually where the bug is.
@@ -375,6 +384,15 @@ impl AllocWatch {
             ))
         }
     }
+}
+
+/// Runs `f` as the audio callback. With the guarded allocator installed, asking for memory in it or freeing any ends the
+/// process at once. A count alone, as [`AllocWatch`] keeps it, does not see memory that is freed.
+#[cfg(feature = "alloc-watch")]
+pub fn as_callback<T>(f: impl FnOnce() -> T) -> T {
+    runecraft_rt::alloc_guard::prime_thread();
+    let _callback = runecraft_rt::alloc_guard::RealtimeScope::enter();
+    f()
 }
 
 /// A number made from the samples' bits (64-bit FNV-1a), to compare one platform's render with another's.

@@ -215,6 +215,10 @@ edit is heard quickly, and the audio thread never has to be interrupted or locke
 `--self-test` builds the same engine, renders with no device and checks what came out. It prints one line per
 check and exits 0 only if all pass. `cargo test` runs it too.
 
+**Its role among the blueprints:** this one tests the join between a sequencer and a sampler while somebody changes the pattern, the
+tempo and the sounds. What was already sent has to be taken back, and nothing may click. No other blueprint tests that.
+**The deliberate break** is in the first scenario: one hit is moved by a single frame, and the null test has to notice.
+
 | Scenario | What it proves |
 | --- | --- |
 | 4/4 straight | Four bars of the demo beat. Every hit is on the frame worked out from the tempo map, and the first bar's kicks are on frames worked out by hand. The audio equals a reference to 90 dB or better. |
