@@ -13,6 +13,27 @@ from Signals & Sorcery crates on crates.io.
   them.
 - Neither audio callback allocates, takes a lock or waits. The app would stop if one allocated.
 
+## The formula
+
+Musical time + audio callbacks + microphone and loudspeakers + lock-free queue + meter + audio files + **the app's own
+part** = count-in recorder. Every component is a Rust crate that you can use in your own app.
+
+| Component | It gives | What it does here | Where |
+| --- | --- | --- | --- |
+| [`orrery-time`](https://crates.io/crates/orrery-time) 0.4.0 ([source](https://github.com/signalsandsorcery/orrery-musical-time)) | Musical time | Says on which frame each click falls. | [`src/click.rs`](src/click.rs) |
+| [`aethergate`](https://crates.io/crates/aethergate) 0.1.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | The audio callbacks | Is the one interface that the playing side and the recording side are written for, and runs both with no device in the self-test. | [`src/engine.rs`](src/engine.rs) |
+| [`aethergate-cpal`](https://crates.io/crates/aethergate-cpal) 0.1.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | Microphone and loudspeakers | Opens the default input and output on Windows, macOS and Linux. | [`src/main.rs`](src/main.rs) |
+| [`runecraft-core`](https://crates.io/crates/runecraft-core) 0.4.1 ([source](https://github.com/signalsandsorcery/runecraft-audio-core)) | A queue with no lock | Brings the recorded frames, and the time of every callback, out of the audio threads. | [`src/engine.rs`](src/engine.rs) |
+| [`runecraft-rt`](https://crates.io/crates/runecraft-rt) 0.4.1 ([source](https://github.com/signalsandsorcery/runecraft-audio-core)) | A guard for the audio thread | Stops the program if a callback ever asks for memory. | [`src/main.rs`](src/main.rs) |
+| [`cantrips`](https://crates.io/crates/cantrips) 0.5.0 ([source](https://github.com/signalsandsorcery/cantrips-audio-dsp)) | Meter | Measures the peak and the average level of the input. | [`src/recorder.rs`](src/recorder.rs) |
+| [`scriptorium-codec`](https://crates.io/crates/scriptorium-codec) 0.1.0 ([source](https://github.com/signalsandsorcery/scriptorium-audio-media)) | Audio files | Writes the take to a WAV file. | [`src/main.rs`](src/main.rs) |
+
+### The app's own part
+
+- **What makes it a recorder:** the click, the count-in, and the take with its gaps, in [`src/recorder.rs`](src/recorder.rs).
+- **Lining up an input with an output that run on two clocks**, in [`src/recorder.rs`](src/recorder.rs). A candidate for
+  `aethergate`: see [Gaps](README.md#gaps).
+
 ## Run it
 
 From the repository root (see the [root README](../../README.md) for what to install):

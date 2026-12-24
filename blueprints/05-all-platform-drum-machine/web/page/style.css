@@ -114,6 +114,23 @@ footer p { margin: 0; }
 .keys { margin: 0; justify-content: center; color: var(--quiet); font-size: .8rem; }
 kbd { font: inherit; color: var(--text); padding: 1px 6px; border-radius: 4px; background: #262c34; }
 
+.made { color: var(--quiet); font-size: .93rem; line-height: 1.55; }
+.made summary { width: max-content; margin: 0 auto; padding: 8px 14px; border-radius: 8px; cursor: pointer; }
+.made summary:hover { color: var(--text); }
+.made[open] { padding: 6px 26px 20px; border-radius: 18px; border: 1px solid var(--edge); background: var(--panel); }
+.made h3 { margin: 24px 0 6px; font-size: 1rem; font-weight: 600; color: var(--text); }
+.made p { max-width: 72ch; }
+.made ul { max-width: 72ch; padding-left: 1.2em; }
+.made li { margin: 6px 0; }
+.made b, .made a { color: var(--text); font-weight: 500; }
+.made a { text-underline-offset: 3px; text-decoration-color: #ffffff55; }
+.made code { font: .92em ui-monospace, Menlo, Consolas, monospace; }
+.made table { width: 100%; border-collapse: collapse; }
+.made th, .made td { padding: 9px 16px 9px 0; border-top: 1px solid var(--edge); text-align: left; vertical-align: top; }
+.made th { border: 0; font-weight: 500; }
+.made td:first-child { white-space: nowrap; }
+.made td:nth-child(2) { min-width: 130px; }
+
 @media (max-width: 720px), (pointer: coarse) { .keys { display: none; } }
 
 /* On a phone a bar is two lines of eight, so that a step is still wide enough for a finger. */
@@ -143,6 +160,11 @@ kbd { font: inherit; color: var(--text); padding: 1px 6px; border-radius: 4px; b
   .step[data-value="1"]::after { inset: 50% 2px 2px; }
   .step[data-value="2"]::after { inset: 2px; }
   .pad { padding: 0 6px; white-space: normal; flex-direction: column; justify-content: center; gap: 5px; font-size: .8rem; text-align: center; line-height: 1.1; }
+  .made { padding: 0 12px 20px; }
+  .made[open] { padding: 0 12px 20px; border: 0; }
+  .made tr { display: block; padding: 10px 0; border-top: 1px solid var(--edge); }
+  .made tr:first-child { display: none; }
+  .made td { display: block; padding: 1px 0; border: 0; }
   footer { margin-top: 12px; gap: 6px 10px; flex-wrap: wrap; justify-content: space-between; font-size: .8rem; }
   .legend { gap: 10px; }
   .legend span { gap: 4px; }

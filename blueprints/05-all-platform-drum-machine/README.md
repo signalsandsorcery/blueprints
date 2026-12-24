@@ -19,6 +19,41 @@ The samples are in [`samples/`](samples/) and in the program itself, so it opens
 its own open-source sample generator and Stable Audio 3. [Their README](samples/README.md) has the prompt of each and
 says how they were chosen and prepared.
 
+## The formula
+
+Sampler + musical time + sequencer + audio callback + loudspeakers + lock-free queue + audio files + **the app's own part**
+= drum machine. Every component is a Rust crate that you can use in your own app.
+
+| Component | It gives | What it does here | Where |
+| --- | --- | --- | --- |
+| [`cantrips`](https://crates.io/crates/cantrips) 0.5.0 ([source](https://github.com/signalsandsorcery/cantrips-audio-dsp)) | Sampler, limiter | Plays every hit from its exact sample on, lets the closed hat fade the open one, and keeps the mix under −3 dBFS. | [`src/engine.rs`](src/engine.rs) |
+| [`orrery-time`](https://crates.io/crates/orrery-time) 0.4.0 ([source](https://github.com/signalsandsorcery/orrery-musical-time)) | Musical time | Says on which sample a sixteenth note falls, at any tempo and in 7/8 as well. | [`src/pattern.rs`](src/pattern.rs) |
+| [`procession`](https://crates.io/crates/procession) 0.1.0 ([source](https://github.com/signalsandsorcery/procession-timeline-engine)) | Sequencer | Plays the steps as a loop one bar long, and takes back what it had already sent when you change them. | [`src/engine.rs`](src/engine.rs) |
+| [`aethergate`](https://crates.io/crates/aethergate) 0.1.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | The audio callback | Is the one interface the engine is written for. It also runs the engine with no device, for WAV files and tests. | [`src/engine.rs`](src/engine.rs) |
+| [`aethergate-cpal`](https://crates.io/crates/aethergate-cpal) 0.1.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | Loudspeakers on a computer | Plays the engine on Windows, macOS and Linux. | [`src/main.rs`](src/main.rs) |
+| [`aethergate-web`](https://crates.io/crates/aethergate-web) 0.1.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | Loudspeakers in a browser | Plays the same engine in a web page. | [`web/src/lib.rs`](web/src/lib.rs) |
+| [`runecraft-core`](https://crates.io/crates/runecraft-core) 0.4.1 ([source](https://github.com/signalsandsorcery/runecraft-audio-core)) | A queue with no lock | Carries notes, taps and Shuffle to the audio thread, which never waits. | [`src/engine.rs`](src/engine.rs) |
+| [`runecraft-rt`](https://crates.io/crates/runecraft-rt) 0.4.1 ([source](https://github.com/signalsandsorcery/runecraft-audio-core)) | A guard for the audio thread | Stops the program if the audio callback ever asks for memory. | [`src/main.rs`](src/main.rs) |
+| [`scriptorium-codec`](https://crates.io/crates/scriptorium-codec) 0.1.0 ([source](https://github.com/signalsandsorcery/scriptorium-audio-media)) | Audio files | Reads the samples, and writes the beat to a WAV file. | [`src/kit.rs`](src/kit.rs) |
+
+The 64 drum samples come from the Signals & Sorcery drum pack, which we made with our own open-source generator and
+Stable Audio 3. [Which ones, and their prompts](samples/README.md).
+
+### The app's own part
+
+- **What makes it a drum machine:** eight pads and sixteen steps, the choice of kits, Shuffle and Undo, the synthesized
+  kit, the terminal and the page.
+- **Swing**, because the sequencer has none: arithmetic on ticks in [`src/pattern.rs`](src/pattern.rs). A candidate for
+  `procession`.
+- **Which step sounds on this frame**, for the light: `step_at` in [`src/engine.rs`](src/engine.rs). A candidate for
+  `procession`.
+- **The loop that feeds the audio thread** from the sequencer: `pump` in [`src/engine.rs`](src/engine.rs). A candidate for
+  `procession`.
+- **Running an engine inside a browser's audio thread, and the clock of what is heard**:
+  [`web/src/lib.rs`](web/src/lib.rs) and the shared page scripts. A candidate for `aethergate-web`.
+
+More on these under [Gaps](README.md#gaps). To build it step by step, read the [tutorial](TUTORIAL.md).
+
 ## Run it
 
 From the repository root (see the [root README](../../README.md) for what to install):

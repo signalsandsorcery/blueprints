@@ -37,6 +37,9 @@ in a browser and press the button.
 1. Make `blueprints/NN-short-name/` with a library, a binary and a README, and add it to the workspace members.
 2. Keep platform code (a terminal, a window, a device) in the binary. The library must run with no device.
 3. Add `--self-test`, and a `tests/selftest.rs` with `harness = false` so `cargo test` runs it too.
-4. Add a row to the table in the root README.
-5. A web page is a crate of its own in `web/` with a folder `page/`. `crates/blueprint-web` builds it into one HTML file
+4. Write the formula, the tutorial and the gaps as the root README says under "What every blueprint has", and add a
+   `tests/docs.rs`. If you change code that a tutorial shows, that test tells you.
+5. Add a row to the table in the root README.
+6. A web page is a crate of its own in `web/` with a folder `page/`. `crates/blueprint-web` builds it into one HTML file
    and has the parts every page needs: starting the sound, running an engine in a worklet, and the clock of what is heard.
+   Put `<!-- the formula -->` into its `index.html` where the README's formula goes.

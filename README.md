@@ -8,7 +8,7 @@ pieces fit, copy one to start your own, or run one to check the crates on your m
 
 | Blueprint | What it is | Crates it shows |
 | --- | --- | --- |
-| [05: all-platform drum machine](blueprints/05-all-platform-drum-machine/) | Eight pads, sixteen steps, swing, 4/4 or 7/8, tempo and pattern changes while it plays. In a terminal, and as [a web page in one file](blueprints/05-all-platform-drum-machine/README.md#run-it-in-a-browser) | `procession`, `orrery-time`, `cantrips`, `aethergate`, `aethergate-cpal`, `aethergate-web`, `runecraft-core`, `runecraft-rt`, `scriptorium-codec` |
+| [05: all-platform drum machine](blueprints/05-all-platform-drum-machine/) | Eight drums with eight samples each, Shuffle, sixteen steps, swing, 4/4 or 7/8, changes while it plays. In a terminal, and as [a web page in one file](blueprints/05-all-platform-drum-machine/README.md#run-it-in-a-browser). [Tutorial](blueprints/05-all-platform-drum-machine/TUTORIAL.md) | `procession`, `orrery-time`, `cantrips`, `aethergate`, `aethergate-cpal`, `aethergate-web`, `runecraft-core`, `runecraft-rt`, `scriptorium-codec` |
 | [06: count-in recorder](blueprints/06-count-in-recorder/) | A metronome counts in, the input is recorded from the downbeat and lined up with what was heard; every missing frame counted and named | `orrery-time`, `aethergate`, `aethergate-cpal`, `runecraft-core`, `runecraft-rt`, `cantrips`, `scriptorium-codec` |
 
 More blueprints will be added here, each in its own folder under `blueprints/`.
@@ -51,6 +51,20 @@ cargo run --release -p all-platform-drum-machine -- --render beat.wav --bars 4
 4. **Code is written to be read.** A blueprint is documentation that compiles. It has no `unsafe` and no
    cleverness that a first reader has to decode.
 
+## What every blueprint has
+
+A blueprint shows the components at work, so its documents have the same parts everywhere:
+
+- **The formula**, near the top of its README: each component it is built from, with its version and links, what it does
+  here in one plain sentence, and the file to look at. Then the app's own part. Where the app has code of its own only
+  because a component lacks something, it says so and names the component that could have it. A web page shows the same
+  text under "How it is made".
+- **The tutorial**, `TUTORIAL.md`: the app built in steps. Each step adds one component, shows the lines of the real
+  source that use it, and ends with a command and something to hear or see. (Blueprint 06 does not have one yet.)
+- **Gaps**: what the crates do not give yet.
+- **A test for all of it.** `tests/docs.rs` compares the formula with the `Cargo.toml` files and finds each piece of the
+  tutorial's code in the source, so neither can go out of date unseen. The self-test proves the sound.
+
 ## Layout
 
 ```text
@@ -58,7 +72,7 @@ blueprints/
   05-all-platform-drum-machine/   the app: a library, a command line and its self-test
   06-count-in-recorder/           the same shape: a library, a command line and its self-test
 crates/
-  blueprint-testkit/              headless audio checks shared by every blueprint
+  blueprint-testkit/              headless audio checks shared by every blueprint, and the check of its documents
   blueprint-web/                  what the web pages share, and the program that builds one into a single file
 ```
 

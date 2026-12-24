@@ -51,6 +51,7 @@ COMMANDS WHILE PLAYING
   kick 5               toggle a step: off, hit, accent, off (steps count from 1)
   kick 5 X             set a step: X accent, x hit, . off
   hat x.x.x.x.x.x.x.x. set a pad's whole row
+  hit kick             strike a drum now
   kit electronic       change the kit
   shuffle kick         another sound for one drum; its steps stay
   shuffle              another sound for every drum
@@ -130,6 +131,8 @@ fn milli_bpm(text: &str) -> Result<u32, String> {
 enum Asked {
     /// The pattern was changed; apply it.
     Apply(Pattern),
+    /// Strike a pad.
+    Hit(usize),
     /// Put these sounds on.
     Choose(Sounds),
     /// Another sound for one pad, or for all.
@@ -166,6 +169,10 @@ fn read_line(pattern: &Pattern, line: &str) -> Asked {
             ..*pattern
         }),
         ["kit", name] => kit(name).map_or_else(Asked::Unknown, Asked::Choose),
+        ["hit", pad] => match pad_named(pad) {
+            Some(pad) => Asked::Hit(pad),
+            None => Asked::Unknown(format!("there is no drum called {pad}")),
+        },
         ["shuffle"] => Asked::Shuffle(None),
         ["shuffle", pad] => match pad_named(pad) {
             Some(pad) => Asked::Shuffle(Some(pad)),
@@ -470,6 +477,10 @@ fn talk(control: &Mutex<Control>, stopped: &dyn Fn() -> bool) {
                     println!("heard from frame {frame}");
                 }
             }),
+            Asked::Hit(pad) => match control.tap(pad, Step::Accent) {
+                true => Ok(()),
+                false => Err("too many hits are waiting".into()),
+            },
             Asked::Choose(sounds) => put_on(&mut control, shuffle.choose(sounds)),
             Asked::Shuffle(Some(pad)) => put_on(&mut control, shuffle.pad(pad)),
             Asked::Shuffle(None) => put_on(&mut control, shuffle.all()),
@@ -586,6 +597,7 @@ mod tests {
         assert_eq!(read_line(&p, "shuffle"), Asked::Shuffle(None));
         assert_eq!(read_line(&p, "shuffle snare"), Asked::Shuffle(Some(1)));
         assert_eq!(read_line(&p, "undo"), Asked::Undo);
+        assert_eq!(read_line(&p, "hit clap"), Asked::Hit(4));
         assert!(matches!(read_line(&p, "shuffle bell"), Asked::Unknown(_)));
         assert!(matches!(read_line(&p, "cowbell 3"), Asked::Unknown(_)));
         assert!(matches!(read_line(&p, "kick 3 loud"), Asked::Unknown(_)));
