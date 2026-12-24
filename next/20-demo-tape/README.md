@@ -69,14 +69,40 @@ Use headphones for a take without it.
 
 ## Run it in a browser
 
-[`web/`](web/) is the engine for a web page: the same player and the same tape, as WebAssembly on the browser's audio
-thread. In a browser the microphone and the loudspeaker are one stream with one count of frames, so nothing has to be
-lined up there. How late the loudspeaker's sound comes back in is one number, and the page gives it when it starts a
-recording.
+[`web/`](web/) is the same player and the same tape in a web page, as WebAssembly on the browser's audio thread. In a
+browser the microphone and the loudspeaker are one stream with one count of frames, so nothing has to be lined up there.
+How late the loudspeaker's sound comes back in is one number, and the page gives it when it starts a recording: what the
+browser says about its two ways, out and in.
 
-**The page itself is not in this version.** `cargo test --release -p demo-tape-web` calls the engine's functions in
-the order a page does: it records a file through them at 44.1 and 48 kHz, takes the samples out as they come, saves,
-and counts that a session of three takes asks for no memory.
+**Record** counts one bar in, with large numbers, and the wave grows as it is recorded. Record again, or Stop, keeps
+what is there from the downbeat on. You record from our melody, from a file, or from the microphone. Three takes; a
+press chooses one. Its level, its pan, its timing in milliseconds and the beat's level are sliders. Undo and Redo take
+every step back and forth, deleting a take as well. **Save** writes the four bars as a WAV file of 24 bits.
+
+The microphone is asked for only when you press Record, and it is given back when the take ends, whichever way it
+ends. It is recorded as it is: the page asks the browser to leave echo cancelling, noise suppression and automatic
+gain off, because what makes a call clearer takes music away. Nothing leaves the page. If the microphone is pulled
+out or its permission is taken back in the middle of a take, the take ends there, what came before is kept, and the
+page says so.
+
+```sh
+rustup target add wasm32-unknown-unknown   # once
+cargo run --release -p demo-tape-web       # writes 20-demo-tape/web/dist/demo-tape.html
+```
+
+The result is one HTML file of about 350 KB with everything in it. Put it on any web host that serves `https`, or
+double-click it; a browser gives a microphone only to a page from `https` or from this computer. It loads nothing
+from anywhere and sends nothing. The build also writes `web/dist/test.html`, the same page with one more button, which
+works the real controls and reports. Its microphone is a tone made in the page: no real one is opened.
+
+| Browser | Checked |
+| --- | --- |
+| Chrome 159 on macOS | All of `test.html`, 1280 and 390 wide |
+| WebKit 26 on macOS (Playwright's build, not the Safari app) | All of `test.html`, 1280 and 390 wide |
+
+`cargo test --release -p demo-tape-web` calls the engine's functions in the order the page does: it records a file
+through them at 44.1 and 48 kHz, takes the samples out as they come, moves a take, saves, and counts that a session of
+three takes asks for no memory.
 
 ## How it works
 
@@ -179,7 +205,9 @@ What this app needed and does not have. The first part is for the crates' owners
 | The count-in is heard and is not in the file. | The file is the four bars. |
 | The beat and a take together can be louder than a file holds. The file is cut off there, and the terminal says so. | No limiter: the levels are yours. |
 | `--play` and `--record` were not run for this version. No loudspeaker, microphone or sound card was opened. "Two clocks" in the self-test is the engine called the way two devices call it, not two devices. | The checks ran with no device. A person must try it. |
-| No real microphone has been through the browser's engine either, and there is no page yet. | The engine's functions are called the way a page calls them. |
+| No real microphone has been through the page. What the two ways of a browser, out and in, are worth as one number is not known: clap over the beat, look where the take lies, and use the timing slider. | The page's test puts a tone in the microphone's place. |
+| The page was not opened on a phone, in Firefox or in the Safari app. | The checks ran in Chrome and in Playwright's WebKit on macOS. |
+| A microphone that the system mutes for a while, without taking it away, is recorded as silence, and the page does not say so. | Browsers also mute a track for a moment by themselves, and when they do is not known to us. |
 | The beat's sounds use the system's own sine, so they can differ in the last places between systems. A take is laid down bit for bit everywhere. | Nothing here depends on the beat's last places. |
 | The cost of the callback was not measured. | It reads the beat, plays at most three clips while one fades into another, and copies the input once. |
 | Nobody has heard it. The beat, the count-in and the melody are our own numbers, new, and not yet judged by ear. | The checks measure samples. |

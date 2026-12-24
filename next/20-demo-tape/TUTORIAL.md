@@ -367,9 +367,11 @@ m.tape.pump();
 A page and its audio thread share no memory, so a take crosses as plain samples: out of the engine in pieces while it is
 recorded, and into it when the page puts a take back.
 
-**Prove it.** The page itself is not in this version. This calls the engine's functions in the order a page does:
+**Prove it.** This calls the engine's functions in the order the page does, and then builds the page. Its
+`web/dist/test.html` works the real controls in a browser:
 
 ```sh
 cargo run --release -p demo-tape -- --self-test
 cargo test --release -p demo-tape-web
+cargo run --release -p demo-tape-web
 ```
