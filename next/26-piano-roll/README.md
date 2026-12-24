@@ -25,7 +25,7 @@ crate that you can use in your own app.
 | [`aethergate-web`](https://crates.io/crates/aethergate-web) 0.1.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | Loudspeakers in a browser | Plays the same engine in a web page. | [`web/src/lib.rs`](web/src/lib.rs) |
 | [`runecraft-core`](https://crates.io/crates/runecraft-core) 0.4.1 ([source](https://github.com/signalsandsorcery/runecraft-audio-core)) | Queues that never lock | Carry the notes from the control side to the audio side. | [`src/engine.rs`](src/engine.rs) |
 | [`runecraft-rt`](https://crates.io/crates/runecraft-rt) 0.4.1 ([source](https://github.com/signalsandsorcery/runecraft-audio-core)) | A guard for the audio thread | Stops the program if the audio callback ever asks for memory. | [`src/main.rs`](src/main.rs) |
-| [`scriptorium-midi`](https://github.com/signalsandsorcery/scriptorium-audio-media/tree/b3061774fafe8988f715ecc92a9515c809b6e21b/crates/scriptorium-midi) at `b306177` | MIDI files | Reads a file into notes, tempo and meter, and writes the clip as a file. | [`src/midi.rs`](src/midi.rs) |
+| [`scriptorium-midi`](https://github.com/signalsandsorcery/scriptorium-audio-media/tree/f2d5139b9c338bce6f1a287b4546b2123a31b673/crates/scriptorium-midi) at `f2d5139` | MIDI files | Reads a file into notes, tempo and meter, and writes the clip as a file. | [`src/midi.rs`](src/midi.rs) |
 | [`scriptorium-codec`](https://crates.io/crates/scriptorium-codec) 0.1.0 ([source](https://github.com/signalsandsorcery/scriptorium-audio-media)) | WAV files | Writes what you hear to a file. | [`src/main.rs`](src/main.rs) |
 
 ### The app's own part

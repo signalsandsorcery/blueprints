@@ -185,7 +185,7 @@ cargo run --release -p piano-roll -- --render notes.wav
 
 ## Step 9: a MIDI file
 
-Component: [`scriptorium-midi`](https://github.com/signalsandsorcery/scriptorium-audio-media/tree/b3061774fafe8988f715ecc92a9515c809b6e21b/crates/scriptorium-midi),
+Component: [`scriptorium-midi`](https://github.com/signalsandsorcery/scriptorium-audio-media/tree/f2d5139b9c338bce6f1a287b4546b2123a31b673/crates/scriptorium-midi),
 MIDI files.
 
 A MIDI file holds notes as two events each, a key down and a key up, at whole ticks. The crate pairs them into notes with

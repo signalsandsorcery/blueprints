@@ -20,7 +20,7 @@ your own app.
 
 | Component | It gives | What it does here | Where |
 | --- | --- | --- | --- |
-| [`runepact-reader`](https://github.com/signalsandsorcery/runepact-contract/tree/28198f2483c5ac39b9c1cf2af73cc41d5f59641f/crates/runepact-reader) at `28198f2` | A whole song, or one reason | Reads a `.sasplay` file: checks all of it, decodes every sound, and says which scene joins which. | [`src/lib.rs`](src/lib.rs) |
+| [`runepact-reader`](https://github.com/signalsandsorcery/runepact-contract/tree/ae3687869d507e986dbc505eabee80326e92b541/crates/runepact-reader) at `ae36878` | A whole song, or one reason | Reads a `.sasplay` file: checks all of it, decodes every sound, and says which scene joins which. | [`src/lib.rs`](src/lib.rs) |
 
 `runepact-reader` decodes the sounds with our `scriptorium-flac`. It reads the song's manifest with `serde_json` and
 compares hashes with `sha2`. Those two are not ours, and they are the only other libraries that this blueprint brings into
@@ -117,7 +117,7 @@ is wrong on purpose.
 | Scenario | What it proves |
 | --- | --- |
 | The example | It is whole. Its two scenes, six transitions, the three that are heard, its length of 16.24 s and every figure of its JSON are the ones written in the test. |
-| Damage | One bit is changed, at 240 places from the first byte of the file to the last. All 240 copies are refused, and none is shown as a song. The file cut at 24 lengths is refused each time. |
+| Damage | One bit is changed, at 240 places from the first byte of the file to the last. All 240 copies are refused, and none is shown as a song. The file cut at 24 lengths is refused each time. A copy whose hashes are all right, but with a sound made by hand that goes beyond 16 bits, is refused too. |
 | Levels | A square wave at full level, one channel at half level, silence and a sound of no length give the levels that plain arithmetic gives. |
 | Waves | The lows and highs of a small ramp are the ones counted by hand, also with more parts than frames. A sound of two minutes has its last frame in its last part. |
 | JSON | A name with quotes, a line end, a tab and letters of other languages is written as JSON asks. A refusal is written with its code and without one. |

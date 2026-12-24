@@ -2,7 +2,8 @@
 //!
 //! 1. **The example** is whole, and every figure the inspector gives for it is the one written here.
 //! 2. **Damage is found.** One bit of the file is changed, at 240 places from its first byte to its last, and the file
-//!    is cut at 24 lengths. A copy with damage must never be shown as a song with other figures.
+//!    is cut at 24 lengths. A copy with damage must never be shown as a song with other figures. A sound made by hand,
+//!    with samples that no 16 bits hold and every hash right, is refused.
 //! 3. **Levels, waves and JSON** are checked against sounds and names that are made here.
 //!
 //! That the reader finds every kind of damage the format knows is proven where the reader is, with Runepact's
@@ -28,9 +29,10 @@ type Scenario = fn(&mut Report) -> Result<(), String>;
 
 /// Run every scenario and return the report.
 pub fn run() -> Report {
-    let scenarios: [(&str, Scenario); 5] = [
+    let scenarios: [(&str, Scenario); 6] = [
         ("the example", the_example),
         ("damage", damage),
+        ("samples out of range", out_of_range),
         ("levels", levels),
         ("waves", waves),
         ("JSON", written),
@@ -181,6 +183,60 @@ fn damage(report: &mut Report) -> Result<(), String> {
     report.check(
         "damage: a file that ends early",
         Ok(format!("{CUTS} lengths, all refused: {}", found.join(", "))),
+    );
+    Ok(())
+}
+
+/// The example with another sound in the place of one of its transitions, and every hash and checksum right. It is one
+/// FLAC frame made by hand: on the left each sample is twice the one before it, so the 16th is beyond 16 bits.
+fn too_loud() -> Vec<u8> {
+    // Where the frame of `audio/a-to-b.flac` begins. The new one is as long.
+    const AT: usize = 138_747;
+    let frame = [
+        &[0xFF, 0xF8, 0x7A, 0x18, 0x00, 0x01, 0xDF, 0xA6][..],
+        &[0x40, 0x00, 0x01, 0xE0, 0x00, 0x02, 0x00, 0x6A],
+        &[0xAA; 118],
+        &[0xA8],
+        &[0; 52],
+        &[0x02, 0x00, 0x00, 0x00, 0x67, 0xE0],
+    ]
+    .concat();
+    let mut copy = EXAMPLE.to_vec();
+    copy[AT..AT + frame.len()].copy_from_slice(&frame);
+    // Its SHA-256 in the manifest, and the archive's CRC-32 of the sound and of the manifest, wherever they stand.
+    let hashes: [(&[u8], &[u8]); 3] = [
+        (
+            b"e3af980be9d6e980eb8445805a8f5748db6a44d498985806d33b66ba7c4d2831",
+            b"dffdeda7bdecb6a993e087bb80ceca0ce07c091ca9c9a22d660862c2b66746cb",
+        ),
+        (&[0x9D, 0x06, 0x7E, 0x1D], &[0x9C, 0x7B, 0xBF, 0x7F]),
+        (&[0x45, 0xAF, 0x32, 0x2F], &[0xD5, 0xAC, 0x7F, 0xBB]),
+    ];
+    for (old, new) in hashes {
+        for at in 0..=copy.len() - old.len() {
+            if copy[at..].starts_with(old) {
+                copy[at..at + new.len()].copy_from_slice(new);
+            }
+        }
+    }
+    copy
+}
+
+fn out_of_range(report: &mut Report) -> Result<(), String> {
+    let opened = open(&too_loud());
+    let shown = json::answer(&opened);
+    let refused = opened.is_err_and(|refusal| {
+        refusal.code == Some(Code::FlacDecodeMismatch)
+            && refusal.message.starts_with("a-to-b: FLAC_SAMPLE_RANGE")
+    });
+    report.check(
+        "damage: samples out of range, every hash right",
+        match refused && shown.starts_with("{\"sound\":false,") {
+            true => Ok(format!(
+                "refused, and nothing of the song is shown: {shown}"
+            )),
+            false => Err(shown.chars().take(200).collect()),
+        },
     );
     Ok(())
 }

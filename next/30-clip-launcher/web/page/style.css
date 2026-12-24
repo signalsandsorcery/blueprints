@@ -147,7 +147,7 @@ kbd { font: inherit; color: var(--text); padding: 1px 6px; border-radius: 4px; b
   .clip { padding: 6px 3px 7px; }
   .waits { padding: 5px 2px 6px; }
 }
-@media (max-width: 359px) { .clip .name, .clip .state { font-size: .65rem; } }
+@media (max-width: 359px) { .clip .name, .clip .state { font-size: .65rem; margin-inline: -2px; } }
 @media (forced-colors: active) {
   .plays { outline: 3px solid; }
 }

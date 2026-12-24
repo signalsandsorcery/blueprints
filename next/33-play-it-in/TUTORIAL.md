@@ -215,7 +215,7 @@ The first five lines say how far the furthest note lies from where it was heard.
 
 ## Step 7: a MIDI file
 
-Component: [`scriptorium-midi`](https://github.com/signalsandsorcery/scriptorium-audio-media/tree/b3061774fafe8988f715ecc92a9515c809b6e21b/crates/scriptorium-midi), MIDI files.
+Component: [`scriptorium-midi`](https://github.com/signalsandsorcery/scriptorium-audio-media/tree/f2d5139b9c338bce6f1a287b4546b2123a31b673/crates/scriptorium-midi), MIDI files.
 
 The notes that sound are written as a MIDI file, with the tempo and the length of the four bars. A file has no round,
 so a note that goes on over the end is written as two.

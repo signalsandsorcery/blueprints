@@ -128,7 +128,7 @@ cargo run --release -p song-from-text -- --self-test
 
 ## Step 5: a transition
 
-Component: [`runepact-writer`](https://github.com/signalsandsorcery/runepact-contract/tree/28198f2483c5ac39b9c1cf2af73cc41d5f59641f/crates/runepact-writer), a song writer.
+Component: [`runepact-writer`](https://github.com/signalsandsorcery/runepact-contract/tree/ae3687869d507e986dbc505eabee80326e92b541/crates/runepact-writer), a song writer.
 
 A song holds its scenes and what is played between them. The scene before is played until it is still, so what comes after
 its end is what rings. The transition is that, over the start of the next scene.
@@ -163,7 +163,7 @@ cargo run --release -p song-inspector -- night-drive.sasplay
 
 ## Step 6: the player
 
-Component: [`minstrel-engine`](https://github.com/signalsandsorcery/minstrel-audio-player/tree/1b517dc656171a64648a786ec097a81efca71285/crates/minstrel-engine), a song player.
+Component: [`minstrel-engine`](https://github.com/signalsandsorcery/minstrel-audio-player/tree/3409a1c88c43d3eb87c6a0a11ebcbe0d70a48c9e/crates/minstrel-engine), a song player.
 
 The app does not play the tune from memory. It plays the file it has made, as anybody's player would.
 
@@ -244,7 +244,7 @@ cargo run --release -p song-from-text -- 34-song-from-text/tunes/night-drive.txt
 
 ## Step 10: is it the tune?
 
-Component: [`runepact-reader`](https://github.com/signalsandsorcery/runepact-contract/tree/28198f2483c5ac39b9c1cf2af73cc41d5f59641f/crates/runepact-reader), a whole song, or one reason.
+Component: [`runepact-reader`](https://github.com/signalsandsorcery/runepact-contract/tree/ae3687869d507e986dbc505eabee80326e92b541/crates/runepact-reader), a whole song, or one reason.
 
 The order goes from Verse to Chorus. A listener may go from Chorus to Verse to End, or any other way. The reader says what is
 played on each way, and the self-test compares it with the same two scenes played in one go.
