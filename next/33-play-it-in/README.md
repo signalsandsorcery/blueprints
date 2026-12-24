@@ -243,7 +243,7 @@ What this app needed and does not have. The first part is for the crates' owners
 | In the MIDI file a note that goes on over the end is two notes. | A file has no round. |
 | No drawing or dragging of notes, no tempo found from the playing, no groove taken from another phrase. | Drawing is the piano roll's subject. |
 | The synth kit is built without its `portable-math` here, so it uses each system's own maths, and samples can differ in the last places between systems. Where a note lies is whole numbers everywhere. | Nothing here compares sound across systems. |
-| The cost of the callback was not measured. | It plays at most 16 voices and reads three queues. On the page, 20 s with all 16 voices are rendered far faster than they are heard: `test.html` says how fast. |
+| The cost of a call was measured on one computer, an Apple M1, with no device. A call of 128 frames takes 2.8 µs with the beat alone, 15 µs with 64 notes and a hand that plays, and 34 µs with all 16 voices sounding all the time: 0.1 %, 0.6 % and 1.3 % of the time it has. With 16 voices one call in a hundred takes 51 µs or more, and the slowest of all took 72 µs, 2.7 %. A turn of Tighten is work of the control side: 3.3 µs for the view and 12.5 µs for the sequencer with 64 notes, 48 µs and 46 µs with 1024. | `cargo run --release -p play-it-in --example cost` prints them. These are the medians of five runs of it at commit `f49ea74`, with a load of 2.3 on the computer. What a browser or a driver does around the call is not in them. On the page, `test.html` says how fast 20 s with all 16 voices are rendered. |
 | Nobody has heard it. The instrument and the beat are our own numbers, new, and not yet judged by ear. | The checks measure frames and ticks. |
 
 ## License

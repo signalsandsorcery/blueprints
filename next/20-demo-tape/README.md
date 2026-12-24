@@ -209,7 +209,7 @@ What this app needed and does not have. The first part is for the crates' owners
 | The page was not opened on a phone, in Firefox or in the Safari app. | The checks ran in Chrome and in Playwright's WebKit on macOS. |
 | A microphone that the system mutes for a while, without taking it away, is recorded as silence, and the page does not say so. | Browsers also mute a track for a moment by themselves, and when they do is not known to us. |
 | The beat's sounds use the system's own sine, so they can differ in the last places between systems. A take is laid down bit for bit everywhere. | Nothing here depends on the beat's last places. |
-| The cost of the callback was not measured. | It reads the beat, plays at most three clips while one fades into another, and copies the input once. |
+| The cost of a call was measured on one computer, an Apple M1, with no device. In a browser a call of 128 frames takes 1.6 µs while the beat and a take play, and 2.1 µs with another take every 20 ms: under a thousandth of the time it has. While it records, one call in a hundred takes 3.0 µs or more, and the slowest call of all took 27 µs, 1 %. With a sound card a call for 480 frames of output takes 4.6 µs and one for the input 0.5 µs. | `cargo run --release -p demo-tape --example cost` prints them. These are the medians of five runs of it at commit `f49ea74`, with a load of 2.3 on the computer. What a browser or a driver does around the call is not in them. |
 | Nobody has heard it. The beat, the count-in and the melody are our own numbers, new, and not yet judged by ear. | The checks measure samples. |
 | Nothing but the WAV files is saved. The next start begins with an empty tape. | Files of takes are the way to keep them. |
 
