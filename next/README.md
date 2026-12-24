@@ -17,6 +17,7 @@ released on crates.io. So this folder is a workspace of its own, and it names th
 | [30: clip launcher](30-clip-launcher/) | A grid of loops. Press one while the others play, and it begins on the next bar, to the frame. A whole row starts with one press. In a browser and in a terminal. [Tutorial](30-clip-launcher/TUTORIAL.md) | `cantrips` with its clips, on crates.io |
 | [31: automation](31-automation/) | A loop, and curves that move its level, filter, pan and echo: steps, straight lines and bent ones, exact to the frame at any tempo. A hand on a knob takes over, and nothing clicks. In a terminal and in a web page. [Tutorial](31-automation/TUTORIAL.md) | `cantrips-synth`, the synth kit, on crates.io |
 | [32: build your own synth](32-build-your-own-synth/) | A classic synthesizer: oscillator, noise, filter, envelope and LFO, seventeen controls, sixteen notes. Its one voice is fifty lines that you can change. In a terminal and in a web page. [Tutorial](32-build-your-own-synth/TUTORIAL.md) | `cantrips-synth`, the synth kit, on crates.io |
+| [34: song from text](34-song-from-text/) | Write a tune as a few lines of text and get a song: scenes, an order, and a transition for every way from one scene to another, with nothing cut off. A mistake is named with its line and column. In a terminal. [Tutorial](34-song-from-text/TUTORIAL.md) | `cantrips-synth`, `runepact-writer`, `runepact-reader` and `minstrel-engine` on crates.io |
 
 ## How it differs from `blueprints/`
 

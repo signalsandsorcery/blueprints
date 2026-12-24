@@ -20,7 +20,7 @@ your own app.
 
 | Component | It gives | What it does here | Where |
 | --- | --- | --- | --- |
-| [`runepact-reader`](https://github.com/signalsandsorcery/runepact-contract/tree/fda3ff29079ed30c4b4a9a148b1492d0694e79f9/crates/runepact-reader) at `fda3ff2` | A whole song, or one reason | Reads a `.sasplay` file: checks all of it, decodes every sound, and says which scene joins which. | [`src/lib.rs`](src/lib.rs) |
+| [`runepact-reader`](https://github.com/signalsandsorcery/runepact-contract/tree/61b87ff153e4f9a8647f91ee668c33839cdb4c25/crates/runepact-reader) at `61b87ff` | A whole song, or one reason | Reads a `.sasplay` file: checks all of it, decodes every sound, and says which scene joins which. | [`src/lib.rs`](src/lib.rs) |
 
 `runepact-reader` decodes the sounds with our `scriptorium-flac`. It reads the song's manifest with `serde_json` and
 compares hashes with `sha2`. Those two are not ours, and they are the only other libraries that this blueprint brings into

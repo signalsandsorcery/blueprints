@@ -22,6 +22,7 @@ members = [
     "31-automation/web",
     "32-build-your-own-synth",
     "32-build-your-own-synth/web",
+    "34-song-from-text",
 ]
 
 [workspace.package]
@@ -54,7 +55,9 @@ blueprint-web = { path = "../crates/blueprint-web" }
 # New crates that are not on crates.io yet, each by a commit on its public main branch:
 # name = { git = "https://github.com/signalsandsorcery/<repository>", rev = "<commit>" }
 cantrips-synth = { git = "https://github.com/signalsandsorcery/cantrips-audio-dsp", rev = "01dbb434a370497dfe85cf21da0e8c8bc9e92e11" }
-runepact-reader = { git = "https://github.com/signalsandsorcery/runepact-contract", rev = "fda3ff29079ed30c4b4a9a148b1492d0694e79f9" }
+minstrel-engine = { git = "https://github.com/signalsandsorcery/minstrel-audio-player", rev = "214a7995d22f23e9ef83e1f2dcd114c62751b250" }
+runepact-reader = { git = "https://github.com/signalsandsorcery/runepact-contract", rev = "61b87ff153e4f9a8647f91ee668c33839cdb4c25" }
+runepact-writer = { git = "https://github.com/signalsandsorcery/runepact-contract", rev = "61b87ff153e4f9a8647f91ee668c33839cdb4c25" }
 scriptorium-midi = { git = "https://github.com/signalsandsorcery/scriptorium-audio-media", rev = "406ef72d53baaa439127a758f9b4979cf03eef91" }
 summoner = { git = "https://github.com/signalsandsorcery/summoner-plugin-host", rev = "515fbb026768d2ddaf844e771ee6767098d6a203" }
 summoner-proto = { git = "https://github.com/signalsandsorcery/summoner-plugin-host", rev = "515fbb026768d2ddaf844e771ee6767098d6a203" }
@@ -66,6 +69,10 @@ summoner-testkit = { git = "https://github.com/signalsandsorcery/summoner-plugin
 # One line here and every crate in the build sees the same one.
 [patch.crates-io]
 cantrips = { git = "https://github.com/signalsandsorcery/cantrips-audio-dsp", rev = "01dbb434a370497dfe85cf21da0e8c8bc9e92e11" }
+
+# Minstrel names Aethergate by a commit. Here it takes the released one, so that its player fits the released device crate.
+[patch."https://github.com/signalsandsorcery/aethergate-audio-platform"]
+aethergate = "0.1.0"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
