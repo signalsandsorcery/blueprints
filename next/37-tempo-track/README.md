@@ -31,7 +31,7 @@ in your own app.
 | [`aethergate-web`](https://crates.io/crates/aethergate-web) 0.1.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | Loudspeakers in a browser | Plays the engine in a web page, with the same promise about the size of a call. | [`web/src/lib.rs`](web/src/lib.rs) |
 | [`runecraft-rt`](https://crates.io/crates/runecraft-rt) 0.4.1 ([source](https://github.com/signalsandsorcery/runecraft-audio-core)) | A guard for the audio thread | Counts for the self-test that the audio callback never asks for memory, and ends the program if the callback asks for any or frees any. | [`src/main.rs`](src/main.rs) |
 
-The lane you draw in, the picture of the loop and the two sliders are
+The lane you draw in, the picture of the loop, the bar and beat, and the two sliders are
 [Glyphwork](https://github.com/signalsandsorcery/glyphwork-audio-ui)'s, our component for audio controls. It is
 JavaScript and no crate, so it has no row: [`crates/blueprint-web`](../../crates/blueprint-web/) keeps unchanged copies
 of its built files.
@@ -159,7 +159,7 @@ What this app needed and does not have. The first part is for the crates' owners
 | The stretch plays one frame of a recording for one frame of the output. A recording at another sample rate would sound higher or lower. | The engine refuses a loop of another rate. The page starts its sound again at the rate of the file, and the terminal program renders at it. |
 | `procession` plays a recording at the recording's own speed. | The loop is not on the timeline. The timeline has a lane that says where the loop should be, and the engine plays it. |
 | No component finds the tempo of a recording, or its first beat. | The beats are counted from the length. A loop must begin on its first beat and end on its last, with no silence around it. |
-| Glyphwork has no transport: no Play button, no place in bars and beats. | The page's own button and two numbers. |
+| Glyphwork has no Play button. | The page's own button. |
 | Glyphwork's curve lets every point move sideways. | The page puts the first point back at the beginning: the line begins with it. |
 | Glyphwork's waveform is a control: a press seeks, and a drag marks a part. | The page shows the loop as a picture and marks it as one that takes no hand and no key. |
 | `cantrips-synth` is not on crates.io, and `cantrips` and `orrery-time` are built from commits ahead of their releases. | The app is in `next/`, whose workspace names the commits. |

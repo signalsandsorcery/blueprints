@@ -30,6 +30,7 @@ h1 { margin: 0; font-size: 1.3rem; font-weight: 600; letter-spacing: -.01em; }
 .now { margin: 0; display: flex; align-items: baseline; gap: 6px; font-variant-numeric: tabular-nums; }
 .now output { font-size: 1.5rem; font-weight: 600; min-width: 2.6ch; text-align: right; }
 #bar { color: var(--quiet); font-size: 1rem; font-weight: 400; margin-right: 10px; }
+#bar [data-part=place] { min-width: 3ch; }
 .now small { color: var(--quiet); font-size: .9rem; }
 
 .play {

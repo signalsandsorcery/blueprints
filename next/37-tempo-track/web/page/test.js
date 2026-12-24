@@ -10,6 +10,7 @@ const wait = async (what, ms = 4000) => {
 const loudest = (samples) => samples.reduce((most, x) => Math.max(most, Math.abs(x)), 0);
 const point = (at, value, shape = 0) => ({ id: nextId++, at, value, shape });
 const BAR = BEATS * PPQ;
+const barShown = () => $('bar').querySelector('[data-part=place]').textContent;
 // A line with a ramp over the whole range in two bars, a jump down, a steady bar, another ramp, and the jump back at the end.
 const LINE = () => [point(0, 76, 1), point(2 * BAR, 139), point(3 * BAR, 88), point(4 * BAR, 88, 1), point(6 * BAR, 132)];
 
@@ -328,7 +329,7 @@ async function whileItPlays() {
   check('Play is heard', await wait(() => loud() > 0.02), loud().toFixed(3));
   const seen = new Set();
   await wait(() => { seen.add($('tempo').textContent); return seen.size > 8; });
-  check('the tempo that is shown moves with the ramp, and the bar is counted', seen.size > 8 && /^\d\.\d$/.test($('bar').textContent) && / Now at \d+ % of its speed\.$/.test($('about').textContent), `${seen.size} tempos, bar ${$('bar').textContent}; ${$('about').textContent}`);
+  check('the tempo that is shown moves with the ramp, and the bar is counted', seen.size > 8 && /^\d\.\d$/.test(barShown()) && / Now at \d+ % of its speed\.$/.test($('about').textContent), `${seen.size} tempos, bar ${barShown()}; ${$('about').textContent}`);
   setDial('notes', 0);
   setDial('drums', 0);
   check('both levels all the way down are silence', await wait(() => loud() < 1e-5, 3000), loud().toFixed(6));
@@ -369,7 +370,7 @@ async function whileItPlays() {
   const up = new KeyboardEvent('keyup', { bubbles: true, cancelable: true, key: ' ' });
   $('again').dispatchEvent(down);
   $('again').dispatchEvent(up);
-  check('Space stops it, whatever has the focus, and the page shows the beginning', !playing && await wait(() => lit === -1 && $('bar').textContent === '1.1' && $('tempo').textContent === '76.0'), `bar ${$('bar').textContent}, ${$('tempo').textContent} bpm`);
+  check('Space stops it, whatever has the focus, and the page shows the beginning', !playing && await wait(() => lit === -1 && barShown() === '1.1' && $('tempo').textContent === '76.0'), `bar ${barShown()}, ${$('tempo').textContent} bpm`);
   check('and Space neither scrolls the page nor presses the button it is on', down.defaultPrevented && up.defaultPrevented, `${down.defaultPrevented}, ${up.defaultPrevented}`);
   // A key that is held down says so again and again.
   $('again').dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: ' ', repeat: true }));

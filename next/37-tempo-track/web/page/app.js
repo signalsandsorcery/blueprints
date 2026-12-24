@@ -127,6 +127,7 @@ async function press() {
   send({ play: playing });
 }
 
+const position = Glyphwork.bindTransport($('bar'));
 // The shared part calls this when a report of the engine is heard. -1 says that it stopped.
 function light(at, report) {
   if (at >= 0 && report) showPlace(report.place, report.tempo);
@@ -134,7 +135,7 @@ function light(at, report) {
 }
 function showPlace(place, tempo) {
   const beats = place * BARS * BEATS;
-  $('bar').textContent = `${Math.floor(beats / BEATS) + 1}.${Math.floor(beats % BEATS) + 1}`;
+  position.show({ bar: Math.floor(beats / BEATS) + 1, beat: Math.floor(beats % BEATS) + 1 });
   $('tempo').textContent = tempo.toFixed(1);
   line.playhead(place * LENGTH, tempo);
   wave.playhead(((beats % about.beats) / about.beats) * about.frames);
@@ -142,7 +143,7 @@ function showPlace(place, tempo) {
 }
 // While nothing plays: the beginning, and the tempo there.
 function rest() {
-  $('bar').textContent = '1.1';
+  position.show({ bar: 1, beat: 1 });
   $('tempo').textContent = trace[0].toFixed(1);
   line.playhead(null);
   wave.playhead(null);
