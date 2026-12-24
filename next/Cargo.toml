@@ -2,7 +2,13 @@
 [workspace]
 resolver = "3"
 members = [
+    "08-pedalboard",
+    "08-pedalboard/web",
     "09-plugin-host",
+    "26-piano-roll",
+    "26-piano-roll/web",
+    "29-arranger",
+    "29-arranger/web",
     "32-build-your-own-synth",
     "32-build-your-own-synth/web",
 ]
@@ -22,6 +28,7 @@ aethergate = "0.1.0"
 aethergate-cpal = "0.1.0"
 aethergate-web = "0.1.0"
 cantrips = "0.5.0"
+leyline-audio-graph = "0.2.0"
 orrery-time = "0.4.0"
 procession = "0.1.0"
 runecraft-contracts = "0.4.1"
@@ -34,7 +41,7 @@ blueprint-web = { path = "../crates/blueprint-web" }
 
 # New crates that are not on crates.io yet, each by a commit on its public main branch:
 # name = { git = "https://github.com/signalsandsorcery/<repository>", rev = "<commit>" }
-cantrips-synth = { git = "https://github.com/signalsandsorcery/cantrips-audio-dsp", rev = "ba08b32d1fdec4b4f10f52f405623397f75490b6" }
+cantrips-synth = { git = "https://github.com/signalsandsorcery/cantrips-audio-dsp", rev = "01dbb434a370497dfe85cf21da0e8c8bc9e92e11" }
 summoner = { git = "https://github.com/signalsandsorcery/summoner-plugin-host", rev = "9c6ed56057758f9f6d6da409b8cac8b951dc7066" }
 summoner-proto = { git = "https://github.com/signalsandsorcery/summoner-plugin-host", rev = "9c6ed56057758f9f6d6da409b8cac8b951dc7066" }
 summoner-rt = { git = "https://github.com/signalsandsorcery/summoner-plugin-host", rev = "9c6ed56057758f9f6d6da409b8cac8b951dc7066" }
@@ -44,6 +51,7 @@ summoner-testkit = { git = "https://github.com/signalsandsorcery/summoner-plugin
 # Released crates with parts that are not released yet, each by a commit on its public main branch.
 # One line here and every crate in the build sees the same one.
 [patch.crates-io]
+cantrips = { git = "https://github.com/signalsandsorcery/cantrips-audio-dsp", rev = "01dbb434a370497dfe85cf21da0e8c8bc9e92e11" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

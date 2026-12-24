@@ -24,7 +24,7 @@ part** = a synthesizer. Every component is a Rust crate that you can use in your
 
 | Component | It gives | What it does here | Where |
 | --- | --- | --- | --- |
-| [`cantrips-synth`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/ba08b32d1fdec4b4f10f52f405623397f75490b6/crates/cantrips-synth) at `ba08b32` | A synth kit | Gives the voice its oscillator, noise, filter, envelope and LFO. Turns that one voice into sixteen: chords, stealing, exact frames, smooth controls, a limiter. | [`src/voice.rs`](src/voice.rs) |
+| [`cantrips-synth`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/01dbb434a370497dfe85cf21da0e8c8bc9e92e11/crates/cantrips-synth) at `01dbb43` | A synth kit | Gives the voice its oscillator, noise, filter, envelope and LFO. Turns that one voice into sixteen: chords, stealing, exact frames, smooth controls, a limiter. | [`src/voice.rs`](src/voice.rs) |
 | [`aethergate`](https://crates.io/crates/aethergate) 0.1.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | The audio callback | Is the one interface the engine is written for. It also runs the engine with no device, for WAV files and tests. | [`src/engine.rs`](src/engine.rs) |
 | [`runecraft-core`](https://crates.io/crates/runecraft-core) 0.4.1 ([source](https://github.com/signalsandsorcery/runecraft-audio-core)) | A queue with no lock | Carries keys and knobs to the audio thread, which never waits. | [`src/engine.rs`](src/engine.rs) |
 | [`aethergate-cpal`](https://crates.io/crates/aethergate-cpal) 0.1.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | Loudspeakers on a computer | Plays the engine on Windows, macOS and Linux. | [`src/main.rs`](src/main.rs) |
@@ -201,6 +201,7 @@ What this app needed and does not have. The first part is for the crates' owners
 | --- | --- |
 | Nobody has judged the sound by ear yet. The controls' ranges and starting values are first guesses. | Every proof here is a measurement of numbers. |
 | At most 256 notes and knob turns can wait in the instrument, and 1024 messages on the way to it. One more is refused and counted. | A tune that turns a knob two hundred times a second must be sent as it plays, a tenth of a second ahead, and not all at once. The demo's 96 messages fit. |
+| A key played by hand sounds for 20 ms at the least, also when it is let go sooner. Notes with frames of their own, as the tune's, keep their exact lengths. | A press and its release can reach the engine in the same block, from a page that was busy for a moment, and a note with no length makes no sound. |
 | One oscillator, and one envelope for both the level and the filter. | It is the smallest synth that has every classic part. A second oscillator is four lines in `voice.rs`. |
 | The same sound left and right, and no effects. | A chorus or a delay belongs after the instrument, and `cantrips` has no chorus. |
 | The LFO starts again with each note that begins from silence. | So the notes of a chord sway together without a shared LFO. |
