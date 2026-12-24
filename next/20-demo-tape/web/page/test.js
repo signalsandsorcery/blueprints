@@ -250,6 +250,19 @@ async function onThePage() {
     await wait(() => !recording);
     check(`${name} is said in plain words`, status().includes(word) && !playing && !tape.takes[2], status());
   }
+  // The microphone is pulled out in the second bar. A track that the page stops itself says nothing, so the test says it.
+  refuse = undefined;
+  const before2 = past.length;
+  $('record').click();
+  await wait(() => recording?.got > desk.frames() / 4 + 1000, 2 * barMs + 3000);
+  const [had, since] = [recording?.got ?? 0, performance.now()];
+  tracks.forEach((track) => { track.stop(); track.dispatchEvent(new Event('ended')); });
+  await taken();
+  const [c2, took] = [tape.takes[2], performance.now() - since];
+  const kept2 = c2 && loudest(c2.samples.subarray(0, had)) > 0.3 && c2.samples.at(-1) === 0;
+  check('a microphone that goes away ends the take there, and what came before is kept', kept2 && took < 2 * barMs && !playing && past.length === before2 + 1, `${had} frames had come, it was over ${took.toFixed(0)} ms later (a bar is ${barMs.toFixed(0)} ms)`);
+  check('and the page says so', status() === 'The microphone went away. Take C has what came before.', status());
+  $('undo').click();
   from('melody').click();
 
   // Stop while it counts in, and at once.

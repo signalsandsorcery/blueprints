@@ -146,6 +146,7 @@ async function record() {
   try {
     if (source === 'microphone') {
       mine.stream = await microphone();
+      mine.stream.getAudioTracks().forEach((track) => track.addEventListener('ended', () => wentAway(mine)));
       late = lateOf(await opened, mine.stream);
     }
     const running = await opened;
@@ -257,9 +258,9 @@ function drop(why) {
   show();
 }
 function finish(lost) {
-  const { slot, samples, got, peaks } = putAway();
+  const { slot, samples, got, peaks, away } = putAway();
   if (!got) {
-    say('Stopped before the first beat, so there is no take.');
+    say(away ? NO_TAKE.away : NO_TAKE.stopped);
     return show();
   }
   const was = tape;
@@ -270,17 +271,26 @@ function finish(lost) {
   tell(() => ({ mix: mixOf(tape) }));
   step(`Take ${NAMES[slot]}`, was);
   const ms = Math.ceil((lost * 1000) / deskRate);
-  say(lost ? `Take ${NAMES[slot]} is there. ${ms} ms did not arrive and are silent in it.` : `Take ${NAMES[slot]} is there. Record another, or save the mix.`);
+  const there = away ? `The microphone went away. Take ${NAMES[slot]} has what came before.` : `Take ${NAMES[slot]} is there.`;
+  say(lost ? `${there} ${ms} ms did not arrive and are silent in it.` : away ? there : `${there} Record another, or save the mix.`);
   show();
 }
+const NO_TAKE = { stopped: 'Stopped before the first beat, so there is no take.', away: 'The microphone went away before the first beat, so there is no take.' };
 function halt() {
   setPlaying(false);
   if (recording) {
     // Not yet with the engine: there is nothing to wait for.
-    if (!recording.asked) return drop('Stopped before the first beat, so there is no take.');
+    if (!recording.asked) return drop(recording.away ? NO_TAKE.away : NO_TAKE.stopped);
     recording.ends = true;
   }
   if (live) send({ play: false });
+}
+// The microphone is pulled out, or the browser takes its permission back, in the middle of a take. Without this the take would go on
+// with silence and be called complete. It ends there like a Stop, and what arrived is kept.
+function wentAway(mine) {
+  if (recording !== mine || mine.ends) return;
+  mine.away = true;
+  halt();
 }
 
 // ───────────────────────── showing ─────────────────────────
