@@ -48,11 +48,26 @@ pub fn run() -> Report {
     ];
     let mut report = Report::new();
     for (name, scenario) in scenarios {
-        if let Err(error) = scenario(&mut report) {
-            report.check(name, Err(format!("could not run: {error}")));
+        match scenario(&mut report) {
+            Ok(()) => {}
+            Err(error) if refused_disk(cfg!(target_os = "linux"), &error) => {
+                report.note(format!("{name}: NOT TRIED on this computer"), error);
+            }
+            Err(error) => report.check(name, Err(format!("could not run: {error}"))),
         }
     }
     report
+}
+
+const NO_FOLDER: &str = "no folder to write in: ";
+
+/// Whether a scenario could not begin because the store does not trust this disk, as it should not: on Linux a disk can be
+/// in memory, or mounted so that it does not flush. The disks of Macs and Windows computers are fine, so there it counts.
+fn refused_disk(linux: bool, error: &str) -> bool {
+    linux
+        && error.starts_with(NO_FOLDER)
+        && error.contains("volume type")
+        && error.contains("is not allowed")
 }
 
 fn expect(fine: bool, text: String) -> Outcome {
@@ -377,7 +392,7 @@ impl Folder {
                 Err(e) => why = e,
             }
         }
-        Err(format!("no folder to write in: {why}"))
+        Err(format!("{NO_FOLDER}{why}"))
     }
 }
 
@@ -652,4 +667,24 @@ fn sound_and_saving(report: &mut Report) -> Result<(), String> {
         }),
     );
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_a_disk_that_the_store_refuses_on_linux_is_no_failure() {
+        let refused = "no folder to write in: refused: volume type \"ext4\" is not allowed: drive-cache flushes are disabled on this volume";
+        assert!(refused_disk(true, refused));
+        assert!(!refused_disk(false, refused));
+        assert!(!refused_disk(
+            true,
+            "no folder to write in: permission denied"
+        ));
+        assert!(!refused_disk(
+            true,
+            "round 3: volume type \"ext4\" is not allowed"
+        ));
+    }
 }

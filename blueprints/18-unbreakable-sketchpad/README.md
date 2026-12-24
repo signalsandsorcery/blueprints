@@ -109,7 +109,7 @@ other. Both have to be noticed.
 | Scenario | What it proves |
 | --- | --- |
 | Every step | A session of taps, Undo, Redo and Clear is cut at each of its steps on a simulated disk, and what the disk had not kept for good is lost in many different ways. Each time the folder opens, the edits are the user's own in their order, none that was safe is missing, Undo leads back to the empty tune, and the next save works. |
-| A killed program | The program starts itself a second time and kills it 40 times in the middle of a save, on the real disk, also while the folder is being made. |
+| A killed program | The program starts itself a second time and kills it 40 times in the middle of a save, on the real disk, also while the folder is being made. On Linux the store refuses a disk that is in memory or does not flush; then this check and the last one say NOT TRIED. |
 | A full disk, a failing one | At each step of a save the disk is full, or a flush fails. The save says so, and the next one has every edit, none twice. What another program wrote in the meantime is not written over. |
 | The beat | A note begins on its frame at tempos and rates that do not divide, after a hundred rounds too. |
 | A tap | A little late, it sounds at once. A little early, it sounds on its step. Never twice, and a key struck again does not click. |
