@@ -61,7 +61,7 @@ rustup target add wasm32-unknown-unknown   # once
 cargo run --release -p piano-roll-web      # writes web/dist/piano-roll.html
 ```
 
-The result is one HTML file of about 750 KB with everything in it. Put it on any web host that serves `https`, or
+The result is one HTML file of about 770 KB with everything in it. Put it on any web host that serves `https`, or
 double-click it. It loads nothing from anywhere and sends nothing.
 
 | Browser | Checked |
