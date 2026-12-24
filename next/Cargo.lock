@@ -1196,6 +1196,30 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0c790de23124f9ab44544d7ac05d60440adc586479ce501c1d6d7da3cd8c9cf5"
 
 [[package]]
+name = "slow-downer"
+version = "0.1.0"
+dependencies = [
+ "aethergate",
+ "aethergate-cpal",
+ "blueprint-testkit",
+ "cantrips 0.6.0",
+ "runecraft-core",
+ "runecraft-rt",
+ "scriptorium-codec 0.1.0",
+]
+
+[[package]]
+name = "slow-downer-web"
+version = "0.1.0"
+dependencies = [
+ "aethergate-web",
+ "blueprint-testkit",
+ "blueprint-web",
+ "runecraft-rt",
+ "slow-downer",
+]
+
+[[package]]
 name = "smallvec"
 version = "1.16.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
