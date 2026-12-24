@@ -14,7 +14,7 @@ async function engineIn(context, messages) {
   // A data: address and not a blob: one, which browsers refuse to a page opened from a file.
   await context.audioWorklet.addModule(`data:text/javascript,${encodeURIComponent(text('worklet'))}`);
   return new AudioWorkletNode(context, 'engine', {
-    numberOfInputs: 0, outputChannelCount: [2], processorOptions: { wasm, first: messages },
+    numberOfInputs: engineInputs, outputChannelCount: [2], processorOptions: { wasm, first: messages },
   });
 }
 
@@ -22,6 +22,7 @@ let playing = false;
 let sound; // a promise of { context, node, volume }, made at the first press: browsers want a person to start sound
 let context;
 let contextRate; // the sample rate to run at. A page that sets none gets the device's own
+let engineInputs = 0; // inputs of the engine's node. A page that records sets 1 and joins its sources to `live.node`
 let live; // the same once it is ready
 let coming = []; // steps the engine has announced that are not heard yet
 let lit = -1;
