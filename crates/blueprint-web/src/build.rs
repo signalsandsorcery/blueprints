@@ -4,6 +4,9 @@
 //! `test.js`. [`page`] compiles the crate's library to WebAssembly and puts it and the texts into `index.html` where the
 //! page names them. The three scripts come after the shared ones of the same purpose in this crate's `page/`.
 //! `test.html` is the same page with the tests at the end of its script.
+//!
+//! A page whose `app.js` names `Glyphwork` gets Glyphwork's widgets first of all: `page/glyphwork.js`, a copy that
+//! nobody edits. `page/glyphwork.from` says where it is from, and a test compares the copy with the hash written there.
 
 use std::path::Path;
 use std::process::Command;
@@ -14,7 +17,7 @@ const TARGET: &str = "wasm32-unknown-unknown";
 /// Where the page shows the README's section "The formula".
 const FORMULA: &str = "<!-- the formula -->";
 /// Where this repository's files can be read.
-const SOURCE: &str = "https://github.com/signalsandsorcery/blueprints/blob/main/blueprints";
+const SOURCE: &str = "https://github.com/signalsandsorcery/blueprints/blob/main";
 
 /// Build the page of the web crate in folder `web`, whose library is called `library`, and write
 /// `dist/<name>.html` and `dist/test.html` there. Prints what it did, and ends the program if it could not.
@@ -41,6 +44,10 @@ fn run(web: &Path, library: &str, name: &str) -> Result<(), String> {
 
     let wasm = compile(web, library)?;
     let app = both("sound.js", "app.js")?;
+    let app = match text(web, "app.js")?.contains("Glyphwork.") {
+        true => format!("{}\n{app}", text(shared, "glyphwork.js")?),
+        false => app,
+    };
     let shell = text(web, "index.html")?;
     let shell = put(&shell, "/* style.css */", &text(web, "style.css")?)?;
     let shell = put(
@@ -115,14 +122,25 @@ fn compile(web: &Path, library: &str) -> Result<Vec<u8>, String> {
 fn formula(web: &Path) -> Result<String, String> {
     let folder = web.canonicalize().map_err(|e| e.to_string())?;
     let folder = folder.parent().ok_or("the web crate has no parent")?;
-    let name = folder.file_name().unwrap_or_default().to_string_lossy();
     let readme = String::from_utf8(read(&folder.join("README.md"))?).map_err(|e| e.to_string())?;
     let readme = readme.replace("\r\n", "\n");
     let (_, rest) = readme
         .split_once("\n## The formula\n")
         .ok_or("README.md has no section \"The formula\"")?;
     let section = rest.split("\n## ").next().unwrap_or(rest);
-    Ok(html(section, &format!("{SOURCE}/{name}/")))
+    Ok(html(section, &address(folder)?))
+}
+
+/// Where a blueprint's files can be read, from its folder: a blueprint is in `blueprints/`, or in `next/` while it is
+/// ahead of a release.
+fn address(blueprint: &Path) -> Result<String, String> {
+    let name = |path: &Path| Some(path.file_name()?.to_str()?.to_string());
+    let (shelf, name) = blueprint
+        .parent()
+        .and_then(name)
+        .zip(name(blueprint))
+        .ok_or(format!("{}: not a blueprint's folder", blueprint.display()))?;
+    Ok(format!("{SOURCE}/{shelf}/{name}/"))
 }
 
 /// The Markdown that [`formula`] names, as HTML. `base` goes before links to files.
@@ -232,6 +250,128 @@ mod tests {
         ] {
             assert_eq!(base64(plain.as_bytes()), coded);
         }
+    }
+
+    /// SHA-256, as `shasum -a 256` gives it.
+    fn sha256(bytes: &[u8]) -> String {
+        // The fractional parts of the cube roots of the first 64 primes, and of the square roots of the first 8.
+        let primes = (2u32..).filter(|n| (2..*n).all(|d| n % d != 0));
+        let part = |root: f64| (root.fract() * 4_294_967_296.0) as u32;
+        let k: Vec<u32> = primes
+            .clone()
+            .take(64)
+            .map(|p| part(f64::from(p).cbrt()))
+            .collect();
+        let mut hash: Vec<u32> = primes.take(8).map(|p| part(f64::from(p).sqrt())).collect();
+        let mut message = bytes.to_vec();
+        message.push(0x80);
+        while message.len() % 64 != 56 {
+            message.push(0);
+        }
+        message.extend((bytes.len() as u64 * 8).to_be_bytes());
+        for chunk in message.chunks(64) {
+            let mut w = [0u32; 64];
+            for (word, four) in w.iter_mut().zip(chunk.chunks(4)) {
+                *word = u32::from_be_bytes([four[0], four[1], four[2], four[3]]);
+            }
+            for i in 16..64 {
+                let (a, b) = (w[i - 15], w[i - 2]);
+                let s0 = a.rotate_right(7) ^ a.rotate_right(18) ^ (a >> 3);
+                let s1 = b.rotate_right(17) ^ b.rotate_right(19) ^ (b >> 10);
+                w[i] = w[i - 16]
+                    .wrapping_add(s0)
+                    .wrapping_add(w[i - 7])
+                    .wrapping_add(s1);
+            }
+            let mut v: [u32; 8] = hash.clone().try_into().unwrap();
+            for i in 0..64 {
+                let s1 = v[4].rotate_right(6) ^ v[4].rotate_right(11) ^ v[4].rotate_right(25);
+                let choice = (v[4] & v[5]) ^ (!v[4] & v[6]);
+                let one = v[7]
+                    .wrapping_add(s1)
+                    .wrapping_add(choice)
+                    .wrapping_add(k[i])
+                    .wrapping_add(w[i]);
+                let s0 = v[0].rotate_right(2) ^ v[0].rotate_right(13) ^ v[0].rotate_right(22);
+                let most = (v[0] & v[1]) ^ (v[0] & v[2]) ^ (v[1] & v[2]);
+                v = [
+                    one.wrapping_add(s0).wrapping_add(most),
+                    v[0],
+                    v[1],
+                    v[2],
+                    v[3].wrapping_add(one),
+                    v[4],
+                    v[5],
+                    v[6],
+                ];
+            }
+            for (sum, add) in hash.iter_mut().zip(v) {
+                *sum = sum.wrapping_add(add);
+            }
+        }
+        hash.iter().map(|word| format!("{word:08x}")).collect()
+    }
+
+    #[test]
+    fn the_hash_is_the_standard_one() {
+        assert_eq!(
+            sha256(b"abc"),
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        );
+        assert_eq!(
+            sha256(b""),
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        );
+        // Longer than one block of 64 bytes.
+        let long = [b'a'; 150];
+        assert_eq!(
+            sha256(&long),
+            "7595af82ae2fa59cd9bf3b4405d31c69b98de71fed5945fd777d8ab3b393a85f"
+        );
+    }
+
+    #[test]
+    fn nobody_has_edited_the_copy_of_glyphwork() {
+        let page = Path::new(env!("CARGO_MANIFEST_DIR")).join("page");
+        let text = |name: &str| {
+            String::from_utf8(read(&page.join(name)).unwrap())
+                .unwrap()
+                .replace("\r\n", "\n")
+        };
+        let from = text("glyphwork.from");
+        let field = |name: &str| {
+            let line = from.lines().find(|line| line.starts_with(name));
+            line.map(|line| line[name.len()..].trim().to_string())
+                .unwrap_or_else(|| panic!("no line {name}"))
+        };
+        assert_eq!(
+            sha256(text("glyphwork.js").as_bytes()),
+            field("sha256"),
+            "page/glyphwork.js was changed: take it from Glyphwork again"
+        );
+        // A whole commit of our own repository, and a licence.
+        let commit = field("commit");
+        assert!(
+            commit.len() == 40 && commit.bytes().all(|b| b.is_ascii_hexdigit()),
+            "{commit}"
+        );
+        assert!(field("from").starts_with("https://github.com/signalsandsorcery/"));
+        assert_eq!(field("license"), "MIT");
+    }
+
+    #[test]
+    fn a_blueprints_files_are_read_where_its_folder_is() {
+        let at = |folder: &str| address(Path::new(folder)).unwrap();
+        let main = "https://github.com/signalsandsorcery/blueprints/blob/main";
+        assert_eq!(
+            at("/clone/blueprints/12-music-theory-explorer"),
+            format!("{main}/blueprints/12-music-theory-explorer/")
+        );
+        assert_eq!(
+            at("/clone/next/32-build-your-own-synth"),
+            format!("{main}/next/32-build-your-own-synth/")
+        );
+        assert!(address(Path::new("/")).is_err());
     }
 
     #[test]
