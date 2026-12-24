@@ -151,7 +151,7 @@ once more in one go, with no scenes, no transitions and no file, and compares th
 | Every pair | Every scene of a tune after every other one, 12 ways, equals the two in one go. There is no click to be found where they meet. |
 | 1 scene and 15 scenes | The fewest and the most that a song can have. |
 | On its frame | A drum on the third beat of the second bar at 97 beats a minute begins on the frame that plain arithmetic gives. |
-| Too loud | A chord of eight notes, 20 dB louder, is ten times itself and nothing else: no limiter has worked. |
+| Too loud | All five drums at once, louder than a file can hold, are the sum of the five played alone: no limiter has worked. |
 | The same file | The same text gives the same bytes twice. |
 | Wrong texts | 23 of them. Each must be refused with its line, its column and its own words. |
 
