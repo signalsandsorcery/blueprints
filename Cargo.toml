@@ -19,6 +19,7 @@ members = [
     "blueprints/15-mastering-command-line",
     "blueprints/17-sound-check",
     "blueprints/17-sound-check/web",
+    "blueprints/18-unbreakable-sketchpad",
     "blueprints/27-sampler",
     "blueprints/27-sampler/web",
 ]
@@ -47,6 +48,7 @@ runecraft-core = "0.4.1"
 runecraft-rt = "0.4.1"
 runepact = "0.1.0"
 scriptorium-codec = "0.1.0"
+tapestry-store = { version = "0.1.0", default-features = false }
 wayfinder-music = "0.1.0"
 
 blueprint-testkit = { path = "crates/blueprint-testkit" }
