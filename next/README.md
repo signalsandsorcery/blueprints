@@ -12,6 +12,7 @@ released on crates.io. So this folder is a workspace of its own, and it names th
 | [26: piano roll](26-piano-roll/) | Draw notes, hear them, and change them while they sound. A drag is one step for Undo, and no key ever hangs. In a terminal and in a web page. [Tutorial](26-piano-roll/TUTORIAL.md) | A crate that reads and writes MIDI files, on crates.io |
 | [28: mixer](28-mixer/) | Eight tracks in a loop, each with a fader, pan, mute, solo and an effect that can be exchanged while it plays, an echo, a room, and meters. In a terminal and in a web page. [Tutorial](28-mixer/TUTORIAL.md) | the reverb in `cantrips` |
 | [29: arranger](29-arranger/) | Place sounds on a timeline, move, cut and repeat them, and pull one over the other so that they fade into each other, all while it plays. In a terminal and in a web page. [Tutorial](29-arranger/TUTORIAL.md) | `cantrips` with its clips, on crates.io |
+| [30: clip launcher](30-clip-launcher/) | A grid of loops. Press one while the others play, and it begins on the next bar, to the frame. A whole row starts with one press. In a terminal. [Tutorial](30-clip-launcher/TUTORIAL.md) | `cantrips` with its clips, on crates.io |
 | [32: build your own synth](32-build-your-own-synth/) | A classic synthesizer: oscillator, noise, filter, envelope and LFO, seventeen controls, sixteen notes. Its one voice is fifty lines that you can change. In a terminal and in a web page. [Tutorial](32-build-your-own-synth/TUTORIAL.md) | `cantrips-synth`, the synth kit, on crates.io |
 
 ## How it differs from `blueprints/`
