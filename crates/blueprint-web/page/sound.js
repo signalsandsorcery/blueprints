@@ -21,6 +21,7 @@ async function engineIn(context, messages) {
 let playing = false;
 let sound; // a promise of { context, node, volume }, made at the first press: browsers want a person to start sound
 let context;
+let contextRate; // the sample rate to run at. A page that sets none gets the device's own
 let live; // the same once it is ready
 let coming = []; // steps the engine has announced that are not heard yet
 let lit = -1;
@@ -32,7 +33,7 @@ function open() {
     }
     // iPhones play a page through the ringer switch unless it says that it is music.
     if (navigator.audioSession) navigator.audioSession.type = 'playback';
-    context = new AudioContext({ latencyHint: 'interactive' });
+    context = new AudioContext({ latencyHint: 'interactive', sampleRate: contextRate });
     context.resume(); // still inside the press, which is when a phone allows it
     const node = await engineIn(context, first());
     const volume = new GainNode(context, { gain: level() });
@@ -75,14 +76,19 @@ document.addEventListener('visibilitychange', async () => {
   const at = was.context.currentTime;
   await new Promise((done) => setTimeout(done, 400));
   if (document.hidden || live !== was || was.context.currentTime > at) return;
-  was.node.port.onmessage = null;
-  was.context.close();
+  letGo();
+});
+
+// Give the sound back to the browser. The next press makes a new one.
+function letGo() {
+  live.node.port.onmessage = null;
+  live.context.close();
   sound = live = context = undefined;
   coming = [];
   readings = [];
   move(-1);
   setPlaying(false);
-});
+}
 
 function setLevel() {
   live?.volume.gain.setTargetAtTime(level(), live.context.currentTime, 0.01);

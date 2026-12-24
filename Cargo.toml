@@ -3,6 +3,8 @@ resolver = "3"
 members = [
     "crates/blueprint-testkit",
     "crates/blueprint-web",
+    "blueprints/01-wave-editor",
+    "blueprints/01-wave-editor/web",
     "blueprints/03-media-player",
     "blueprints/03-media-player/web",
     "blueprints/05-all-platform-drum-machine",

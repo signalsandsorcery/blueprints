@@ -8,6 +8,7 @@ pieces fit, copy one to start your own, or run one to check the crates on your m
 
 | Blueprint | What it is | Crates it shows |
 | --- | --- | --- |
+| [01: wave editor](blueprints/01-wave-editor/) | Cut, copy, paste, fade and repair a recording, down to the single sample, with an exact Undo. On the command line, and as [a web page in one file](blueprints/01-wave-editor/README.md#run-it-in-a-browser). [Tutorial](blueprints/01-wave-editor/TUTORIAL.md) | `scriptorium-codec`, `cantrips`, `aethergate`, `aethergate-cpal`, `aethergate-web`, `runecraft-core`, `runecraft-rt` |
 | [03: media player](blueprints/03-media-player/) | Open some WAV or AIFF files. No gap between them, no click when you jump, and any stretch repeats. In a terminal, and as [a web page in one file](blueprints/03-media-player/README.md#run-it-in-a-browser). [Tutorial](blueprints/03-media-player/TUTORIAL.md) | `cantrips`, `scriptorium-codec`, `aethergate`, `aethergate-cpal`, `aethergate-web`, `runecraft-core`, `runecraft-rt` |
 | [05: all-platform drum machine](blueprints/05-all-platform-drum-machine/) | Eight drums with eight samples each, Shuffle, sixteen steps, swing, 4/4 or 7/8, changes while it plays. In a terminal, and as [a web page in one file](blueprints/05-all-platform-drum-machine/README.md#run-it-in-a-browser). [Tutorial](blueprints/05-all-platform-drum-machine/TUTORIAL.md) | `procession`, `orrery-time`, `cantrips`, `aethergate`, `aethergate-cpal`, `aethergate-web`, `runecraft-core`, `runecraft-rt`, `scriptorium-codec` |
 | [06: count-in recorder](blueprints/06-count-in-recorder/) | A metronome counts in, the input is recorded from the downbeat and lined up with what was heard; every missing frame counted and named. [Tutorial](blueprints/06-count-in-recorder/TUTORIAL.md) | `orrery-time`, `aethergate`, `aethergate-cpal`, `runecraft-core`, `runecraft-rt`, `cantrips`, `scriptorium-codec` |
@@ -67,10 +68,23 @@ A blueprint shows the components at work, so its documents have the same parts e
 - **A test for all of it.** `tests/docs.rs` compares the formula with the `Cargo.toml` files and finds each piece of the
   tutorial's code in the source, so neither can go out of date unseen. The self-test proves the sound.
 
+## What the crates need next
+
+Each blueprint lists its own gaps. These are the ones that several of them met, or that a user of the app misses first:
+
+| Missing | The crate it belongs to | Who needs it |
+| --- | --- | --- |
+| Reading FLAC files | `scriptorium-codec` | [01](blueprints/01-wave-editor/README.md#gaps), [03](blueprints/03-media-player/README.md#gaps) |
+| Changing the length or the speed of a sound without changing its pitch | `cantrips` | [01](blueprints/01-wave-editor/README.md#gaps), [03](blueprints/03-media-player/README.md#gaps) |
+| The outline of a file, for drawing its wave | `scriptorium-codec` | [01](blueprints/01-wave-editor/README.md#gaps), [03](blueprints/03-media-player/README.md#gaps) |
+| A list of pieces over audio, counted in samples | `procession` | [01](blueprints/01-wave-editor/README.md#gaps) |
+| A ready-made AudioWorklet with a clock of what is heard | `aethergate-web` | [01](blueprints/01-wave-editor/README.md#gaps), [03](blueprints/03-media-player/README.md#gaps), [05](blueprints/05-all-platform-drum-machine/README.md#gaps), [12](blueprints/12-music-theory-explorer/README.md#gaps) |
+
 ## Layout
 
 ```text
 blueprints/
+  01-wave-editor/                 a library, a command line and its self-test, and a web page
   03-media-player/                a library, a command line and its self-test, and a web page
   05-all-platform-drum-machine/   the app: a library, a command line and its self-test
   06-count-in-recorder/           the same shape: a library, a command line and its self-test
