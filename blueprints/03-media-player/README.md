@@ -105,7 +105,7 @@ measures what the worklet put out; the loudspeaker stays silent.
 | Exact jumps | After the 5 ms fade the output is the file from the frame asked for, bit for bit. Three rounds of a loop the same. |
 | The page | Opening files, one it cannot read, Space, the arrows, a press and a drag on the wave, the change to the next file, the end of the list, many presses at once. |
 | After a lock | If the browser stops the sound, the page shows it, and one press goes on from there. |
-| Speed | A minute of a file whose rate must be converted takes 0.3 % of one core in Chrome, on an Apple laptop. |
+| Speed | A file whose rate must be converted takes 0.3 to 0.6 % of one core, measured over a minute of it on an Apple laptop. |
 
 ## How it works
 
