@@ -54,6 +54,14 @@ cargo run --release -p all-platform-drum-machine -- --render beat.wav --bars 4
 4. **Code is written to be read.** A blueprint is documentation that compiles. It has no `unsafe` and no
    cleverness that a first reader has to decode.
 
+## Ahead of a release: `next/`
+
+A blueprint sometimes needs a component that is written and public but not yet released on crates.io. It does not
+wait: it lives in [`next/`](next/), a second workspace with its own lock file, and names that component by a commit
+on its public main branch. Everything else it takes by version, as above. When the component is released, the
+blueprint moves up to `blueprints/` and rule 1 holds for it. You can build and run a blueprint in `next/` today;
+what you cannot do yet is name its newest component by a version number.
+
 ## What every blueprint has
 
 A blueprint shows the components at work, so its documents have the same parts everywhere:
@@ -89,6 +97,7 @@ blueprints/
   05-all-platform-drum-machine/   the app: a library, a command line and its self-test
   06-count-in-recorder/           the same shape: a library, a command line and its self-test
   12-music-theory-explorer/       the same shape, and a web page
+next/                             blueprints on a component at a named commit, a workspace of its own
 crates/
   blueprint-testkit/              headless audio checks shared by every blueprint, and the check of its documents
   blueprint-web/                  what the web pages share, and the program that builds one into a single file

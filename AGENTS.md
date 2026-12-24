@@ -6,6 +6,9 @@ This repository holds small complete apps ("blueprints") built from the Signals 
 
 - **Published crates only.** Never add a `path` or `git` dependency on another repository. Versions go in the
   root `Cargo.toml` under `[workspace.dependencies]`. CI fails if `Cargo.lock` names any source but crates.io.
+- **`next/` is the one exception, and it is fenced.** A blueprint that needs a component not yet on crates.io goes
+  into the workspace `next/`, which names that component by `git` and `rev` (a commit on the component's public main,
+  never a branch). `next/README.md` has the rules. Nothing under `blueprints/` or `crates/` may depend on `next/`.
 - **No `unsafe`.** The workspace forbids it. A crate built for the browser says `deny` instead, with one exception for
   its exported functions: Rust counts a fixed export name (`#[unsafe(no_mangle)]`) as unsafe code. It holds no
   `unsafe` block.

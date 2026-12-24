@@ -1,5 +1,7 @@
 [workspace]
 resolver = "3"
+# `next/` is a workspace of its own: blueprints that are ahead of a crates.io release. See next/README.md.
+exclude = ["next"]
 members = [
     "crates/blueprint-testkit",
     "crates/blueprint-web",

@@ -1,0 +1,47 @@
+# Blueprints ahead of a crates.io release. A workspace of its own: see README.md in this folder.
+[workspace]
+resolver = "3"
+members = [
+    "09-plugin-host",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99.1"
+license = "MIT"
+repository = "https://github.com/signalsandsorcery/blueprints"
+homepage = "https://signalsandsorcery.com/"
+publish = false
+
+# By version from crates.io, the same versions as the root workspace.
+[workspace.dependencies]
+aethergate = "0.1.0"
+aethergate-cpal = "0.1.0"
+aethergate-web = "0.1.0"
+cantrips = "0.5.0"
+orrery-time = "0.4.0"
+procession = "0.1.0"
+runecraft-contracts = "0.4.1"
+runecraft-core = "0.4.1"
+runecraft-rt = "0.4.1"
+scriptorium-codec = "0.1.0"
+
+blueprint-testkit = { path = "../crates/blueprint-testkit" }
+blueprint-web = { path = "../crates/blueprint-web" }
+
+# New crates that are not on crates.io yet, each by a commit on its public main branch:
+# name = { git = "https://github.com/signalsandsorcery/<repository>", rev = "<commit>" }
+summoner = { git = "https://github.com/signalsandsorcery/summoner-plugin-host", rev = "9c6ed56057758f9f6d6da409b8cac8b951dc7066" }
+summoner-proto = { git = "https://github.com/signalsandsorcery/summoner-plugin-host", rev = "9c6ed56057758f9f6d6da409b8cac8b951dc7066" }
+summoner-rt = { git = "https://github.com/signalsandsorcery/summoner-plugin-host", rev = "9c6ed56057758f9f6d6da409b8cac8b951dc7066" }
+summoner-scan = { git = "https://github.com/signalsandsorcery/summoner-plugin-host", rev = "9c6ed56057758f9f6d6da409b8cac8b951dc7066" }
+summoner-testkit = { git = "https://github.com/signalsandsorcery/summoner-plugin-host", rev = "9c6ed56057758f9f6d6da409b8cac8b951dc7066" }
+
+# Released crates with parts that are not released yet, each by a commit on its public main branch.
+# One line here and every crate in the build sees the same one.
+[patch.crates-io]
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"

@@ -1,0 +1,45 @@
+# Blueprints ahead of a release
+
+The blueprints in this folder work, and each proves itself like every other. They are here, and not in
+[`blueprints/`](../blueprints/), for one reason: each needs a Signals & Sorcery component that is public but not yet
+released on crates.io. So this folder is a workspace of its own, and it names those components by a commit.
+
+| Blueprint | What it is | What it waits for |
+| --- | --- | --- |
+| [09: plug-in host](09-plugin-host/) | Open one VST3 plug-in, play it, see its window, and keep its sound in a file. When it crashes, the program goes on and brings it back. In a terminal. [Tutorial](09-plugin-host/TUTORIAL.md) | `summoner-scan` on crates.io, and Summoner 0.4.3 |
+
+## How it differs from `blueprints/`
+
+- **A component that is not released is named by a commit** on the public main branch of its repository, in
+  [`Cargo.toml`](Cargo.toml): a new crate under `[workspace.dependencies]`, a released crate with new parts under
+  `[patch.crates-io]`, so that every crate in the build sees the same one. Never a branch name, never a path outside
+  this repository.
+- **Everything else is the same**: versions from crates.io, no `unsafe`, the guarded audio callback, a `--self-test`,
+  the formula, the tutorial, the gaps and `tests/docs.rs`. A formula in this folder gives the commit where a version
+  would stand: ``[`name`](https://github.com/signalsandsorcery/<repository>/tree/<commit>) at `<its first seven letters>` ``,
+  with the whole commit in the link. The tutorial's steps name it the same way.
+- **It has its own lock file**, `next/Cargo.lock`. The root workspace does not see this folder, so the root's rule and
+  its checks are unchanged.
+
+## Run one
+
+```sh
+cd next
+cargo run --release --locked -p <name> -- --self-test
+```
+
+## Before you push
+
+```sh
+cd next
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo test --workspace --locked
+```
+
+and each blueprint's `--self-test`.
+
+## When the component is released
+
+Move the folder to `blueprints/`, name the component by its version in the root `Cargo.toml`, take its lines out of
+this folder's `Cargo.toml`, put its row into the root README's table and take it out of the table above.
