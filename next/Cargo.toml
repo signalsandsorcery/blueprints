@@ -2,6 +2,8 @@
 [workspace]
 resolver = "3"
 members = [
+    "04-slow-downer",
+    "04-slow-downer/web",
     "07-looper",
     "08-pedalboard",
     "08-pedalboard/web",
@@ -37,12 +39,12 @@ repository = "https://github.com/signalsandsorcery/blueprints"
 homepage = "https://signalsandsorcery.com/"
 publish = false
 
-# By version from crates.io, the same versions as the root workspace.
+# By version from crates.io, the same versions as the root workspace. Cantrips is one release ahead of it.
 [workspace.dependencies]
 aethergate = "0.1.0"
 aethergate-cpal = "0.1.0"
 aethergate-web = "0.1.0"
-cantrips = "0.5.0"
+cantrips = "0.6.0"
 leyline = { git = "https://github.com/signalsandsorcery/leyline-audio-graph", rev = "d5df71f884b91dbc224404bc371f817584dfc416" }
 leyline-audio-graph = "0.2.0"
 orrery-time = "0.4.0"
@@ -57,10 +59,10 @@ blueprint-web = { path = "../crates/blueprint-web" }
 
 # New crates that are not on crates.io yet, each by a commit on its public main branch:
 # name = { git = "https://github.com/signalsandsorcery/<repository>", rev = "<commit>" }
-cantrips-synth = { git = "https://github.com/signalsandsorcery/cantrips-audio-dsp", rev = "01dbb434a370497dfe85cf21da0e8c8bc9e92e11" }
+cantrips-synth = { git = "https://github.com/signalsandsorcery/cantrips-audio-dsp", rev = "b5a6abf9b870975451c5b6f2e52d2167bf1e9650" }
 minstrel-engine = { git = "https://github.com/signalsandsorcery/minstrel-audio-player", rev = "214a7995d22f23e9ef83e1f2dcd114c62751b250" }
-runepact-reader = { git = "https://github.com/signalsandsorcery/runepact-contract", rev = "182e2e3c7259972a196bf39e3985be1bd85781d8" }
-runepact-writer = { git = "https://github.com/signalsandsorcery/runepact-contract", rev = "182e2e3c7259972a196bf39e3985be1bd85781d8" }
+runepact-reader = { git = "https://github.com/signalsandsorcery/runepact-contract", rev = "28198f2483c5ac39b9c1cf2af73cc41d5f59641f" }
+runepact-writer = { git = "https://github.com/signalsandsorcery/runepact-contract", rev = "28198f2483c5ac39b9c1cf2af73cc41d5f59641f" }
 scriptorium-midi = { git = "https://github.com/signalsandsorcery/scriptorium-audio-media", rev = "406ef72d53baaa439127a758f9b4979cf03eef91" }
 summoner = { git = "https://github.com/signalsandsorcery/summoner-plugin-host", rev = "515fbb026768d2ddaf844e771ee6767098d6a203" }
 summoner-proto = { git = "https://github.com/signalsandsorcery/summoner-plugin-host", rev = "515fbb026768d2ddaf844e771ee6767098d6a203" }
@@ -71,7 +73,7 @@ summoner-testkit = { git = "https://github.com/signalsandsorcery/summoner-plugin
 # Released crates with parts that are not released yet, each by a commit on its public main branch.
 # One line here and every crate in the build sees the same one.
 [patch.crates-io]
-cantrips = { git = "https://github.com/signalsandsorcery/cantrips-audio-dsp", rev = "01dbb434a370497dfe85cf21da0e8c8bc9e92e11" }
+cantrips = { git = "https://github.com/signalsandsorcery/cantrips-audio-dsp", rev = "b5a6abf9b870975451c5b6f2e52d2167bf1e9650" }
 
 # Minstrel names Aethergate by a commit. Here it takes the released one, so that its player fits the released device crate.
 [patch."https://github.com/signalsandsorcery/aethergate-audio-platform"]

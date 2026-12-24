@@ -31,7 +31,7 @@ cargo run --release -p looper -- --self-test
 
 ## Step 2: something to play
 
-Component: [`cantrips-synth`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/01dbb434a370497dfe85cf21da0e8c8bc9e92e11/crates/cantrips-synth),
+Component: [`cantrips-synth`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/b5a6abf9b870975451c5b6f2e52d2167bf1e9650/crates/cantrips-synth),
 a synth kit.
 
 You write what one note does in one frame. The kit makes an instrument of it: many notes at once, each on its frame. The bass is
@@ -118,7 +118,7 @@ cargo run --release -p looper -- --self-test
 
 ## Step 5: the end meets the beginning
 
-Component: [`cantrips-synth`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/01dbb434a370497dfe85cf21da0e8c8bc9e92e11/crates/cantrips-synth)
+Component: [`cantrips-synth`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/b5a6abf9b870975451c5b6f2e52d2167bf1e9650/crates/cantrips-synth)
 again. A held note is what a bad seam is heard on.
 
 The tape also has the 10 ms from before its first frame. In the last 10 ms of a round the old round goes, and they come in. The
@@ -144,7 +144,7 @@ cargo run --release -p looper -- --self-test
 
 ## Step 6: four layers and a limiter
 
-Component: [`cantrips`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/01dbb434a370497dfe85cf21da0e8c8bc9e92e11/crates/cantrips),
+Component: [`cantrips`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/b5a6abf9b870975451c5b6f2e52d2167bf1e9650/crates/cantrips),
 a limiter.
 
 Four layers, your hands and the beat are added up, and that can be more than a loudspeaker's full level. The limiter at the end

@@ -29,7 +29,7 @@ cargo run --release -p arranger
 
 ## Step 2: clips on tracks
 
-Component: [`cantrips`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/01dbb434a370497dfe85cf21da0e8c8bc9e92e11/crates/cantrips),
+Component: [`cantrips`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/b5a6abf9b870975451c5b6f2e52d2167bf1e9650/crates/cantrips),
 clips.
 
 A `Clip` says which frames of a sound are heard, how loud, and how it fades. The app gives it a track and a start.
@@ -68,7 +68,7 @@ cargo run --release -p arranger -- --place 1 0 one.wav --place 2 2 two.wav
 
 ## Step 3: a cut that nobody hears
 
-Component: [`cantrips`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/01dbb434a370497dfe85cf21da0e8c8bc9e92e11/crates/cantrips)
+Component: [`cantrips`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/b5a6abf9b870975451c5b6f2e52d2167bf1e9650/crates/cantrips)
 again.
 
 It also cuts. Both parts keep their place in the sound and their share of a fade.
@@ -99,7 +99,7 @@ cargo run --release -p arranger -- --self-test
 
 ## Step 4: every change, and the way back
 
-Component: [`cantrips`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/01dbb434a370497dfe85cf21da0e8c8bc9e92e11/crates/cantrips)
+Component: [`cantrips`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/b5a6abf9b870975451c5b6f2e52d2167bf1e9650/crates/cantrips)
 once more, now with the app's own Undo around it.
 
 A clip shares its sound, so a copy of a clip is small. A change makes a new list of clips and keeps the one before.

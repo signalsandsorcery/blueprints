@@ -64,7 +64,7 @@ cargo run --release -p piano-roll -- --self-test
 
 ## Step 3: a piano
 
-Component: [`cantrips`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/01dbb434a370497dfe85cf21da0e8c8bc9e92e11/crates/cantrips),
+Component: [`cantrips`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/b5a6abf9b870975451c5b6f2e52d2167bf1e9650/crates/cantrips),
 a sampler and a limiter.
 
 The piano is one tone for every six keys. The sampler plays the nearest one faster or slower. A note keeps the number it began

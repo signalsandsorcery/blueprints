@@ -17,7 +17,7 @@ can use in your own app.
 | Component | It gives | What it does here | Where |
 | --- | --- | --- | --- |
 | [`leyline-audio-graph`](https://crates.io/crates/leyline-audio-graph) 0.2.0 ([source](https://github.com/signalsandsorcery/leyline-audio-graph)) | An audio graph | Runs tracks, effects, strips and sends in the right order, and fades one effect into another. | [`src/graph.rs`](src/graph.rs) |
-| [`cantrips`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/01dbb434a370497dfe85cf21da0e8c8bc9e92e11/crates/cantrips) at `01dbb43` | The effects, the faders and the meters | Gain and pan that glide, two filters, a compressor, an echo, a room, meters, and a limiter at the end. | [`src/graph.rs`](src/graph.rs) |
+| [`cantrips`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/b5a6abf9b870975451c5b6f2e52d2167bf1e9650/crates/cantrips) at `b5a6abf` | The effects, the faders and the meters | Gain and pan that glide, two filters, a compressor, an echo, a room, meters, and a limiter at the end. | [`src/graph.rs`](src/graph.rs) |
 | [`aethergate`](https://crates.io/crates/aethergate) 0.1.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | The audio callback | Is the one interface the engine is written for, with a device or without one. | [`src/engine.rs`](src/engine.rs) |
 | [`aethergate-cpal`](https://crates.io/crates/aethergate-cpal) 0.1.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | Loudspeakers on a computer | Plays it on Windows, macOS and Linux. | [`src/main.rs`](src/main.rs) |
 | [`aethergate-web`](https://crates.io/crates/aethergate-web) 0.1.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | Loudspeakers in a browser | Plays the same engine in a web page. | [`web/src/lib.rs`](web/src/lib.rs) |
@@ -101,12 +101,12 @@ What this app needed and does not have. The first part is for the crates' owners
 | Gap | What the app does instead |
 | --- | --- |
 | `cantrips` had no reverb. | One was written for `cantrips` itself. It is on that repository's main branch and in no release yet, so this blueprint names the commit. |
-| `cantrips` 0.5.0 has no distortion. | The inserts are two filters, a compressor and a short echo. |
 
 | Limit | Why |
 | --- | --- |
 | A new effect asks for memory on the browser's audio thread, between two callbacks. | The graph's control side lives there. The callback itself asks for none. |
 | An effect has no knobs. | This blueprint is about the strips. |
+| No drive among the effects. | `cantrips` has one since; it came after this blueprint. [Blueprint 08](../08-pedalboard/README.md) uses it. |
 | An effect that is new remembers nothing. The squeeze is up to 6 dB too loud for some thousandths of a second, until it has pulled the first loud note back. The slap has no echo for its first ninth of a second. | Each effect starts empty when it is put in, as one that is switched on does. Both fade in with the rest, so nothing clicks. |
 | Play before the eight tracks are there is remembered: the music begins at the beginning when they arrive. | A page makes its tracks at the first press, which takes a moment. |
 | A number outside a knob's range is brought into it, and one that is no number turns the knob to where it is silent or in the middle. | A page can send anything. |
