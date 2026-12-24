@@ -100,7 +100,8 @@ h1 { margin: 0; font-size: 1.3rem; font-weight: 600; letter-spacing: -.01em; }
 
 .switches { display: flex; gap: 6px; }
 .switches button, .act { padding: 7px 13px; border-radius: 8px; border: 1px solid #343b45; color: var(--quiet); white-space: nowrap; }
-.switches button:hover, .act:hover { background: #262c34; }
+.switches button:hover, .act:hover:enabled { background: #262c34; }
+.act:disabled { opacity: .55; cursor: default; }
 .switches [aria-pressed=true] { color: var(--text); border-color: #5a6572; background: #262c34; }
 .act { color: var(--text); }
 

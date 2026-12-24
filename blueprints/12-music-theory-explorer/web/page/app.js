@@ -83,6 +83,10 @@ let from = -1; // the one before it
 let chosen = -1; // the bar that the next chord goes into
 let sounding = -1; // the bar that is heard while it plays
 
+const UNDO = 200;
+let before = []; // the song before each change, as text
+let dragging = false; // the tempo is being moved: all of one move is one change
+
 const cards = [];
 const pianoKeys = new Map();
 
@@ -107,7 +111,10 @@ function build() {
   choices('keys', Array(12).fill(''), (pitch) => change(() => { song.pitch = pitch; }));
   choices('examples', Object.keys(EXAMPLES), (_, name) => {
     chosen = -1;
+    // An example takes the place of the bars. Whoever made those is told where they went.
+    const own = ![...$('examples').children].some((button) => button.ariaPressed === 'true');
     change(() => { song = { ...song, ...EXAMPLES[name], bars: EXAMPLES[name].bars.map((bar) => ({ ...bar })) }; });
+    if (own) say('Undo brings back your own bars.');
   });
 
   for (let degree = 0; degree < 7; degree++) {
@@ -177,6 +184,7 @@ function show() {
   $('sevenths').ariaPressed = song.sevenths;
   $('chordsOn').ariaPressed = song.chords;
   $('clicksOn').ariaPressed = song.clicks;
+  $('undo').disabled = !before.length;
   tempo.show(song.tempo);
   showBars();
   showChord();
@@ -296,12 +304,25 @@ function moveTo(degree) {
   showChord();
 }
 
-function change(edit) {
+function change(edit, drags = false) {
+  const was = write(song);
   edit();
+  if (write(song) !== was && !(drags && dragging)) before = [...before, was].slice(-UNDO);
+  dragging = drags;
   say('');
   show();
   save();
   tell(() => ({ song }));
+}
+
+function undo() {
+  if (!before.length) return;
+  const rest = before.slice(0, -1);
+  chosen = -1;
+  change(() => { song = read(before.at(-1)); });
+  before = rest;
+  show();
+  say('Back to how it was before');
 }
 
 // ───────────────────────── playing ─────────────────────────
@@ -407,8 +428,10 @@ function typed(event) {
 build();
 $('volume').value = store.get('volume') ?? 80;
 const tempo = bindSlider($('tempo'), $('tempoText'), {
-  unit: 'bpm', home: 100, onInput: (value) => change(() => { song.tempo = value; }),
+  unit: 'bpm', home: 100, onInput: (value) => change(() => { song.tempo = value; }, true),
 });
+// Taken and let go: what comes next is another change.
+for (const event of ['pointerdown', 'change']) $('tempo').addEventListener(event, () => { dragging = false; }, true);
 bindSlider($('volume'), $('volumeText'), {
   unit: '%', home: 80, onInput: (value) => { store.set('volume', value); setLevel(); },
 });
@@ -421,6 +444,7 @@ $('higher').onclick = () => turnPiano(1);
 $('sevenths').onclick = () => change(() => { song.sevenths = !song.sevenths; });
 $('chordsOn').onclick = () => change(() => { song.chords = !song.chords; });
 $('clicksOn').onclick = () => change(() => { song.clicks = !song.clicks; });
+$('undo').onclick = undo;
 $('share').onclick = share;
 document.addEventListener('keydown', typed);
 document.addEventListener('keyup', typed);

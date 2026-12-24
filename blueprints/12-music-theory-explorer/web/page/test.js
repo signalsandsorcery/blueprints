@@ -101,6 +101,47 @@ function links() {
   check('the last change is stored', store.get('song') === write(song), store.get('song'));
 }
 
+// Whatever a person did can be taken back, one change after the other, and an example does not cost anybody their bars.
+async function undone() {
+  setSong({ pitch: 0, scale: 0, sevenths: false, bars: barsOf('10 24 32'), tempo: 101, chords: true, clicks: true });
+  before = [];
+  const press = (id, name) => [...$(id).children].find((button) => button.textContent === name).click();
+  const seen = () => `${$('bars').textContent} | ${[...$('bars').querySelectorAll('select')].map((s) => s.value).join(' ')} | ${[...document.querySelectorAll('[aria-pressed=true]')].map((b) => b.textContent.trim()).join(' ')} | ${$('tempo').value}`;
+  const heard = async () => (await render(44100, 6, [...first(), { play: true }])).samples;
+  const [own, ownHeard] = [seen(), await heard()];
+  press('examples', 'Jazz');
+  const [there, thereHeard, said] = [seen(), await heard(), $('status').textContent];
+  $('undo').click();
+  const [back, backHeard] = [seen(), await heard()];
+  check('Undo after an example brings one’s own bars back', there !== own && back === own && said !== ''
+    && ownHeard.some((x, i) => x !== thereHeard[i]) && ownHeard.every((x, i) => x === backHeard[i]),
+  `the page is ${back === own ? 'the same' : `${back} and was ${own}`}, ${ownHeard.filter((x, i) => x !== backHeard[i]).length} of ${ownHeard.length} samples differ; it said: ${said}`);
+
+  const states = [seen()];
+  for (const edit of [
+    () => press('scales', 'Dorian'),
+    () => $('keys').children[5].click(),
+    () => { for (const tempo of [102, 110, 120]) setDial('tempo', tempo); $('tempo').dispatchEvent(new Event('change')); },
+    () => { setDial('tempo', 121); $('tempo').dispatchEvent(new Event('change')); },
+    () => $('bars').querySelector('.add').click(),
+    () => $('bars').querySelector('.remove').click(),
+    () => { const meter = $('bars').querySelector('select'); meter.selectedIndex = 3; meter.dispatchEvent(new Event('change')); },
+    () => $('sevenths').click(),
+    () => press('examples', 'Ballad'),
+  ]) {
+    edit();
+    states.push(seen());
+  }
+  const many = states.length - 1;
+  states.pop();
+  let right = 0;
+  while (states.length && !$('undo').disabled) {
+    $('undo').click();
+    if (seen() === states.pop()) right += 1;
+  }
+  check('Undo takes back scale, key, tempo, bars, meters, notes and examples', right === many && !states.length && $('undo').disabled, `${right} of ${many} changes`);
+}
+
 async function lightOnTheBeats() {
   setSong({ bars: barsOf('10 54'), tempo: 120, chords: false, clicks: true });
   await sleep(4000); // until what was struck before has rung out
@@ -113,7 +154,11 @@ async function lightOnTheBeats() {
 }
 
 const mine = song;
-const restore = () => change(() => { song = mine; });
+function restore() {
+  change(() => { song = mine; });
+  before = [];
+  show();
+}
 
 async function checks() {
   sayings();
@@ -121,6 +166,7 @@ async function checks() {
   await exactBeats('10 24 32', 120, 48000);
   await exactBeats('14 43 11', 133, 44100);
   links();
+  await undone();
   await speed();
   await aChangeBeforeHiding(() => setDial('tempo', 90), ({ song }) => song?.tempo === 90);
   await lightOnTheBeats();

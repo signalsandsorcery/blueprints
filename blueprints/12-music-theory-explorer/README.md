@@ -88,6 +88,8 @@ It loads nothing from anywhere and sends nothing.
   has a menu for its meter.
 - `1` to `7` play the chords, Space plays and stops. The piano's keys sound as well. On a phone they
   are as wide as a finger, and two buttons move along them.
+- **Undo** takes back the last change, up to 200 of them: a key, a scale, a bar, a meter, the tempo, an example. An example over
+  bars of your own says so, and Undo brings yours back.
 - The key and the bars are kept when the page is closed. The page's address holds them too, so **Copy link** shares them.
 
 | Browser | Checked |
@@ -122,6 +124,7 @@ measures what the worklet put out; the loudspeaker stays silent.
 | Theory | The page shows the chords a book has for C major and C♯ harmonic minor, and after G it points to C and says why. |
 | Exact beats | Bars in 4/4, 7/8, 5/4, 6/8 and 3/4 at 48 and 44.1 kHz. The output minus each click pasted at its frame, worked out in the test from tempo and meters alone, leaves nothing. One beat moved by one frame leaves 0.012, so the check can see it. |
 | Light and sound | In every picture drawn the light is on the beat that is heard. |
+| Undo | Bars of one's own come back after an example, on the page and sample for sample in the sound. Scale, key, tempo, bars, meters, notes and examples are taken back one by one. |
 | Links | A link gives the same song back, and a broken one is refused. |
 | In another tab | A change made just before the page is hidden reaches the engine. |
 | After a lock | If the browser stops the sound, the page shows it, and one press starts it again. |
