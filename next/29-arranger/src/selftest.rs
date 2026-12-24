@@ -6,6 +6,8 @@
 //! 2. **What is saved is what is heard**, and both are the arrangement.
 //! 3. **Hands**: no change while it plays makes a click.
 
+use std::f64::consts::FRAC_PI_2;
+use std::ops::Range;
 use std::sync::Arc;
 
 use aethergate::Offline;
@@ -13,6 +15,7 @@ use blueprint_testkit::{
     AllocWatch, Outcome, Report, check_fingerprint, check_identical, check_noticed, check_null,
     check_same, check_silent, check_zero, largest_step, peak,
 };
+use cantrips::clip::{Curve, Fade};
 use scriptorium_codec::SampleFormat;
 
 use crate::arrangement::{Arrangement, Placed};
@@ -380,11 +383,67 @@ fn block_sizes(report: &mut Report, song: &Arc<Arrangement>) -> Result<(), Strin
     Ok(())
 }
 
+/// The frames in which one sound fades into another one. Those fades are a sine, and the last bit of a system's sine is
+/// its own. All else in the song is plain arithmetic, and the same number on every system.
+fn crossings(song: &Arrangement) -> Vec<Range<usize>> {
+    let crossing = |placed: &&Placed| placed.clip.fade_in.curve == Curve::EqualPower;
+    let heard = song.heard().iter().filter(crossing);
+    heard
+        .map(|placed| placed.start..placed.start + placed.clip.fade_in.length)
+        .collect()
+}
+
+/// One side of these frames, worked out from the clips' numbers with twice the digits.
+fn by_hand(song: &Arrangement, side: usize, frames: Range<usize>, curve: Curve) -> Vec<f32> {
+    let level = |fade: Fade, at: usize| {
+        let line = ((at + fade.beyond) as f64 + 0.5) / fade.length as f64;
+        match (at < fade.inside(), fade.curve) {
+            (false, _) => 1.0,
+            (true, Curve::EqualPower) if curve == Curve::EqualPower => (line * FRAC_PI_2).sin(),
+            (true, _) => line,
+        }
+    };
+    let sound = |frame: usize| {
+        let sounding = |placed: &&Placed| (placed.start..placed.end()).contains(&frame);
+        let clips = song.heard().iter().filter(sounding).map(|placed| {
+            let (clip, at) = (&placed.clip, frame - placed.start);
+            // A sound with one channel goes to both sides.
+            let channels = clip.source.samples();
+            f64::from(channels[side.min(channels.len() - 1)][clip.from + at])
+                * f64::from(clip.gain)
+                * level(clip.fade_in, at)
+                * level(clip.fade_out, clip.frames - 1 - at)
+        });
+        clips.sum::<f64>() as f32
+    };
+    frames.map(sound).collect()
+}
+
 fn the_demo(report: &mut Report, song: &Arc<Arrangement>) -> Result<(), String> {
     let whole = read(song);
+    let crossings = crossings(song);
+    let mut arithmetic = whole.clone();
+    let (mut crossed, mut wanted, mut straight) = (Vec::new(), Vec::new(), Vec::new());
+    for side in 0..2 {
+        for frames in &crossings {
+            let here = side * song.frames() + frames.start..side * song.frames() + frames.end;
+            crossed.extend_from_slice(&whole[here.clone()]);
+            arithmetic[here].fill(0.0);
+            wanted.extend(by_hand(song, side, frames.clone(), Curve::EqualPower));
+            straight.extend(by_hand(song, side, frames.clone(), Curve::Straight));
+        }
+    }
     report.check(
-        "the demo: fingerprint",
-        check_fingerprint(&whole, 0xe02b_44b1_62f4_836d),
+        "the demo: fingerprint of all that is plain arithmetic, the same on every system",
+        check_fingerprint(&arithmetic, 0x6eaa_a6fd_2dc1_b311),
+    );
+    report.check(
+        "the demo: where one sound fades into another, as worked out by hand but for a system's last bits",
+        check_null(&crossed, &wanted, -120.0),
+    );
+    report.check(
+        "the demo: if those fades were straight lines, that is noticed",
+        check_noticed(check_null(&crossed, &straight, -120.0)),
     );
     let highest = peak(&whole);
     report.check(
