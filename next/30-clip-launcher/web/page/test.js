@@ -140,7 +140,10 @@ async function whileItPlays() {
   await wait(() => has(DRUMS, 1, 'plays'));
   press(HALT);
   press(STOP_ALL);
-  check('a press that comes too late leaves the page at rest', await wait(() => !playing && lit === -1 && asked === 0, 2000), `playing ${playing}, ${asked} open`);
+  // The page rests when it takes the end as heard. That clock can be seconds behind, so this waits long and says how long.
+  const pressed = performance.now();
+  const rests = await wait(() => !playing && lit === -1 && asked === 0, 15000);
+  check('a press that comes too late leaves the page at rest', rests, `playing ${playing}, ${asked} open, after ${(performance.now() - pressed).toFixed(0)} ms`);
   node.disconnect(ear);
   node.connect(volume).connect(now.destination);
 }
