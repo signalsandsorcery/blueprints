@@ -19,6 +19,8 @@ members = [
     "blueprints/15-mastering-command-line",
     "blueprints/17-sound-check",
     "blueprints/17-sound-check/web",
+    "blueprints/27-sampler",
+    "blueprints/27-sampler/web",
 ]
 
 [workspace.package]
