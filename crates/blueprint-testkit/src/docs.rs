@@ -254,20 +254,31 @@ pub fn check_formula(folder: &str) -> Outcome {
 }
 
 /// Whether each step of a blueprint's `TUTORIAL.md` names a component of the formula, shows code that is in the file it
-/// names, and says how to run it. Every component must have its step. `folder` is the blueprint's.
+/// names, and says how to run it. Every component must have a step, and may have several. `folder` is the blueprint's.
 ///
 /// A piece of code comes after a line that links to its file. A line `// …` in it stands for lines left out.
 pub fn check_tutorial(folder: &str) -> Outcome {
     let folder = Path::new(folder);
-    let mut missing: BTreeSet<String> = formula(folder)?.into_keys().collect();
+    let components: BTreeSet<String> = formula(folder)?.into_keys().collect();
     let text = read(&folder.join("TUTORIAL.md"))?;
+    steps(&text, &components, |file| read(&folder.join(file)))
+}
+
+/// [`check_tutorial`] for a tutorial's text, the formula's components and a way to read a file of the blueprint.
+fn steps(
+    text: &str,
+    components: &BTreeSet<String>,
+    source: impl Fn(&str) -> Result<String, String>,
+) -> Outcome {
+    let mut missing = components.clone();
     let mut pieces = 0;
     for step in text.split("\n## ").filter(|s| s.starts_with("Step ")) {
         let title = step.lines().next().unwrap_or_default();
         let name = component(step).ok_or(format!("{title}: no component"))?;
-        if !missing.remove(name) {
-            return Err(format!("{title}: {name} is not in the formula, or twice"));
+        if !components.contains(name) {
+            return Err(format!("{title}: {name} is not in the formula"));
         }
+        missing.remove(name);
         if !step.contains("```sh\ncargo run ") {
             return Err(format!("{title}: it does not say how to run it"));
         }
@@ -285,7 +296,7 @@ pub fn check_tutorial(folder: &str) -> Outcome {
                 .and_then(|line| line.rsplit_once("]("))
                 .and_then(|(_, rest)| rest.split(')').next())
                 .ok_or(format!("{title}: code with no file"))?;
-            find(code, &read(&folder.join(file))?).map_err(|e| format!("{title}: {file}: {e}"))?;
+            find(code, &source(file)?).map_err(|e| format!("{title}: {file}: {e}"))?;
             before = after;
             shown += 1;
         }
@@ -394,6 +405,41 @@ mod tests {
             |folder: &str| format!("[`b`]({OURS}x/tree/{COMMIT}/crates/{folder}) at `0123456`");
         assert_eq!(component(&deep("b")), Some("b"));
         assert_eq!(component(&deep("c")), None);
+    }
+
+    #[test]
+    fn a_component_may_have_several_steps_and_each_needs_one() {
+        let step = |number: u32, name: &str| {
+            format!(
+                "\n## Step {number}: with [`{name}`](https://crates.io/crates/{name})\n\nIn [`src/a.rs`](src/a.rs):\n\n\
+                 ```rust\none();\n```\n\n```sh\ncargo run -p x\n```\n"
+            )
+        };
+        let formula: BTreeSet<String> = ["a", "b"].map(String::from).into();
+        let source = |file: &str| match file {
+            "src/a.rs" => Ok("fn a() {\n    one();\n}\n".to_string()),
+            _ => Err(format!("{file}: no such file")),
+        };
+        let tutorial = |steps: &[(u32, &str)]| {
+            let steps: String = steps.iter().map(|(n, name)| step(*n, name)).collect();
+            format!("# A tutorial\n{steps}")
+        };
+        let check = |these: &[(u32, &str)]| steps(&tutorial(these), &formula, source);
+        assert_eq!(
+            check(&[(1, "a"), (2, "a"), (3, "b"), (4, "a")]),
+            Ok("4 pieces of code, all in the source".into())
+        );
+        assert_eq!(check(&[(1, "a"), (2, "b")]).map(|_| ()), Ok(()));
+        // A component without a step, and a step for something that is no component.
+        assert_eq!(
+            check(&[(1, "a"), (2, "a")]),
+            Err("no step for {\"b\"}".into())
+        );
+        let unknown = check(&[(1, "a"), (2, "b"), (3, "c")]);
+        assert_eq!(
+            unknown,
+            Err("Step 3: with [`c`](https://crates.io/crates/c): c is not in the formula".into())
+        );
     }
 
     #[test]
