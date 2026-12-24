@@ -56,7 +56,7 @@ cargo run --release -p automation
 
 ## Step 3: musical time
 
-Component: [`orrery-time`](https://crates.io/crates/orrery-time), tempo and meter.
+Component: [`orrery-time`](https://github.com/signalsandsorcery/orrery-musical-time/tree/8f1e3c6bc7352d15419ccaefa1fafea9d39708bd/crates/orrery-time) at `8f1e3c6`, tempo and meter.
 
 The tempo map says on which frame a tick falls. The points are in ticks, so another tempo moves them all, and the lines
 with them. A tempo may change in the middle of a line. The sequencer ends the line there and begins another, because a line

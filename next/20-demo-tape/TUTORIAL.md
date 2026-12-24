@@ -10,7 +10,7 @@ calls whenever it has frames for you or needs the next ones. A **take** is one r
 
 ## Step 1: four bars in frames
 
-Component: [`orrery-time`](https://crates.io/crates/orrery-time), tempo and meter.
+Component: [`orrery-time`](https://github.com/signalsandsorcery/orrery-musical-time/tree/8f1e3c6bc7352d15419ccaefa1fafea9d39708bd/crates/orrery-time) at `8f1e3c6`, tempo and meter.
 
 The beat has 64 steps, sixteen to a bar. At 96 beats a minute and 48 000 frames a second a step is 7 500 frames long. At
 most tempos it is no whole number, so the steps are not counted up: each one is asked for.

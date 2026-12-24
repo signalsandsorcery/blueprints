@@ -32,7 +32,7 @@ from text. The components are Rust crates that you can use in your own app.
 
 | Component | It gives | What it does here | Where |
 | --- | --- | --- | --- |
-| [`orrery-time`](https://crates.io/crates/orrery-time) 0.4.0 ([source](https://github.com/signalsandsorcery/orrery-musical-time)) | Musical time | Says on which frame a beat falls, with no error that grows. | [`src/band.rs`](src/band.rs) |
+| [`orrery-time`](https://github.com/signalsandsorcery/orrery-musical-time/tree/8f1e3c6bc7352d15419ccaefa1fafea9d39708bd/crates/orrery-time) at `8f1e3c6` | Musical time | Says on which frame a beat falls, with no error that grows. | [`src/band.rs`](src/band.rs) |
 | [`procession`](https://crates.io/crates/procession) 0.1.0 ([source](https://github.com/signalsandsorcery/procession-timeline-engine)) | A sequencer | Repeats each line until its scene is full, and gives every key that goes down or up its frame. | [`src/band.rs`](src/band.rs) |
 | [`cantrips-synth`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/b5a6abf9b870975451c5b6f2e52d2167bf1e9650/crates/cantrips-synth) at `b5a6abf` | A synth kit | The parts of the five sounds, and an instrument for each track. | [`src/voice.rs`](src/voice.rs) |
 | [`leyline-audio-graph`](https://crates.io/crates/leyline-audio-graph) 0.2.0 ([source](https://github.com/signalsandsorcery/leyline-audio-graph)) | An audio graph | Plays all tracks together, each key on its own frame. | [`src/band.rs`](src/band.rs) |

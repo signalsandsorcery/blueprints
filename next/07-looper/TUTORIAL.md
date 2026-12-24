@@ -9,7 +9,7 @@ is one time that a loop is played. The **callback** is the function the audio de
 
 ## Step 1: on which frame does a bar begin?
 
-Component: [`orrery-time`](https://crates.io/crates/orrery-time), musical time.
+Component: [`orrery-time`](https://github.com/signalsandsorcery/orrery-musical-time/tree/8f1e3c6bc7352d15419ccaefa1fafea9d39708bd/crates/orrery-time) at `8f1e3c6`, musical time.
 
 A bar seldom lasts a whole number of frames. Orrery works out every sixteenth from the beginning and rounds it by itself, so the
 rounding never adds up. The price: one bar is a frame longer than another. Step 5 is about that frame.

@@ -851,9 +851,8 @@ checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
 
 [[package]]
 name = "orrery-time"
-version = "0.4.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "24cfaaa23468b481bff7b0040132e487af51473f7cb91b5470e1032d7656b6e8"
+version = "0.4.1"
+source = "git+https://github.com/signalsandsorcery/orrery-musical-time?rev=8f1e3c6bc7352d15419ccaefa1fafea9d39708bd#8f1e3c6bc7352d15419ccaefa1fafea9d39708bd"
 
 [[package]]
 name = "patch-bay"
@@ -943,6 +942,32 @@ name = "pkg-config"
 version = "0.3.34"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
+
+[[package]]
+name = "play-it-in"
+version = "0.1.0"
+dependencies = [
+ "aethergate 0.2.0",
+ "blueprint-testkit",
+ "cantrips-synth",
+ "orrery-time",
+ "procession 0.1.0 (registry+https://github.com/rust-lang/crates.io-index)",
+ "runecraft-core",
+ "runecraft-rt",
+ "scriptorium-codec 0.1.0",
+ "scriptorium-midi",
+]
+
+[[package]]
+name = "play-it-in-web"
+version = "0.1.0"
+dependencies = [
+ "aethergate-web 0.2.0",
+ "blueprint-testkit",
+ "blueprint-web",
+ "play-it-in",
+ "runecraft-rt",
+]
 
 [[package]]
 name = "plugin-clinic"

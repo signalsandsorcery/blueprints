@@ -19,7 +19,7 @@ part** = looper. Every component is a Rust crate that you can use in your own ap
 
 | Component | It gives | What it does here | Where |
 | --- | --- | --- | --- |
-| [`orrery-time`](https://crates.io/crates/orrery-time) 0.4.0 ([source](https://github.com/signalsandsorcery/orrery-musical-time)) | Musical time | Says on which frame every bar begins, with no error that grows. | [`src/clock.rs`](src/clock.rs) |
+| [`orrery-time`](https://github.com/signalsandsorcery/orrery-musical-time/tree/8f1e3c6bc7352d15419ccaefa1fafea9d39708bd/crates/orrery-time) at `8f1e3c6` | Musical time | Says on which frame every bar begins, with no error that grows. | [`src/clock.rs`](src/clock.rs) |
 | [`cantrips-synth`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/b5a6abf9b870975451c5b6f2e52d2167bf1e9650/crates/cantrips-synth) at `b5a6abf` | A synth kit | Plays the pads: oscillators, noise, filter and envelope, eight notes at once, each on its frame. Its glide moves the level of a layer without a click. | [`src/voice.rs`](src/voice.rs) |
 | [`cantrips`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/b5a6abf9b870975451c5b6f2e52d2167bf1e9650/crates/cantrips) at `b5a6abf` | A limiter | Keeps four layers, your hands and the beat together below full level. | [`src/engine.rs`](src/engine.rs) |
 | [`aethergate`](https://crates.io/crates/aethergate) 0.1.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | The audio callback | Is the one interface the engine is written for. It also runs the engine with no device, for tests and for the file. | [`src/engine.rs`](src/engine.rs) |

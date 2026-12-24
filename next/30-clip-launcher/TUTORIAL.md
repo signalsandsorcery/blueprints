@@ -9,7 +9,7 @@ The words used here: a **frame** is one sample of every channel, 48 000 of them 
 
 ## Step 1: on which frame does a bar begin?
 
-Component: [`orrery-time`](https://crates.io/crates/orrery-time), musical time.
+Component: [`orrery-time`](https://github.com/signalsandsorcery/orrery-musical-time/tree/8f1e3c6bc7352d15419ccaefa1fafea9d39708bd/crates/orrery-time) at `8f1e3c6`, musical time.
 
 A bar seldom lasts a whole number of frames. Orrery works out every beat from the beginning and rounds it by itself, so the
 rounding never adds up.
@@ -30,7 +30,7 @@ cargo run --release -p clip-launcher -- --self-test
 
 ## Step 2: loops as text
 
-Component: [`orrery-time`](https://crates.io/crates/orrery-time) again, now for the notes.
+Component: [`orrery-time`](https://github.com/signalsandsorcery/orrery-musical-time/tree/8f1e3c6bc7352d15419ccaefa1fafea9d39708bd/crates/orrery-time) at `8f1e3c6` again, now for the notes.
 
 A loop is a line of sixteenths. Its notes begin on the frames that the same clock gives, so they fit the bars at any tempo.
 Change a line, and you have a loop of your own. All of them use the same five notes: that is why every clip fits every other

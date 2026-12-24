@@ -28,6 +28,8 @@ members = [
     "31-automation/web",
     "32-build-your-own-synth",
     "32-build-your-own-synth/web",
+    "33-play-it-in",
+    "33-play-it-in/web",
     "34-song-from-text",
 ]
 
@@ -75,6 +77,7 @@ summoner-testkit = { git = "https://github.com/signalsandsorcery/summoner-plugin
 # One line here and every crate in the build sees the same one.
 [patch.crates-io]
 cantrips = { git = "https://github.com/signalsandsorcery/cantrips-audio-dsp", rev = "b5a6abf9b870975451c5b6f2e52d2167bf1e9650" }
+orrery-time = { git = "https://github.com/signalsandsorcery/orrery-musical-time", rev = "8f1e3c6bc7352d15419ccaefa1fafea9d39708bd" }
 
 # Minstrel names Aethergate by a commit. Here it takes the released one, so that its player fits the released device crate.
 [patch."https://github.com/signalsandsorcery/aethergate-audio-platform"]

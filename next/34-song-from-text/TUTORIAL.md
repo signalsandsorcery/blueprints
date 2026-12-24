@@ -28,7 +28,7 @@ Every word knows its line and its column. So a mistake can be named where it sta
 
 ## Step 1: a clock
 
-Component: [`orrery-time`](https://crates.io/crates/orrery-time), musical time.
+Component: [`orrery-time`](https://github.com/signalsandsorcery/orrery-musical-time/tree/8f1e3c6bc7352d15419ccaefa1fafea9d39708bd/crates/orrery-time) at `8f1e3c6`, musical time.
 
 At 104 beats a minute a beat lasts 27,692.3 frames. If you round that and add it up, the end of the song is off. The tempo
 map counts every tick from the start instead.
