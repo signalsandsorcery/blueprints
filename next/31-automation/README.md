@@ -82,8 +82,8 @@ minute of playing with a hand on each knob in turn asks for no memory.
 
 | Browser | Checked |
 | --- | --- |
-| Chrome on macOS | Its own test page, 42 checks, at 1280 and at 390 pixels wide. It plays, and the level at the output is measured. |
-| WebKit on macOS (Playwright's build, not the Safari app) | The same 42 checks at both widths. |
+| Chrome on macOS | Its own test page, 43 checks, at 1280 and at 390 pixels wide. It plays, and the level at the output is measured. |
+| WebKit on macOS (Playwright's build, not the Safari app) | The same 43 checks at both widths. |
 | Firefox, Safari itself, Edge, a real phone | Not yet. If a browser refuses the sound, the page says so. |
 
 ## How it works
