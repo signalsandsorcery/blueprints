@@ -15,6 +15,10 @@
 //! can be ahead of the others: it names the commit in its own `Cargo.toml`, with
 //! `name = { git = "https://github.com/signalsandsorcery/<repository>", rev = "<the whole commit>" }`, and its row
 //! names that commit. A branch, a tag or the first letters of a commit do not say what is built, and are refused.
+//!
+//! What a `Cargo.toml` names is not always what is built: a `[patch]` in the workspace, or a line that a version does
+//! not fit, can give a blueprint another state of a component, and all its tests may pass with it. So the workspace's
+//! `Cargo.lock` is read as well: the version or the commit that a blueprint really gets must be the one that is named.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -247,18 +251,163 @@ fn releases(manifest: &str) -> Result<BTreeMap<String, Release>, String> {
     Ok(all)
 }
 
-/// The manifest of the workspace a blueprint belongs to: `next/` for a blueprint in it, else the repository's.
-fn workspace(folder: &Path) -> Result<String, String> {
-    for up in ["../Cargo.toml", "../../Cargo.toml"] {
-        let file = folder.join(up);
+/// The manifest and the lock file of the workspace a blueprint belongs to: `next/` for a blueprint in it, else the
+/// repository's.
+fn workspace(folder: &Path) -> Result<(String, String), String> {
+    for up in ["..", "../.."] {
+        let file = folder.join(up).join("Cargo.toml");
         if file.exists() {
             let text = read(&file)?;
             if text.lines().any(|line| line.trim() == "[workspace]") {
-                return Ok(text);
+                return Ok((text, read(&folder.join(up).join("Cargo.lock"))?));
             }
         }
     }
     Err(format!("{}: in no workspace", folder.display()))
+}
+
+/// The name of the package that a manifest makes.
+fn package(manifest: &str) -> Result<&str, String> {
+    let table = manifest
+        .split_once("[package]\n")
+        .map_or("", |(_, rest)| rest);
+    let table = table.split("\n[").next().unwrap_or("");
+    let name = table.lines().find_map(|line| text(line, "name"));
+    name.ok_or_else(|| "a Cargo.toml without the name of its package".to_string())
+}
+
+/// A package of a lock file: where it comes from, if not from this repository, and the lines of what it needs.
+struct Locked<'a> {
+    name: &'a str,
+    version: &'a str,
+    source: Option<&'a str>,
+    needs: &'a str,
+}
+
+/// The packages of a lock file that have this name, and this version and this place if they are given.
+fn packages<'a, 'b>(
+    all: &'b [Locked<'a>],
+    name: &str,
+    version: Option<&str>,
+    place: Option<&str>,
+) -> Vec<&'b Locked<'a>> {
+    // A package's own entry gives the commit after the place: `git+<address>?rev=<commit>#<commit>`.
+    let from = |p: &Locked<'a>| p.source.map(|s| s.split('#').next().unwrap_or(s));
+    let fits = |p: &&Locked<'a>| {
+        p.name == name
+            && version.is_none_or(|version| p.version == version)
+            && place.is_none_or(|place| from(p) == Some(place))
+    };
+    all.iter().filter(fits).collect()
+}
+
+/// What a lock file builds a package with: each thing the package needs that comes from crates.io or from a repository,
+/// with its version or its commit. This is what is really built, whatever a manifest names.
+fn locked(lock: &str, package: &str) -> Result<BTreeMap<String, Release>, String> {
+    let mut all = Vec::new();
+    for entry in lock.split("[[package]]").skip(1) {
+        let field = |key: &str| {
+            let lines = &mut entry.lines();
+            let value = lines.find_map(|line| line.strip_prefix(key)?.strip_prefix(" = \""));
+            value.and_then(|value| value.strip_suffix('"'))
+        };
+        let needs = entry.split_once("dependencies = [");
+        let (Some(name), Some(version)) = (field("name"), field("version")) else {
+            return Err("Cargo.lock has a package without a name or a version".into());
+        };
+        all.push(Locked {
+            name,
+            version,
+            source: field("source"),
+            needs: needs.map_or("", |(_, rest)| rest.split(']').next().unwrap_or("")),
+        });
+    }
+    let [own] = packages(&all, package, None, None)[..] else {
+        return Err(format!(
+            "Cargo.lock does not have the package {package} once"
+        ));
+    };
+    let mut built = BTreeMap::new();
+    for need in own.needs.lines() {
+        // A line is a name, with a version if the lock file has two of that name, and with the place they come from
+        // if it has two of that version.
+        let need = need.trim().trim_end_matches(',').trim_matches('"');
+        let mut words = need.splitn(3, ' ');
+        let Some(name) = words.next().filter(|name| !name.is_empty()) else {
+            continue;
+        };
+        let version = words.next();
+        let place = words.next().map(|place| place.trim_matches(['(', ')']));
+        let [found] = packages(&all, name, version, place)[..] else {
+            return Err(format!(
+                "Cargo.lock: {package} needs {need}, and that is not one package"
+            ));
+        };
+        let (version, Some(place)) = (found.version, found.source) else {
+            // A crate of this repository.
+            continue;
+        };
+        let release = if place.starts_with("registry+") {
+            Release::Version(version.into())
+        } else if let Some((address, commit)) =
+            place.strip_prefix("git+").and_then(|p| p.split_once('#'))
+        {
+            let address = address.split('?').next().unwrap_or(address);
+            let repository = address.strip_prefix(OURS).unwrap_or(address);
+            Release::Commit {
+                repository: repository.trim_end_matches(".git").into(),
+                commit: commit.into(),
+            }
+        } else {
+            continue;
+        };
+        if built.insert(name.to_string(), release).is_some() {
+            return Err(format!("Cargo.lock builds {package} with two of {name}"));
+        }
+    }
+    Ok(built)
+}
+
+/// Whether a package is built with the state of a component that is named for it. `built` is [`locked`] for it.
+fn as_named(
+    built: &BTreeMap<String, Release>,
+    package: &str,
+    name: &str,
+    named: &Release,
+) -> Result<(), String> {
+    match built.get(name) {
+        Some(real) if real == named => Ok(()),
+        Some(real) => Err(format!(
+            "{name}: Cargo.toml and the formula name {named}, but Cargo.lock builds {package} with {real}. \
+             A [patch] in the workspace can do that, and so can a commit that is named without its version"
+        )),
+        None => Err(format!(
+            "{name}: Cargo.lock does not have it for {package}. Build once without --locked, and look at what changes"
+        )),
+    }
+}
+
+/// Whether an app and its page are built with the state of a component that is named, each where it uses the
+/// component. `users` are their packages, the app's first, each with [`locked`] for it.
+fn all_as_named(
+    users: &[(&str, BTreeMap<String, Release>)],
+    name: &str,
+    named: &Release,
+) -> Result<(), String> {
+    let mut using = users
+        .iter()
+        .filter(|(_, built)| built.contains_key(name))
+        .peekable();
+    // A component that the lock file has for neither: this says so.
+    if using.peek().is_none()
+        && let Some((package, built)) = users.first()
+    {
+        as_named(built, package, name, named)?;
+    }
+    for (package, built) in using {
+        as_named(built, package, name, named)?;
+    }
+    Ok(())
 }
 
 /// The name by which Rust code uses a component. Two of them have a longer name on crates.io, where the short one was
@@ -335,7 +484,8 @@ pub fn check_formula(folder: &str) -> Outcome {
     } else {
         None
     };
-    let (mut used, own) = components(&read(&folder.join("Cargo.toml"))?, web.as_deref())?;
+    let manifest = read(&folder.join("Cargo.toml"))?;
+    let (mut used, own) = components(&manifest, web.as_deref())?;
     if !own.is_empty() && !is_ahead(folder) {
         return Err("only a blueprint in next/ names a component by a commit".into());
     }
@@ -347,10 +497,17 @@ pub fn check_formula(folder: &str) -> Outcome {
         let extra: Vec<_> = listed.difference(&used).collect();
         return Err(format!("not listed: {missing:?}; not used: {extra:?}"));
     }
-    let built_from = releases(&workspace(folder)?)?;
+    let (shared, lock) = workspace(folder)?;
+    let built_from = releases(&shared)?;
+    // What the lock file really builds the app with, and the page's module.
+    let app = package(&manifest)?;
+    let mut users = vec![(app, locked(&lock, app)?)];
+    if let Some(web) = &web {
+        users.push((package(web)?, locked(&lock, package(web)?)?));
+    }
     for (name, row) in &rows {
         match own.get(name).or_else(|| built_from.get(name)) {
-            Some(release) if *release == row.release => {}
+            Some(release) if *release == row.release => all_as_named(&users, name, release)?,
             Some(release) => {
                 return Err(format!(
                     "{name}: the formula says {}, the build uses {release}",
@@ -363,7 +520,10 @@ pub fn check_formula(folder: &str) -> Outcome {
             return Err(format!("{} does not use {name}", row.file));
         }
     }
-    Ok(format!("{} components, all as in Cargo.toml", rows.len()))
+    Ok(format!(
+        "{} components, all as in Cargo.toml and in Cargo.lock",
+        rows.len()
+    ))
 }
 
 /// Whether each step of a blueprint's `TUTORIAL.md` names a component of the formula, shows code that is in the file it
@@ -555,6 +715,140 @@ mod tests {
             mixed.starts_with("gate and gate-web are of platform and name two commits"),
             "{mixed}"
         );
+    }
+
+    /// A lock file of a workspace that has two Aethergates and two Cantrips, as `next/` has.
+    fn lock() -> String {
+        let git = |repository: &str| format!("git+{OURS}{repository}?rev={COMMIT}");
+        let package = |name: &str, version: &str, source: Option<String>, needs: &[&str]| {
+            let source = source.map_or(String::new(), |s| format!("source = \"{s}\"\n"));
+            let needs: String = needs.iter().map(|n| format!(" \"{n}\",\n")).collect();
+            format!(
+                "[[package]]\nname = \"{name}\"\nversion = \"{version}\"\n{source}dependencies = [\n{needs}]\n\n"
+            )
+        };
+        let registry = || Some("registry+https://github.com/rust-lang/crates.io-index".to_string());
+        let at = |repository: &str| Some(format!("{}#{COMMIT}", git(repository)));
+        let cantrips = format!("cantrips 0.5.0 ({})", git("cantrips-audio-dsp"));
+        [
+            package("aethergate", "0.1.0", registry(), &["runecraft-core"]),
+            package("aethergate", "0.2.0", at("aethergate-audio-platform"), &[]),
+            package("cantrips", "0.5.0", registry(), &[]),
+            package("cantrips", "0.5.0", at("cantrips-audio-dsp"), &[]),
+            package("runecraft-core", "0.4.1", registry(), &[]),
+            package("blueprint-testkit", "0.1.0", None, &[]),
+            package(
+                "an-app",
+                "0.1.0",
+                None,
+                &[
+                    "aethergate 0.2.0",
+                    "blueprint-testkit",
+                    &cantrips,
+                    "runecraft-core",
+                ],
+            ),
+            package("another-app", "0.1.0", None, &["aethergate 0.1.0"]),
+        ]
+        .concat()
+    }
+
+    #[test]
+    fn the_lock_file_says_what_a_package_is_really_built_with() {
+        let commit = |repository: &str| Release::Commit {
+            repository: repository.into(),
+            commit: COMMIT.into(),
+        };
+        let built = locked(&lock(), "an-app").unwrap();
+        // The crate of this repository is no component, and what a component needs itself is not the app's.
+        let names: Vec<&str> = built.keys().map(String::as_str).collect();
+        assert_eq!(names, ["aethergate", "cantrips", "runecraft-core"]);
+        assert_eq!(built["aethergate"], commit("aethergate-audio-platform"));
+        assert_eq!(built["cantrips"], commit("cantrips-audio-dsp"));
+        assert_eq!(built["runecraft-core"], Release::Version("0.4.1".into()));
+        assert!(
+            as_named(
+                &built,
+                "an-app",
+                "aethergate",
+                &commit("aethergate-audio-platform")
+            )
+            .is_ok()
+        );
+
+        // Another app names the same commit, and a [patch] gives it the released version: both are said.
+        let built = locked(&lock(), "another-app").unwrap();
+        let said = as_named(
+            &built,
+            "another-app",
+            "aethergate",
+            &commit("aethergate-audio-platform"),
+        );
+        let said = said.unwrap_err();
+        assert!(
+            said.contains(&format!(
+                "name commit {COMMIT} of aethergate-audio-platform"
+            )) && said.contains("builds another-app with version 0.1.0"),
+            "{said}"
+        );
+        // The other way round, and another commit.
+        let version = Release::Version("0.1.0".into());
+        assert!(as_named(&built, "another-app", "aethergate", &version).is_ok());
+        let built = locked(&lock(), "an-app").unwrap();
+        assert!(as_named(&built, "an-app", "aethergate", &version).is_err());
+        let other = Release::Commit {
+            repository: "aethergate-audio-platform".into(),
+            commit: OTHER.into(),
+        };
+        assert!(as_named(&built, "an-app", "aethergate", &other).is_err());
+        assert!(
+            as_named(
+                &built,
+                "an-app",
+                "runecraft-core",
+                &Release::Version("0.4.0".into())
+            )
+            .is_err()
+        );
+        // A component that the lock file does not have for the package, and a package it does not have.
+        let said = as_named(&built, "an-app", "orrery-time", &version).unwrap_err();
+        assert!(said.contains("does not have it for an-app"), "{said}");
+        assert!(locked(&lock(), "no-app").is_err());
+        // An app and its page: each is asked where it uses the component, and one that neither has is said.
+        let users = [
+            ("an-app", locked(&lock(), "an-app").unwrap()),
+            ("another-app", locked(&lock(), "another-app").unwrap()),
+        ];
+        let core = Release::Version("0.4.1".into());
+        assert!(all_as_named(&users, "runecraft-core", &core).is_ok());
+        let said = all_as_named(&users, "aethergate", &commit("aethergate-audio-platform"));
+        assert!(
+            said.unwrap_err()
+                .contains("builds another-app with version 0.1.0")
+        );
+        let said = all_as_named(&users, "orrery-time", &version).unwrap_err();
+        assert!(said.contains("does not have it for an-app"), "{said}");
+        // A line that fits two packages, or none, is not guessed at.
+        let two = lock().replace("\"aethergate 0.2.0\"", "\"aethergate\"");
+        assert!(
+            locked(&two, "an-app")
+                .unwrap_err()
+                .contains("not one package")
+        );
+        let none = lock().replace("\"aethergate 0.2.0\"", "\"aethergate 0.3.0\"");
+        assert!(
+            locked(&none, "an-app")
+                .unwrap_err()
+                .contains("not one package")
+        );
+    }
+
+    #[test]
+    fn a_package_has_a_name() {
+        let manifest =
+            "[package]\nname = \"an-app\"\nversion.workspace = true\n\n[lib]\nname = \"an_app\"\n";
+        assert_eq!(package(manifest), Ok("an-app"));
+        assert!(package("[lib]\nname = \"an_app\"\n").is_err());
     }
 
     #[test]
