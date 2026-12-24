@@ -6,6 +6,7 @@ released on crates.io. So this folder is a workspace of its own, and it names th
 
 | Blueprint | What it is | What it waits for |
 | --- | --- | --- |
+| [09: plug-in host](09-plugin-host/) | Open one VST3 plug-in, play it, see its window, and keep its sound in a file. When it crashes, the program goes on and brings it back. In a terminal. [Tutorial](09-plugin-host/TUTORIAL.md) | `summoner-scan` on crates.io, and Summoner 0.4.3 |
 
 ## How it differs from `blueprints/`
 
