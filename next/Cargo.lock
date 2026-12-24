@@ -580,8 +580,8 @@ dependencies = [
 name = "looper"
 version = "0.1.0"
 dependencies = [
- "aethergate",
- "aethergate-cpal",
+ "aethergate 0.1.0",
+ "aethergate-cpal 0.1.0",
  "blueprint-testkit",
  "cantrips 0.5.0 (git+https://github.com/signalsandsorcery/cantrips-audio-dsp?rev=01dbb434a370497dfe85cf21da0e8c8bc9e92e11)",
  "cantrips-synth",
@@ -1074,9 +1074,9 @@ dependencies = [
 [[package]]
 name = "runepact-reader"
 version = "0.1.0"
-source = "git+https://github.com/signalsandsorcery/runepact-contract?rev=61b87ff153e4f9a8647f91ee668c33839cdb4c25#61b87ff153e4f9a8647f91ee668c33839cdb4c25"
+source = "git+https://github.com/signalsandsorcery/runepact-contract?rev=182e2e3c7259972a196bf39e3985be1bd85781d8#182e2e3c7259972a196bf39e3985be1bd85781d8"
 dependencies = [
- "scriptorium-flac 0.3.0 (git+https://github.com/signalsandsorcery/scriptorium-audio-media?rev=d4772ba61d26ce41a4ff82df4f6ec26f00d963cb)",
+ "scriptorium-flac 0.3.0 (git+https://github.com/signalsandsorcery/scriptorium-audio-media?rev=53a6d0bc8357cc4d70df4471bc2df00c7041c430)",
  "serde_json",
  "sha2",
 ]
@@ -1094,10 +1094,10 @@ dependencies = [
 [[package]]
 name = "runepact-writer"
 version = "0.1.0"
-source = "git+https://github.com/signalsandsorcery/runepact-contract?rev=61b87ff153e4f9a8647f91ee668c33839cdb4c25#61b87ff153e4f9a8647f91ee668c33839cdb4c25"
+source = "git+https://github.com/signalsandsorcery/runepact-contract?rev=182e2e3c7259972a196bf39e3985be1bd85781d8#182e2e3c7259972a196bf39e3985be1bd85781d8"
 dependencies = [
- "runepact-reader 0.1.0 (git+https://github.com/signalsandsorcery/runepact-contract?rev=61b87ff153e4f9a8647f91ee668c33839cdb4c25)",
- "scriptorium-flac 0.3.0 (git+https://github.com/signalsandsorcery/scriptorium-audio-media?rev=d4772ba61d26ce41a4ff82df4f6ec26f00d963cb)",
+ "runepact-reader 0.1.0 (git+https://github.com/signalsandsorcery/runepact-contract?rev=182e2e3c7259972a196bf39e3985be1bd85781d8)",
+ "scriptorium-flac 0.3.0 (git+https://github.com/signalsandsorcery/scriptorium-audio-media?rev=53a6d0bc8357cc4d70df4471bc2df00c7041c430)",
  "serde_json",
  "sha2",
 ]
@@ -1146,12 +1146,12 @@ source = "git+https://github.com/signalsandsorcery/scriptorium-audio-media?rev=e
 [[package]]
 name = "scriptorium-flac"
 version = "0.3.0"
-source = "git+https://github.com/signalsandsorcery/scriptorium-audio-media?rev=a995297530bf9ac4665e9e2530d6774d9ee6bc4c#a995297530bf9ac4665e9e2530d6774d9ee6bc4c"
+source = "git+https://github.com/signalsandsorcery/scriptorium-audio-media?rev=53a6d0bc8357cc4d70df4471bc2df00c7041c430#53a6d0bc8357cc4d70df4471bc2df00c7041c430"
 
 [[package]]
 name = "scriptorium-flac"
 version = "0.3.0"
-source = "git+https://github.com/signalsandsorcery/scriptorium-audio-media?rev=d4772ba61d26ce41a4ff82df4f6ec26f00d963cb#d4772ba61d26ce41a4ff82df4f6ec26f00d963cb"
+source = "git+https://github.com/signalsandsorcery/scriptorium-audio-media?rev=a995297530bf9ac4665e9e2530d6774d9ee6bc4c#a995297530bf9ac4665e9e2530d6774d9ee6bc4c"
 
 [[package]]
 name = "scriptorium-midi"
@@ -1267,7 +1267,7 @@ dependencies = [
  "orrery-time",
  "procession 0.1.0 (registry+https://github.com/rust-lang/crates.io-index)",
  "runecraft-rt",
- "runepact-reader 0.1.0 (git+https://github.com/signalsandsorcery/runepact-contract?rev=61b87ff153e4f9a8647f91ee668c33839cdb4c25)",
+ "runepact-reader 0.1.0 (git+https://github.com/signalsandsorcery/runepact-contract?rev=182e2e3c7259972a196bf39e3985be1bd85781d8)",
  "runepact-writer",
 ]
 
@@ -1276,7 +1276,7 @@ name = "song-inspector"
 version = "0.1.0"
 dependencies = [
  "blueprint-testkit",
- "runepact-reader 0.1.0 (git+https://github.com/signalsandsorcery/runepact-contract?rev=61b87ff153e4f9a8647f91ee668c33839cdb4c25)",
+ "runepact-reader 0.1.0 (git+https://github.com/signalsandsorcery/runepact-contract?rev=182e2e3c7259972a196bf39e3985be1bd85781d8)",
 ]
 
 [[package]]

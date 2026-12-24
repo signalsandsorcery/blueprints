@@ -14,15 +14,13 @@ use std::fmt;
 use std::ops::Range;
 
 use orrery_time::PPQ;
-use runepact_writer::{CHANNELS, FADE_FRAMES, Join, Song, Stay, quiet_ends};
+use runepact_writer::{CHANNELS, FADE_FRAMES, Join, QUIET_FRAMES, Song, Stay, quiet_ends};
 
 use crate::band::{Band, Cue, RATE, Sides};
 use crate::text::{BAR, Mistake, Tune};
 
 /// Silence after the last note, in frames: a quarter of a second.
 pub const REST: usize = RATE as usize / 4;
-/// How far [`quiet_ends`] reaches to each side of the frames that it makes silent: 2 ms.
-const DIP: usize = RATE as usize / 500;
 /// The size of one step of a 16-bit sample, and the loudest one.
 const STEP: f32 = 1.0 / 32_768.0;
 const LOUDEST: f32 = 32_767.0 * STEP;
@@ -293,8 +291,8 @@ fn stay(band: &Band<'_>, pieces: &[Piece]) -> Result<Stay, Problem> {
         for (place, &scene) in band.tune().order.iter().enumerate() {
             let others = pieces.iter().enumerate().filter(|(at, _)| *at != scene);
             let reach = others.map(|(_, other)| other.ring()).max();
-            let first = reach.unwrap_or(0).max(FADE_FRAMES) + DIP;
-            let last = pieces[scene].end.saturating_sub(DIP);
+            let first = reach.unwrap_or(0).max(FADE_FRAMES) + QUIET_FRAMES;
+            let last = pieces[scene].end.saturating_sub(QUIET_FRAMES);
             if first + frames <= last {
                 let start = quietest(&pieces[scene].sound, first..last - frames + 1, frames);
                 return Ok(Stay {
@@ -313,7 +311,7 @@ fn stay(band: &Band<'_>, pieces: &[Piece]) -> Result<Stay, Problem> {
 fn quietest(sound: &Sides, starts: Range<usize>, frames: usize) -> usize {
     const HOP: usize = RATE as usize / 1_000;
     let level = |middle: usize| {
-        let around = middle.saturating_sub(DIP)..middle + DIP;
+        let around = middle.saturating_sub(QUIET_FRAMES)..middle + QUIET_FRAMES;
         let sides = sound.iter().flat_map(|side| &side[around.clone()]);
         sides.fold(0.0f32, |level, sample| level.max(sample.abs()))
     };

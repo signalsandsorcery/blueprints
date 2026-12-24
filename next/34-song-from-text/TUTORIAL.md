@@ -128,7 +128,7 @@ cargo run --release -p song-from-text -- --self-test
 
 ## Step 5: a transition
 
-Component: [`runepact-writer`](https://github.com/signalsandsorcery/runepact-contract/tree/61b87ff153e4f9a8647f91ee668c33839cdb4c25/crates/runepact-writer), a song writer.
+Component: [`runepact-writer`](https://github.com/signalsandsorcery/runepact-contract/tree/182e2e3c7259972a196bf39e3985be1bd85781d8/crates/runepact-writer), a song writer.
 
 A song holds its scenes and what is played between them. The scene before is played until it is still, so what comes after
 its end is what rings. The transition is that, over the start of the next scene.
@@ -244,7 +244,7 @@ cargo run --release -p song-from-text -- 34-song-from-text/tunes/night-drive.txt
 
 ## Step 10: is it the tune?
 
-Component: [`runepact-reader`](https://github.com/signalsandsorcery/runepact-contract/tree/61b87ff153e4f9a8647f91ee668c33839cdb4c25/crates/runepact-reader), a whole song, or one reason.
+Component: [`runepact-reader`](https://github.com/signalsandsorcery/runepact-contract/tree/182e2e3c7259972a196bf39e3985be1bd85781d8/crates/runepact-reader), a whole song, or one reason.
 
 The order goes from Verse to Chorus. A listener may go from Chorus to Verse to End, or any other way. The reader says what is
 played on each way, and the self-test compares it with the same two scenes played in one go.
