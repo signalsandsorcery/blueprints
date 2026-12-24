@@ -44,7 +44,6 @@ summoner-testkit = { git = "https://github.com/signalsandsorcery/summoner-plugin
 # Released crates with parts that are not released yet, each by a commit on its public main branch.
 # One line here and every crate in the build sees the same one.
 [patch.crates-io]
-cantrips = { git = "https://github.com/signalsandsorcery/cantrips-audio-dsp", rev = "ba08b32d1fdec4b4f10f52f405623397f75490b6" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
