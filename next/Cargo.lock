@@ -69,10 +69,10 @@ dependencies = [
  "aethergate",
  "aethergate-cpal",
  "blueprint-testkit",
- "cantrips",
+ "cantrips 0.5.0 (git+https://github.com/signalsandsorcery/cantrips-audio-dsp?rev=01dbb434a370497dfe85cf21da0e8c8bc9e92e11)",
  "runecraft-core",
  "runecraft-rt",
- "scriptorium-codec",
+ "scriptorium-codec 0.1.0",
 ]
 
 [[package]]
@@ -99,13 +99,13 @@ dependencies = [
  "aethergate",
  "aethergate-cpal",
  "blueprint-testkit",
- "cantrips",
+ "cantrips 0.5.0 (git+https://github.com/signalsandsorcery/cantrips-audio-dsp?rev=01dbb434a370497dfe85cf21da0e8c8bc9e92e11)",
  "cantrips-synth",
  "orrery-time",
- "procession",
+ "procession 0.1.0 (registry+https://github.com/rust-lang/crates.io-index)",
  "runecraft-core",
  "runecraft-rt",
- "scriptorium-codec",
+ "scriptorium-codec 0.1.0",
 ]
 
 [[package]]
@@ -164,7 +164,7 @@ dependencies = [
  "cantrips-synth",
  "runecraft-core",
  "runecraft-rt",
- "scriptorium-codec",
+ "scriptorium-codec 0.1.0",
 ]
 
 [[package]]
@@ -188,11 +188,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "cantrips"
+version = "0.5.0"
+source = "git+https://github.com/signalsandsorcery/cantrips-audio-dsp?rev=a3bfe54713906ad00043d6c82095a44d9afda2c8#a3bfe54713906ad00043d6c82095a44d9afda2c8"
+dependencies = [
+ "libm",
+]
+
+[[package]]
 name = "cantrips-synth"
 version = "0.1.0"
 source = "git+https://github.com/signalsandsorcery/cantrips-audio-dsp?rev=01dbb434a370497dfe85cf21da0e8c8bc9e92e11#01dbb434a370497dfe85cf21da0e8c8bc9e92e11"
 dependencies = [
- "cantrips",
+ "cantrips 0.5.0 (git+https://github.com/signalsandsorcery/cantrips-audio-dsp?rev=01dbb434a370497dfe85cf21da0e8c8bc9e92e11)",
 ]
 
 [[package]]
@@ -208,11 +216,11 @@ dependencies = [
  "aethergate",
  "aethergate-cpal",
  "blueprint-testkit",
- "cantrips",
+ "cantrips 0.5.0 (git+https://github.com/signalsandsorcery/cantrips-audio-dsp?rev=01dbb434a370497dfe85cf21da0e8c8bc9e92e11)",
  "orrery-time",
  "runecraft-core",
  "runecraft-rt",
- "scriptorium-codec",
+ "scriptorium-codec 0.1.0",
 ]
 
 [[package]]
@@ -537,16 +545,31 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
 
 [[package]]
+name = "minstrel-engine"
+version = "0.1.0"
+source = "git+https://github.com/signalsandsorcery/minstrel-audio-player?rev=214a7995d22f23e9ef83e1f2dcd114c62751b250#214a7995d22f23e9ef83e1f2dcd114c62751b250"
+dependencies = [
+ "aethergate",
+ "cantrips 0.5.0 (git+https://github.com/signalsandsorcery/cantrips-audio-dsp?rev=a3bfe54713906ad00043d6c82095a44d9afda2c8)",
+ "orrery-time",
+ "procession 0.1.0 (git+https://github.com/signalsandsorcery/procession-timeline-engine?rev=8e005f82209ea6bf1a75ba081ecdfa0a90239bf8)",
+ "runepact",
+ "runepact-reader 0.1.0 (git+https://github.com/signalsandsorcery/runepact-contract?rev=a53fafe685cb7b8010ef38f800b3dc2e1142e951)",
+ "scriptorium-codec 0.3.0",
+ "wayfinder",
+]
+
+[[package]]
 name = "mixer"
 version = "0.1.0"
 dependencies = [
  "aethergate",
  "aethergate-cpal",
  "blueprint-testkit",
- "cantrips",
+ "cantrips 0.5.0 (git+https://github.com/signalsandsorcery/cantrips-audio-dsp?rev=01dbb434a370497dfe85cf21da0e8c8bc9e92e11)",
  "leyline-audio-graph",
  "runecraft-rt",
- "scriptorium-codec",
+ "scriptorium-codec 0.1.0",
 ]
 
 [[package]]
@@ -760,11 +783,11 @@ dependencies = [
  "aethergate",
  "aethergate-cpal",
  "blueprint-testkit",
- "cantrips",
+ "cantrips 0.5.0 (git+https://github.com/signalsandsorcery/cantrips-audio-dsp?rev=01dbb434a370497dfe85cf21da0e8c8bc9e92e11)",
  "cantrips-synth",
  "leyline",
  "runecraft-rt",
- "scriptorium-codec",
+ "scriptorium-codec 0.1.0",
 ]
 
 [[package]]
@@ -785,11 +808,11 @@ dependencies = [
  "aethergate",
  "aethergate-cpal",
  "blueprint-testkit",
- "cantrips",
+ "cantrips 0.5.0 (git+https://github.com/signalsandsorcery/cantrips-audio-dsp?rev=01dbb434a370497dfe85cf21da0e8c8bc9e92e11)",
  "leyline-audio-graph",
  "runecraft-core",
  "runecraft-rt",
- "scriptorium-codec",
+ "scriptorium-codec 0.1.0",
 ]
 
 [[package]]
@@ -810,12 +833,12 @@ dependencies = [
  "aethergate",
  "aethergate-cpal",
  "blueprint-testkit",
- "cantrips",
+ "cantrips 0.5.0 (git+https://github.com/signalsandsorcery/cantrips-audio-dsp?rev=01dbb434a370497dfe85cf21da0e8c8bc9e92e11)",
  "orrery-time",
- "procession",
+ "procession 0.1.0 (registry+https://github.com/rust-lang/crates.io-index)",
  "runecraft-core",
  "runecraft-rt",
- "scriptorium-codec",
+ "scriptorium-codec 0.1.0",
  "scriptorium-midi",
 ]
 
@@ -847,7 +870,7 @@ name = "plugin-clinic"
 version = "0.1.0"
 dependencies = [
  "blueprint-testkit",
- "cantrips",
+ "cantrips 0.5.0 (git+https://github.com/signalsandsorcery/cantrips-audio-dsp?rev=01dbb434a370497dfe85cf21da0e8c8bc9e92e11)",
  "plugin-host",
  "serde_json",
 ]
@@ -859,11 +882,11 @@ dependencies = [
  "aethergate",
  "aethergate-cpal",
  "blueprint-testkit",
- "cantrips",
+ "cantrips 0.5.0 (git+https://github.com/signalsandsorcery/cantrips-audio-dsp?rev=01dbb434a370497dfe85cf21da0e8c8bc9e92e11)",
  "runecraft-contracts",
  "runecraft-core",
  "runecraft-rt",
- "scriptorium-codec",
+ "scriptorium-codec 0.1.0",
  "serde_json",
  "summoner",
  "summoner-proto",
@@ -895,6 +918,14 @@ name = "procession"
 version = "0.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ad746578f56226a77503470230a42a9846b13476f6afea854492f0796a81c4e9"
+dependencies = [
+ "orrery-time",
+]
+
+[[package]]
+name = "procession"
+version = "0.1.0"
+source = "git+https://github.com/signalsandsorcery/procession-timeline-engine?rev=8e005f82209ea6bf1a75ba081ecdfa0a90239bf8#8e005f82209ea6bf1a75ba081ecdfa0a90239bf8"
 dependencies = [
  "orrery-time",
 ]
@@ -964,11 +995,41 @@ dependencies = [
 ]
 
 [[package]]
+name = "runepact"
+version = "0.1.0"
+source = "git+https://github.com/signalsandsorcery/runepact-contract?rev=a53fafe685cb7b8010ef38f800b3dc2e1142e951#a53fafe685cb7b8010ef38f800b3dc2e1142e951"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "runepact-reader"
 version = "0.1.0"
-source = "git+https://github.com/signalsandsorcery/runepact-contract?rev=fda3ff29079ed30c4b4a9a148b1492d0694e79f9#fda3ff29079ed30c4b4a9a148b1492d0694e79f9"
+source = "git+https://github.com/signalsandsorcery/runepact-contract?rev=61b87ff153e4f9a8647f91ee668c33839cdb4c25#61b87ff153e4f9a8647f91ee668c33839cdb4c25"
 dependencies = [
- "scriptorium-flac",
+ "scriptorium-flac 0.3.0 (git+https://github.com/signalsandsorcery/scriptorium-audio-media?rev=d4772ba61d26ce41a4ff82df4f6ec26f00d963cb)",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
+name = "runepact-reader"
+version = "0.1.0"
+source = "git+https://github.com/signalsandsorcery/runepact-contract?rev=a53fafe685cb7b8010ef38f800b3dc2e1142e951#a53fafe685cb7b8010ef38f800b3dc2e1142e951"
+dependencies = [
+ "scriptorium-flac 0.3.0 (git+https://github.com/signalsandsorcery/scriptorium-audio-media?rev=a995297530bf9ac4665e9e2530d6774d9ee6bc4c)",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
+name = "runepact-writer"
+version = "0.1.0"
+source = "git+https://github.com/signalsandsorcery/runepact-contract?rev=61b87ff153e4f9a8647f91ee668c33839cdb4c25#61b87ff153e4f9a8647f91ee668c33839cdb4c25"
+dependencies = [
+ "runepact-reader 0.1.0 (git+https://github.com/signalsandsorcery/runepact-contract?rev=61b87ff153e4f9a8647f91ee668c33839cdb4c25)",
+ "scriptorium-flac 0.3.0 (git+https://github.com/signalsandsorcery/scriptorium-audio-media?rev=d4772ba61d26ce41a4ff82df4f6ec26f00d963cb)",
  "serde_json",
  "sha2",
 ]
@@ -1010,9 +1071,19 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0a7a4717acb79407aff5407900bd5ba7dbe30fcc06ab0e986db8956fa1563429"
 
 [[package]]
-name = "scriptorium-flac"
+name = "scriptorium-codec"
 version = "0.3.0"
 source = "git+https://github.com/signalsandsorcery/scriptorium-audio-media?rev=e15064b7020c3aa3b624d60948500ee4cf1c130a#e15064b7020c3aa3b624d60948500ee4cf1c130a"
+
+[[package]]
+name = "scriptorium-flac"
+version = "0.3.0"
+source = "git+https://github.com/signalsandsorcery/scriptorium-audio-media?rev=a995297530bf9ac4665e9e2530d6774d9ee6bc4c#a995297530bf9ac4665e9e2530d6774d9ee6bc4c"
+
+[[package]]
+name = "scriptorium-flac"
+version = "0.3.0"
+source = "git+https://github.com/signalsandsorcery/scriptorium-audio-media?rev=d4772ba61d26ce41a4ff82df4f6ec26f00d963cb#d4772ba61d26ce41a4ff82df4f6ec26f00d963cb"
 
 [[package]]
 name = "scriptorium-midi"
@@ -1116,11 +1187,28 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a45c9b37f353e2af7d6d19bee9af91fb0c46dec0cdf92fa014e882ee916cb56b"
 
 [[package]]
+name = "song-from-text"
+version = "0.1.0"
+dependencies = [
+ "aethergate",
+ "aethergate-cpal",
+ "blueprint-testkit",
+ "cantrips-synth",
+ "leyline-audio-graph",
+ "minstrel-engine",
+ "orrery-time",
+ "procession 0.1.0 (registry+https://github.com/rust-lang/crates.io-index)",
+ "runecraft-rt",
+ "runepact-reader 0.1.0 (git+https://github.com/signalsandsorcery/runepact-contract?rev=61b87ff153e4f9a8647f91ee668c33839cdb4c25)",
+ "runepact-writer",
+]
+
+[[package]]
 name = "song-inspector"
 version = "0.1.0"
 dependencies = [
  "blueprint-testkit",
- "runepact-reader",
+ "runepact-reader 0.1.0 (git+https://github.com/signalsandsorcery/runepact-contract?rev=61b87ff153e4f9a8647f91ee668c33839cdb4c25)",
 ]
 
 [[package]]
@@ -1445,6 +1533,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3b1f9c3798725016c6ee5f2f57869ec0831e8bbc0ab0310a86e787e97f41389e"
 dependencies = [
  "unicode-ident",
+]
+
+[[package]]
+name = "wayfinder"
+version = "0.1.0"
+source = "git+https://github.com/signalsandsorcery/wayfinder-interactive-music?rev=e45723a371c46532e8cd04c5c0d85a65e31d7172#e45723a371c46532e8cd04c5c0d85a65e31d7172"
+dependencies = [
+ "orrery-time",
 ]
 
 [[package]]

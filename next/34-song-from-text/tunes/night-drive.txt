@@ -1,0 +1,26 @@
+# Night drive: two scenes and an ending.
+tempo 104
+
+track bass  saw -3
+track keys  soft -2
+track lead  bell -4
+track drums kit -2
+
+scene Verse 4 bars
+bass   c2 . . c2 . . eb2 . | ab1 . . ab1 . . g1 .
+keys   c4+eb4+g4 - | ab3+c4+eb4 -
+drums  k h . h s h . h
+
+scene Chorus 4 bars
+bass   f1 . f1 f1 . f1 . f1 | g1 . g1 g1 . g1 . b1
+keys   f3+ab3+c4 - | g3+b3+d4 -
+lead   c5 . ab4 . f4 . g4 ab4 | g4 - . d5 - . b4 .
+drums  k h o . s+c h k h
+
+scene End 2 bars
+bass   c2 - - -
+keys   c4+eb4+g4 - - .
+lead   . g5 eb5 c5 | . . . .
+drums  k . . .  | .
+
+order Verse Chorus Verse Chorus End
