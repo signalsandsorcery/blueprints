@@ -6,6 +6,9 @@
 //! Glyphwork comes first of all.
 //! `test.html` is the same page with the tests at the end of its script.
 //!
+//! A page that plays no sound takes none of the shared scripts: [`quiet_page`] is for it. Its `page/` has `worker.js`,
+//! which runs the module beside the page, and `reader.js`, which comes before `app.js`.
+//!
 //! Of Glyphwork a page gets the slider alone, `page/slider.js`. A page whose `app.js` names `Glyphwork` gets all of its
 //! widgets instead: `page/glyphwork.js`, a copy that nobody edits. `page/glyphwork.from` says where it is from, and a
 //! test compares the copy with the hash written there.
@@ -24,13 +27,25 @@ const SOURCE: &str = "https://github.com/signalsandsorcery/blueprints/blob/main"
 /// Build the page of the web crate in folder `web`, whose library is called `library`, and write
 /// `dist/<name>.html` and `dist/test.html` there. Prints what it did, and ends the program if it could not.
 pub fn page(web: &str, library: &str, name: &str) {
-    if let Err(error) = run(Path::new(web), library, name) {
+    done(run(Path::new(web), library, name, None));
+}
+
+/// [`page`] for a page that plays no sound. It has only its own scripts: `worker.js` goes where `index.html` names
+/// it, `reader.js` goes before `app.js`, and `test.js` after them in `test.html`. Each of `files` is a file of `page/`
+/// that the page carries with it: it goes where `index.html` has `/* <its name> */`, as base64.
+pub fn quiet_page(web: &str, library: &str, name: &str, files: &[&str]) {
+    done(run(Path::new(web), library, name, Some(files)));
+}
+
+fn done(built: Result<(), String>) {
+    if let Err(error) = built {
         eprintln!("build-page: {error}");
         std::process::exit(1);
     }
 }
 
-fn run(web: &Path, library: &str, name: &str) -> Result<(), String> {
+/// `quiet` is `None` for a page with sound, and for one without it the files that it carries.
+fn run(web: &Path, library: &str, name: &str, quiet: Option<&[&str]>) -> Result<(), String> {
     let shared = Path::new(env!("CARGO_MANIFEST_DIR"));
     let text = |folder: &Path, name: &str| {
         let text = read(&folder.join("page").join(name))?;
@@ -45,20 +60,31 @@ fn run(web: &Path, library: &str, name: &str) -> Result<(), String> {
     };
 
     let wasm = compile(web, library)?;
-    let app = both("sound.js", "app.js")?;
-    let widgets = match text(web, "app.js")?.contains("Glyphwork") {
-        true => "glyphwork.js",
-        false => "slider.js",
-    };
-    let app = format!("{}\n{app}", text(shared, widgets)?);
     let shell = text(web, "index.html")?;
     let shell = put(&shell, "/* style.css */", &text(web, "style.css")?)?;
-    let shell = put(
-        &shell,
-        "/* worklet.js */",
-        &both("worklet.js", "worklet.js")?,
-    )?;
     let shell = put(&shell, "/* engine.wasm */", &base64(&wasm))?;
+    let (shell, app, tests) = match quiet {
+        None => {
+            let app = both("sound.js", "app.js")?;
+            let widgets = match text(web, "app.js")?.contains("Glyphwork") {
+                true => "glyphwork.js",
+                false => "slider.js",
+            };
+            let app = format!("{}\n{app}", text(shared, widgets)?);
+            let worklet = both("worklet.js", "worklet.js")?;
+            let shell = put(&shell, "/* worklet.js */", &worklet)?;
+            (shell, app, both("test.js", "test.js")?)
+        }
+        Some(files) => {
+            let mut shell = put(&shell, "/* worker.js */", &text(web, "worker.js")?)?;
+            for file in files {
+                let bytes = read(&web.join("page").join(file))?;
+                shell = put(&shell, &format!("/* {file} */"), &base64(&bytes))?;
+            }
+            let app = format!("{}\n{}", text(web, "reader.js")?, text(web, "app.js")?);
+            (shell, app, format!("\n{}", text(web, "test.js")?))
+        }
+    };
 
     let shell = match shell.contains(FORMULA) {
         true => put(&shell, FORMULA, &formula(web)?)?,
@@ -73,7 +99,7 @@ fn run(web: &Path, library: &str, name: &str) -> Result<(), String> {
     );
     for (name, script) in [
         (format!("{name}.html"), app.clone()),
-        ("test.html".into(), app + &both("test.js", "test.js")?),
+        ("test.html".into(), app + &tests),
     ] {
         let html = put(&shell, "/* app.js */", &script)?;
         let path = dist.join(&name);

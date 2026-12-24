@@ -6,6 +6,8 @@ members = [
     "08-pedalboard/web",
     "09-plugin-host",
     "19-patch-bay",
+    "21-song-inspector",
+    "21-song-inspector/web",
     "22-plugin-clinic",
     "26-piano-roll",
     "26-piano-roll/web",
@@ -47,6 +49,7 @@ blueprint-web = { path = "../crates/blueprint-web" }
 # New crates that are not on crates.io yet, each by a commit on its public main branch:
 # name = { git = "https://github.com/signalsandsorcery/<repository>", rev = "<commit>" }
 cantrips-synth = { git = "https://github.com/signalsandsorcery/cantrips-audio-dsp", rev = "01dbb434a370497dfe85cf21da0e8c8bc9e92e11" }
+runepact-reader = { git = "https://github.com/signalsandsorcery/runepact-contract", rev = "fda3ff29079ed30c4b4a9a148b1492d0694e79f9" }
 scriptorium-midi = { git = "https://github.com/signalsandsorcery/scriptorium-audio-media", rev = "406ef72d53baaa439127a758f9b4979cf03eef91" }
 summoner = { git = "https://github.com/signalsandsorcery/summoner-plugin-host", rev = "515fbb026768d2ddaf844e771ee6767098d6a203" }
 summoner-proto = { git = "https://github.com/signalsandsorcery/summoner-plugin-host", rev = "515fbb026768d2ddaf844e771ee6767098d6a203" }

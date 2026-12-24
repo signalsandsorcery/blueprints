@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#14171b">
+<meta name="description" content="Open a song that Signals &amp; Sorcery Studio has published: its scenes, transitions, lengths and levels, and whether the file is whole. It is read in this page and sent nowhere.">
+<title>Song inspector</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%2314171b'/%3E%3Cpath d='M3 8h1M5 5v6M7 7v2M9 4v8' stroke='%2378b9c4' stroke-linecap='round'/%3E%3Ccircle cx='11' cy='9' r='2.5' fill='none' stroke='%23ffb765'/%3E%3C/svg%3E">
+<style>
+/* style.css */
+</style>
+</head>
+<body>
+<main class="machine">
+  <header>
+    <h1>Song inspector</h1>
+    <div class="switches"><button id="open">Open a song</button><button id="copy" hidden>Copy the report</button></div>
+    <input id="file" type="file" hidden>
+  </header>
+
+  <section class="drop" id="drop">
+    <p><b>Drop a song here</b> or <button id="choose">open one</button>: a file that ends in <code>.sasplay</code>.</p>
+    <p>It is read in this page and sent nowhere.</p>
+    <p class="tries">No song at hand? Look at <button id="example">an example</button> or at <button id="damaged">a damaged one</button>.</p>
+  </section>
+
+  <section class="verdict" id="verdict" role="status" hidden>
+    <h2></h2>
+    <p class="what"></p>
+    <p class="next"></p>
+  </section>
+
+  <div id="song" hidden>
+    <dl class="facts" id="facts"></dl>
+    <h3>From beginning to end</h3>
+    <div class="route" id="route" tabindex="0" role="group" aria-label="The scenes in their order"></div>
+    <h3>Scenes</h3>
+    <p class="note">A song file holds whole scenes and transitions, already mixed. There are no separate tracks in it.</p>
+    <div class="wide"><table id="scenes"><thead><tr><th>Scene</th><th>Length</th><th>Tempo</th><th>Loudest</th><th>Average</th></tr></thead><tbody></tbody></table></div>
+    <h3>Transitions</h3>
+    <p class="note">How long the sound between two scenes is. The marked ones are heard when the song plays by itself.</p>
+    <div class="wide" tabindex="0" role="group" aria-label="Transitions"><table id="joins"></table></div>
+  </div>
+</main>
+<details class="made">
+<summary>How it is made</summary>
+<!-- the formula -->
+</details>
+<script type="text/plain" id="worker">
+/* worker.js */
+</script>
+<script type="text/plain" id="engine">/* engine.wasm */</script>
+<script type="text/plain" id="song-file">/* example.sasplay */</script>
+<script type="module">
+/* app.js */
+</script>
+</body>
+</html>
