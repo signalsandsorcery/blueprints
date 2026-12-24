@@ -38,6 +38,9 @@ class EngineProcessor extends AudioWorkletProcessor {
     if (!taken) this.port.postMessage({ refused: true });
   }
 
+  // What else the page wants to know about the step announced last.
+  about() {}
+
   process(_, [[left, right]]) {
     const { engine, block } = this;
     for (let done = 0; done < left.length; done += block) {
@@ -50,7 +53,7 @@ class EngineProcessor extends AudioWorkletProcessor {
       this.rendered += block;
       // One message for each step, not for each block.
       while (engine.next_light()) {
-        this.port.postMessage({ step: engine.light_step(), frame: this.lead + engine.light_frame() });
+        this.port.postMessage({ ...this.about(engine), step: engine.light_step(), frame: this.lead + engine.light_frame() });
       }
     }
     return true;
