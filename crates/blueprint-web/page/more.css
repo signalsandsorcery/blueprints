@@ -1,0 +1,4 @@
+/* The way out of every page: the last line, under everything else. */
+.more { margin: 0; padding: 0 12px max(12px, env(safe-area-inset-bottom)); text-align: center; color: var(--quiet); font-size: .8rem; }
+.more a { display: inline-block; padding: 8px 10px; color: inherit; text-underline-offset: 3px; text-decoration-color: #ffffff55; }
+.more a:hover { color: var(--text); }

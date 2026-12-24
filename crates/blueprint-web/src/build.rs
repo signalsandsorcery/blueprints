@@ -14,6 +14,9 @@
 //! widgets instead: `page/glyphwork.js`, a copy that nobody edits. `page/glyphwork.from` says where it is from, and a
 //! test compares the copy with the hash written there.
 //!
+//! Every page ends with the same line: a link to the other examples and one to its own tutorial. No page writes it
+//! itself. [`page`] puts it in, and its looks are in `page/more.css`.
+//!
 //! A page whose `app.js` names `fileBytes` reads files. It gets `page/file.js`, which asks a file's size before its bytes, and
 //! its test gets `page/file-test.js`. That is so for a page without sound, too.
 
@@ -27,6 +30,8 @@ const TARGET: &str = "wasm32-unknown-unknown";
 const FORMULA: &str = "<!-- the formula -->";
 /// Where this repository's files can be read.
 const SOURCE: &str = "https://github.com/signalsandsorcery/blueprints/blob/main";
+/// Where all examples can be opened.
+const EXAMPLES: &str = "https://signalsandsorcery.com/examples/";
 
 /// Build the page of the web crate in folder `web`, whose library is called `library`, and write
 /// `dist/<name>.html` and `dist/test.html` there. Prints what it did, and ends the program if it could not.
@@ -68,8 +73,9 @@ fn run(web: &Path, library: &str, name: &str, quiet: Option<&[&str]>) -> Result<
     };
 
     let wasm = compile(web, library)?;
-    let shell = text(web, "index.html")?;
-    let shell = put(&shell, "/* style.css */", &text(web, "style.css")?)?;
+    let shell = with_more(&text(web, "index.html")?, web)?;
+    let style = format!("{}{}", text(web, "style.css")?, text(shared, "more.css")?);
+    let shell = put(&shell, "/* style.css */", &style)?;
     let shell = put(&shell, "/* engine.wasm */", &base64(&wasm))?;
     let (shell, app, tests) = match quiet {
         None => {
@@ -353,6 +359,36 @@ fn formula(web: &Path) -> Result<String, String> {
     Ok(html(section, &address(folder)?))
 }
 
+/// `index.html` with the line that leads on from here: to all examples, and to the blueprint's tutorial, or to its README
+/// if it has none. It is the last thing on the page, so it is the last stop of the Tab key and takes no room from the
+/// controls. It opens another tab, because leaving the page would end the sound and lose what was made.
+fn with_more(index: &str, web: &Path) -> Result<String, String> {
+    let body = index.split("<script").next().unwrap_or(index);
+    let end = ["</details>", "</main>"]
+        .iter()
+        .filter_map(|tag| Some(body.rfind(tag)? + tag.len()))
+        .max()
+        .ok_or("index.html must have <main> before its first script")?;
+    let link = |to: &str, words: &str| {
+        format!(
+            "<a href=\"{to}\" target=\"_blank\" rel=\"noopener\" title=\"Opens in another tab\">{words}</a>\n"
+        )
+    };
+    let folder = web.canonicalize().map_err(|e| e.to_string())?;
+    let folder = folder.parent().ok_or("the web crate has no parent")?;
+    let text = [("TUTORIAL.md", "Tutorial"), ("README.md", "Source")]
+        .into_iter()
+        .find(|(name, _)| folder.join(name).is_file());
+    let mut links = link(EXAMPLES, "More examples");
+    if let Some((name, words)) = text {
+        links += &link(&format!("{}{name}", address(folder)?), words);
+    }
+    let (before, after) = index.split_at(end);
+    Ok(format!(
+        "{before}\n<nav class=\"more\" aria-label=\"Other pages\">\n{links}</nav>{after}"
+    ))
+}
+
 /// Where a blueprint's files can be read, from its folder: a blueprint is in `blueprints/`, or in `next/` while it is
 /// ahead of a release.
 fn address(blueprint: &Path) -> Result<String, String> {
@@ -542,6 +578,57 @@ mod tests {
         for name in ["rounds", "play", "rate", "f", "ef", "memory", "set_speed"] {
             assert!(!is_from_c(name), "{name}");
         }
+    }
+
+    #[test]
+    fn every_page_leads_on_to_the_other_examples_and_to_its_tutorial() {
+        let shared = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let root = shared.join("../..").canonicalize().unwrap();
+        let mut pages = 0;
+        for shelf in ["blueprints", "next"] {
+            for blueprint in fs::read_dir(root.join(shelf)).unwrap() {
+                let folder = blueprint.unwrap().path();
+                let web = folder.join("web");
+                let Ok(index) = fs::read_to_string(web.join("page/index.html")) else {
+                    continue;
+                };
+                pages += 1;
+                let name = folder.file_name().unwrap().to_str().unwrap();
+                assert!(!index.contains("class=\"more\""), "{name} has its own");
+                let page = with_more(&index.replace("\r\n", "\n"), &web).unwrap();
+                assert_eq!(page.matches("<nav class=\"more\"").count(), 1, "{name}");
+                let (before, rest) = page.split_once("<nav class=\"more\"").unwrap();
+                let (line, after) = rest.split_once("</nav>").unwrap();
+                for to in [
+                    EXAMPLES.to_string(),
+                    format!("{SOURCE}/{shelf}/{name}/TUTORIAL.md"),
+                ] {
+                    let link = format!("<a href=\"{to}\" target=\"_blank\" rel=\"noopener\"");
+                    assert_eq!(line.matches(&link).count(), 1, "{name}: {to}");
+                }
+                assert!(line.contains(">Tutorial</a>"), "{name}");
+                // Under all controls, and the last stop of the Tab key.
+                assert!(before.contains("</main>"), "{name}");
+                let body = after.split("<script").next().unwrap();
+                let shown = body.split("<template").next().unwrap();
+                for stop in ["<button", "<input", "<select", "<a ", "tabindex"] {
+                    assert!(!shown.contains(stop), "{name}: {stop} after the line");
+                }
+            }
+        }
+        assert!(pages >= 20, "only {pages} pages were found");
+        // With nothing to read about it there is only the first link, and without a tutorial the second is to the README.
+        let folder = env::temp_dir().join(format!("blueprint-web-more-{}", std::process::id()));
+        fs::create_dir_all(folder.join("web")).unwrap();
+        let alone = with_more("<main></main>", &folder.join("web"));
+        fs::write(folder.join("README.md"), "").unwrap();
+        let source = with_more("<main></main>", &folder.join("web"));
+        fs::remove_dir_all(&folder).unwrap();
+        assert_eq!(alone.unwrap().matches("<a ").count(), 1);
+        let source = source.unwrap();
+        assert_eq!(source.matches("<a ").count(), 2);
+        assert!(source.contains("/README.md\"") && source.contains(">Source</a>"));
+        assert!(with_more("no page", shared).is_err());
     }
 
     #[test]
