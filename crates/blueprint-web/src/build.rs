@@ -13,8 +13,9 @@
 //! Of Glyphwork a page gets the slider alone, `page/slider.js`. A page whose `app.js` names `Glyphwork` gets the
 //! widgets that it names instead, as `Glyphwork.bindKnob` or in `const { bindKnob, bindLine } = Glyphwork;`. Each
 //! widget is a file of `page/glyphwork/`. A page that uses what no widget has gets `page/glyphwork.js`, which is all of
-//! Glyphwork, and a name that Glyphwork does not have stops the build. All of these are copies that nobody edits:
-//! `page/glyphwork.from` says where they are from, and a test compares them with the hashes written there.
+//! Glyphwork, and so does a page that hands `Glyphwork` on or gives it another name. A name that Glyphwork does not have
+//! stops the build. All of these are copies that nobody edits: `page/glyphwork.from` says where they are from, and a test
+//! compares them with the hashes written there.
 //!
 //! Every page ends with the same line: a link to the other examples and one to its own tutorial. No page writes it
 //! itself. [`page`] puts it in, and its looks are in `page/more.css`.
@@ -150,8 +151,11 @@ fn parts(shared: &Path) -> Result<Vec<String>, String> {
 }
 
 /// The parts with every name that `app` takes from `Glyphwork`, as one script. It is `whole` when a name is in no part
-/// but there, and when `app` takes nothing by name.
+/// but there, and when `app` does more with `Glyphwork` than take from it by name.
 fn widgets(app: &str, parts: &[String], whole: &str) -> Result<String, String> {
+    if !by_name_alone(app) {
+        return Ok(whole.into());
+    }
     let parts: Vec<(&str, Vec<&str>)> = parts.iter().map(|part| (&**part, given(part))).collect();
     let mut wanted = Vec::new();
     for name in named(app) {
@@ -183,6 +187,20 @@ fn widgets(app: &str, parts: &[String], whole: &str) -> Result<String, String> {
     }
     let texts: Vec<&str> = chosen.iter().map(|(part, _)| *part).collect();
     Ok(texts.join("\n"))
+}
+
+/// Whether [`named`] sees everything that a script does with `Glyphwork`. A script that hands it on, or calls it something
+/// else, can take a widget from it that nobody sees here. Lines of comment do not count.
+fn by_name_alone(app: &str) -> bool {
+    let mut code = app
+        .lines()
+        .filter(|line| !line.trim_start().starts_with("//"));
+    code.all(|line| {
+        line.match_indices("Glyphwork").all(|(at, name)| {
+            let (before, after) = (&line[..at], &line[at + name.len()..]);
+            after.starts_with('.') || (before.ends_with("} = ") && after.starts_with(';'))
+        })
+    })
 }
 
 /// What a script takes from `Glyphwork` by name, each name once.
@@ -887,6 +905,14 @@ mod tests {
             page("// Glyphwork's widgets\nuse(Glyphwork);").unwrap(),
             whole
         );
+        // What is taken by a way that the build cannot follow could be any of them.
+        for app in [
+            "Glyphwork.bindKnob(a);\nconst all = Glyphwork;\nall.bindMeter(b);",
+            "Glyphwork.bindKnob(a);\nmeter(Glyphwork, b);",
+            "Glyphwork.bindKnob(a);\nGlyphwork['bindMeter'](b);",
+        ] {
+            assert_eq!(page(app).unwrap(), whole, "{app}");
+        }
         // A widget without a file, and a slip of the pen.
         for name in ["bindNothing", "ratioScales"] {
             let error = page(&format!("Glyphwork.bindKnob(a); Glyphwork.{name}(b);")).unwrap_err();
