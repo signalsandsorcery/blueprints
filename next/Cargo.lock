@@ -592,6 +592,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "looper-web"
+version = "0.1.0"
+dependencies = [
+ "aethergate-web 0.1.0",
+ "blueprint-testkit",
+ "blueprint-web",
+ "looper",
+ "runecraft-rt",
+]
+
+[[package]]
 name = "mach2"
 version = "0.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"

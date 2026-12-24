@@ -1,4 +1,5 @@
-//! The looper's command line: type phrases and record them, or play the demo, or save it.
+//! The looper's command line: type phrases and record them, or play the demo, or save it. The pads to press with a finger
+//! are on the page in `web/`.
 
 #![forbid(unsafe_code)]
 

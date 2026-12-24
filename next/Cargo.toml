@@ -5,6 +5,7 @@ members = [
     "04-slow-downer",
     "04-slow-downer/web",
     "07-looper",
+    "07-looper/web",
     "08-pedalboard",
     "08-pedalboard/web",
     "09-plugin-host",

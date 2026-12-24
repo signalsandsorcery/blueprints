@@ -1,7 +1,7 @@
 # Blueprint 07: the looper
 
 Play a few notes, and they come round again. Play over them, layer on layer, and take the last one off, while the sound never
-stops. In a terminal for now: a web page with eight pads comes next. It is built only from Signals & Sorcery crates.
+stops. In a browser with eight pads, or in a terminal. It is built only from Signals & Sorcery crates.
 
 - **You cannot play a wrong note.** The pads have the drums, or the notes A, C, D, E and G and no others.
 - **Up to four layers** of one, two or four bars. Recording starts on the bar, after one bar that counts in.
@@ -24,6 +24,7 @@ part** = looper. Every component is a Rust crate that you can use in your own ap
 | [`cantrips`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/b5a6abf9b870975451c5b6f2e52d2167bf1e9650/crates/cantrips) at `b5a6abf` | A limiter | Keeps four layers, your hands and the beat together below full level. | [`src/engine.rs`](src/engine.rs) |
 | [`aethergate`](https://crates.io/crates/aethergate) 0.1.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | The audio callback | Is the one interface the engine is written for. It also runs the engine with no device, for tests and for the file. | [`src/engine.rs`](src/engine.rs) |
 | [`aethergate-cpal`](https://crates.io/crates/aethergate-cpal) 0.1.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | Loudspeakers on a computer | Plays the engine on Windows, macOS and Linux. | [`src/main.rs`](src/main.rs) |
+| [`aethergate-web`](https://crates.io/crates/aethergate-web) 0.1.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | Loudspeakers in a browser | Plays the same engine in a web page. | [`web/src/lib.rs`](web/src/lib.rs) |
 | [`runecraft-core`](https://crates.io/crates/runecraft-core) 0.4.1 ([source](https://github.com/signalsandsorcery/runecraft-audio-core)) | A queue with no lock | Carries pads, buttons and empty tapes to the audio thread, and brings used tapes and reports back. | [`src/engine.rs`](src/engine.rs) |
 | [`runecraft-rt`](https://crates.io/crates/runecraft-rt) 0.4.1 ([source](https://github.com/signalsandsorcery/runecraft-audio-core)) | A guard for the audio thread | Stops the program if the audio callback ever asks for memory. | [`src/main.rs`](src/main.rs) |
 | [`scriptorium-codec`](https://crates.io/crates/scriptorium-codec) 0.1.0 ([source](https://github.com/signalsandsorcery/scriptorium-audio-media)) | Audio files | Writes the demo as a WAV file. | [`src/demo.rs`](src/demo.rs) |
@@ -60,6 +61,22 @@ It plays on Windows, macOS and Linux through the system's default output device.
 | `mute 1`, `level 1 0.5` | A layer is silent, or half as loud. |
 | `play`, `stop`, `clear`, `beat`, `tempo 120`, `q` | Go, halt, take all layers away, the beat on and off, the tempo, the end. |
 
+## Run it in a browser
+
+[`web/`](web/) is the same engine in a web page: eight pads for the mouse, for several fingers, or for the keys 1 to 8.
+Each layer is a disc with its sound around it and a hand that goes round.
+However quickly a finger leaves a pad, its note lasts 0.12 seconds, so a tap on a phone is heard.
+
+```sh
+cargo run --release -p looper-web         # writes 07-looper/web/dist/looper.html
+```
+
+The result is one HTML file with everything in it. Put it on any web host that serves `https`, or double-click it. The build
+also writes `web/dist/test.html`, the same page with one more button, which works the real controls and reports.
+
+`cargo test --release -p looper-web` calls the engine's functions in the order the page does, and counts that a minute of
+playing and recording asks for no memory in the callback.
+
 ## How it works
 
 ```text
@@ -83,7 +100,10 @@ It plays on Windows, macOS and Linux through the system's default output device.
    before the first bar come in, and they were on the tape before the first round began.
 4. **It is written and read in one callback.** What the instrument plays goes onto the tape first, and then the loop reads.
    The loop gets the instrument alone, not the beat and not the layers that come round.
-5. **A layer is one recording, and nothing is added into an old one.** So Undo is exact, and costs nothing: the last layer fades
+5. **What lies over the edges of a loop.** A tape keeps the 10 ms from before its first frame, and they come in at the end of every
+   round, while the sound that is there fades out. It also keeps a few frames from behind its last one: one of them is read when
+   a round is a frame longer than the recording, and it is almost silent by then.
+6. **A layer is one recording, and nothing is added into an old one.** So Undo is exact, and costs nothing: the last layer fades
    out in 10 ms and stays where it is until you record again.
 
 | File | What it holds | Crates |
@@ -140,7 +160,7 @@ What this app needed and does not have. The first part is for the crates' owners
 | It records its own pads, and no microphone or guitar. | One purpose. Blueprint 20, the demo tape, records what comes in. |
 | The tempo is fixed as long as there are layers. | They were played in it. Another tempo needs a time-stretch. |
 | Four layers, and at most four bars each. | The memory is known before the callback needs it. |
-| Your layers are gone when you end the app. | They are kept by the audio side alone. |
+| Your layers are gone when you close the page or end the app, or when the browser takes the sound away from the page, as a phone can. The page says so. | They are kept by the audio side alone. |
 | `--save` writes the demo and not what you have played. | The app keeps layers, not a performance. |
 | The four sounds and the beat are our own numbers. | The checks measure samples. Nobody has judged them by ear yet. |
 | `--demo` and playing by hand were not run through a loudspeaker for this version. | The checks run with no device. |

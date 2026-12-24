@@ -1,4 +1,4 @@
-# Build a looper in nine steps
+# Build a looper in ten steps
 
 Each step is about one component and ends with something you can hear or see. The code is the app's own, cut to the lines that
 matter; `// …` stands for lines left out. The commands run the finished app, so you need not type the code to hear a step.
@@ -220,6 +220,26 @@ stream
 
 ```sh
 cargo run --release -p looper -- --tempo 120 --save loop.wav
+```
+
+## Step 10: a web page
+
+Component: [`aethergate-web`](https://crates.io/crates/aethergate-web), loudspeakers in a browser.
+
+The browser's audio thread asks for 128 frames at a time. `WebRunner` takes the same `Process` and renders them.
+
+From [`web/src/lib.rs`](web/src/lib.rs):
+
+```rust
+let runner = WebRunner::new(process, sample_rate, 2, MAX_FRAMES);
+```
+
+The page shows what the engine reports, at the moment when you hear it. So the hand of a layer is at the top when its bar begins.
+
+**Hear it.** This writes one HTML file and prints where. Open it, press Record, and after one bar play the pads:
+
+```sh
+cargo run --release -p looper-web
 ```
 
 ## Where to go next
