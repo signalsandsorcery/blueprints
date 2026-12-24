@@ -32,6 +32,8 @@ members = [
     "33-play-it-in/web",
     "34-song-from-text",
     "34-song-from-text/web",
+    "36-tracks-from-disk",
+    "36-tracks-from-disk/web",
 ]
 
 [workspace.package]
