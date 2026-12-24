@@ -13,7 +13,7 @@ use blueprint_testkit::as_callback;
 use orrery_time::{MeterChange, TempoChange, TempoMap};
 use play_it_in::engine::{self, Control, TEMPOS};
 use play_it_in::midi;
-use play_it_in::phrase::{Document, Ends, Grid, Note, ROUND, Ticks};
+use play_it_in::phrase::{Document, Ends, Grid, MOST_NOTES, Note, ROUND, Ticks};
 use play_it_in::selftest;
 use scriptorium_codec::encode_wav;
 
@@ -79,14 +79,22 @@ struct Args {
     help: bool,
 }
 
+/// The text for a sentence: only its beginning if it is long, and with nothing in it that moves a terminal's cursor.
+fn shown(text: &str) -> String {
+    const LETTERS: usize = 60;
+    let start: String = text.chars().take(LETTERS).collect();
+    let more = if start.len() < text.len() { "…" } else { "" };
+    format!("{}{more}", start.escape_debug())
+}
+
 fn number(text: &str) -> Result<f64, String> {
     let value: f64 = text
         .parse()
-        .map_err(|_| format!("{text} is not a number"))?;
+        .map_err(|_| format!("{} is not a number", shown(text)))?;
     if value.is_finite() {
         Ok(value)
     } else {
-        Err(format!("{text} is not a number"))
+        Err(format!("{} is not a number", shown(text)))
     }
 }
 
@@ -172,6 +180,21 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
     Ok(out)
 }
 
+/// The largest file of strokes that is opened, in bytes. As many strokes as there may be need far less.
+const LARGEST: u64 = 1 << 20;
+
+fn read_strokes(path: &str) -> Result<Vec<Stroke>, String> {
+    let problem = |e: std::io::Error| format!("could not read {path}: {e}");
+    // Before it is read: no memory is taken for a file that is refused anyway.
+    let size = std::fs::metadata(path).map_err(problem)?.len();
+    if size > LARGEST {
+        return Err(format!(
+            "{path} has {size} bytes, and the most is {LARGEST}"
+        ));
+    }
+    strokes(&std::fs::read_to_string(path).map_err(problem)?)
+}
+
 /// The strokes of a text: one a line.
 fn strokes(text: &str) -> Result<Vec<Stroke>, String> {
     let mut all = Vec::new();
@@ -180,7 +203,7 @@ fn strokes(text: &str) -> Result<Vec<Stroke>, String> {
         if words.is_empty() || words[0].starts_with('#') {
             continue;
         }
-        let wrong = |why: &str| format!("line {number_of}: {why}: {line}");
+        let wrong = |why: &str| format!("line {number_of}: {why}: {}", shown(line));
         if !(3..=4).contains(&words.len()) {
             return Err(wrong(
                 "a stroke is the second down, the second up, the key, and how hard if you like",
@@ -209,6 +232,11 @@ fn strokes(text: &str) -> Result<Vec<Stroke>, String> {
             .any(|before: &Stroke| before.key == key && down < before.up && before.down < up)
         {
             return Err(wrong("this key is still down from a stroke before"));
+        }
+        if all.len() == MOST_NOTES {
+            return Err(format!(
+                "line {number_of}: there are more than {MOST_NOTES} strokes"
+            ));
         }
         all.push(Stroke {
             down,
@@ -396,8 +424,7 @@ fn run(args: &Args) -> Result<(), String> {
     let Some(path) = &args.keys else {
         return Err("give the strokes with --keys, or see --help".into());
     };
-    let text = std::fs::read_to_string(path).map_err(|e| format!("could not read {path}: {e}"))?;
-    let strokes = strokes(&text)?;
+    let strokes = read_strokes(path)?;
     let (mut session, document) = play_in(args, &strokes)?;
     let view = describe(args, &document, strokes.len())?;
     if let Some(path) = &args.save {
@@ -556,6 +583,37 @@ mod tests {
         ] {
             assert_eq!(strokes(line).unwrap_err(), words);
         }
+    }
+
+    #[test]
+    fn a_file_that_is_no_list_of_strokes_gets_a_short_sentence() {
+        let long = "9".repeat(100_000);
+        for text in [
+            long.as_str(),
+            &format!("{long} 1 60"),
+            &format!("0 1 {long}"),
+        ] {
+            let error = strokes(text).unwrap_err();
+            assert!(error.chars().count() < 250, "{}", error.len());
+        }
+        assert!(!strokes("\u{1b}[2J 1 60").unwrap_err().contains('\u{1b}'));
+
+        let many: String = (0..=MOST_NOTES)
+            .map(|i| format!("{i} {i}.5 60\n"))
+            .collect();
+        assert_eq!(
+            strokes(&many).unwrap_err(),
+            "line 1025: there are more than 1024 strokes"
+        );
+
+        let file = std::env::temp_dir().join(format!("strokes-{}.txt", std::process::id()));
+        std::fs::write(&file, vec![b'#'; LARGEST as usize + 1]).unwrap();
+        let error = read_strokes(&file.to_string_lossy()).unwrap_err();
+        std::fs::remove_file(&file).unwrap();
+        assert!(
+            error.ends_with("has 1048577 bytes, and the most is 1048576"),
+            "{error}"
+        );
     }
 
     /// At 120 beats a minute a beat is half a second. Three strokes: 30 ms late on the second beat, 20 ms early on
