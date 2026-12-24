@@ -6,7 +6,7 @@ released on crates.io. So this folder is a workspace of its own, and it names th
 
 | Blueprint | What it is | What it waits for |
 | --- | --- | --- |
-| [09: plug-in host](09-plugin-host/) | Open one VST3 plug-in, play it, see its window, and keep its sound in a file. When it crashes, the program goes on and brings it back. In a terminal. [Tutorial](09-plugin-host/TUTORIAL.md) | `summoner-scan` on crates.io, and Summoner 0.4.3 |
+| [09: plug-in host](09-plugin-host/) | Open one VST3 plug-in, or on macOS an Audio Unit, play it, see its window, and keep its sound in a file. When it crashes, the program goes on and brings it back. In a terminal. [Tutorial](09-plugin-host/TUTORIAL.md) | `summoner-scan` on crates.io, and Summoner 0.4.3 |
 | [32: build your own synth](32-build-your-own-synth/) | A classic synthesizer: oscillator, noise, filter, envelope and LFO, seventeen controls, sixteen notes. Its one voice is fifty lines that you can change. In a terminal and in a web page. [Tutorial](32-build-your-own-synth/TUTORIAL.md) | `cantrips-synth`, the synth kit, on crates.io |
 
 ## How it differs from `blueprints/`

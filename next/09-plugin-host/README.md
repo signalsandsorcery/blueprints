@@ -3,7 +3,8 @@
 Open one audio plug-in, hear it at once, see its window, and keep its sound in a file. The plug-in runs in a program of
 its own: when it crashes, this one says so, goes on, and brings the plug-in back with its sound.
 
-- Any VST3 plug-in, instrument or effect, that you name by its path. It never looks into the system's plug-in folders.
+- Any VST3 plug-in, instrument or effect, that you name by its path; on macOS an Audio Unit (`.component`) too. It never
+  looks into the system's plug-in folders.
 - An instrument plays a built-in phrase, or the keys you type: `asdf` is C D E F.
 - An effect works on a plucked sound that the program makes itself.
 - `window` opens the plug-in's own window. `save` and `load` keep and bring back its sound.
@@ -130,7 +131,8 @@ plug-ins, and three more: one that hangs while it plays, one that hangs while it
 cargo run --release --locked -p plugin-host -- --self-test --host <summoner-host> --plug-ins <folder with summoner-lab-synth.vst3>
 ```
 
-Checked on Windows 11 with Rust 1.99.1. The self-test was also run against seven deliberately broken programs: the sound that
+Checked on Windows 11 and on macOS (Apple silicon) with Rust 1.99.1. On macOS four of the lab's Audio Units were also opened
+and rendered by hand; the self-test has none. The self-test was also run against seven deliberately broken programs: the sound that
 was read not given back, a loaded sound not sent, the end of a note lost, the new chain after a crash not played, the effect
 given no sound, the window never closed, and a hang called a crash. At least one check failed each time; the last one shows
 only with the lab plug-ins.
