@@ -276,3 +276,32 @@ fn no_other_rate_is_taken() {
     assert!(!start(44_100) && output(0).is_null() && !load() && !play());
     assert!(start(48_000) && !output(1).is_null() && output(2).is_null());
 }
+
+/// The tunes that the page offers, by name, as `own` in `app.js` reads them.
+fn offered() -> Vec<(&'static str, &'static str)> {
+    include_str!("../page/index.html")
+        .split("<script type=\"text/plain\" data-tune=\"")
+        .skip(1)
+        .map(|part| {
+            let (name, rest) = part.split_once("\">\n").expect("a name and a new line");
+            (name, rest.split_once("</script>").expect("an end").0)
+        })
+        .collect()
+}
+
+#[test]
+fn the_pages_night_drive_is_the_one_that_the_command_line_writes() {
+    let tunes = offered();
+    let night_drive = tunes.iter().find(|(name, _)| *name == "Night drive");
+    assert_eq!(night_drive.expect("the page has it").1, NIGHT_DRIVE);
+}
+
+#[test]
+fn every_tune_that_the_page_offers_becomes_a_song() {
+    let tunes = offered();
+    assert!(tunes.len() >= 3, "{}", tunes.len());
+    for (name, words) in tunes {
+        let answer = ask(words, compose);
+        assert!(answer.starts_with("{\"song\":true,"), "{name}: {answer}");
+    }
+}
