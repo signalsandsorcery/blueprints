@@ -53,16 +53,14 @@ const COMMANDS: &str = "  play            the built-in phrase
 
 /// How to get Summoner's host program: the same commit that `next/Cargo.toml` names.
 const BUILD_THE_HOST: &str = "\
-Build it once, in a Bash shell (Git Bash on Windows). It fetches Steinberg's VST3 SDK:
+Build it once, with git and a C++ compiler. It fetches Steinberg's VST3 SDK:
 
   git clone https://github.com/signalsandsorcery/summoner-plugin-host
   cd summoner-plugin-host
-  git checkout 9c6ed56057758f9f6d6da409b8cac8b951dc7066
-  export SUMMONER_VST3_SDK_CACHE=\"$PWD/target.noindex/sdk-cache/vst3sdk\"
-  tools/fetch-vst3-subs.sh --superproject
-  cargo build --release --locked -p summoner-host --features release-loading
+  git checkout 515fbb026768d2ddaf844e771ee6767098d6a203
+  cargo build-host
 
-Then name it: --host summoner-plugin-host/target/release/summoner-host
+Its last line says where the program is. Name it: --host summoner-plugin-host/target.noindex/host/summoner-host
 ";
 
 #[derive(Default)]

@@ -716,7 +716,7 @@ name = "plugin-clinic"
 version = "0.1.0"
 dependencies = [
  "blueprint-testkit",
- "cantrips 0.5.0 (registry+https://github.com/rust-lang/crates.io-index)",
+ "cantrips",
  "plugin-host",
  "serde_json",
 ]
@@ -956,7 +956,7 @@ checksum = "a45c9b37f353e2af7d6d19bee9af91fb0c46dec0cdf92fa014e882ee916cb56b"
 [[package]]
 name = "summoner"
 version = "0.4.3"
-source = "git+https://github.com/signalsandsorcery/summoner-plugin-host?rev=9c6ed56057758f9f6d6da409b8cac8b951dc7066#9c6ed56057758f9f6d6da409b8cac8b951dc7066"
+source = "git+https://github.com/signalsandsorcery/summoner-plugin-host?rev=515fbb026768d2ddaf844e771ee6767098d6a203#515fbb026768d2ddaf844e771ee6767098d6a203"
 dependencies = [
  "runecraft-contracts",
  "runecraft-ipc",
@@ -971,7 +971,7 @@ dependencies = [
 [[package]]
 name = "summoner-plugin"
 version = "0.4.3"
-source = "git+https://github.com/signalsandsorcery/summoner-plugin-host?rev=9c6ed56057758f9f6d6da409b8cac8b951dc7066#9c6ed56057758f9f6d6da409b8cac8b951dc7066"
+source = "git+https://github.com/signalsandsorcery/summoner-plugin-host?rev=515fbb026768d2ddaf844e771ee6767098d6a203#515fbb026768d2ddaf844e771ee6767098d6a203"
 dependencies = [
  "loom",
  "runecraft-rt",
@@ -981,7 +981,7 @@ dependencies = [
 [[package]]
 name = "summoner-proto"
 version = "0.4.3"
-source = "git+https://github.com/signalsandsorcery/summoner-plugin-host?rev=9c6ed56057758f9f6d6da409b8cac8b951dc7066#9c6ed56057758f9f6d6da409b8cac8b951dc7066"
+source = "git+https://github.com/signalsandsorcery/summoner-plugin-host?rev=515fbb026768d2ddaf844e771ee6767098d6a203#515fbb026768d2ddaf844e771ee6767098d6a203"
 dependencies = [
  "orrery-time",
  "runecraft-contracts",
@@ -992,7 +992,7 @@ dependencies = [
 [[package]]
 name = "summoner-rt"
 version = "0.4.3"
-source = "git+https://github.com/signalsandsorcery/summoner-plugin-host?rev=9c6ed56057758f9f6d6da409b8cac8b951dc7066#9c6ed56057758f9f6d6da409b8cac8b951dc7066"
+source = "git+https://github.com/signalsandsorcery/summoner-plugin-host?rev=515fbb026768d2ddaf844e771ee6767098d6a203#515fbb026768d2ddaf844e771ee6767098d6a203"
 dependencies = [
  "loom",
  "orrery-time",
@@ -1004,7 +1004,7 @@ dependencies = [
 [[package]]
 name = "summoner-scan"
 version = "0.4.3"
-source = "git+https://github.com/signalsandsorcery/summoner-plugin-host?rev=9c6ed56057758f9f6d6da409b8cac8b951dc7066#9c6ed56057758f9f6d6da409b8cac8b951dc7066"
+source = "git+https://github.com/signalsandsorcery/summoner-plugin-host?rev=515fbb026768d2ddaf844e771ee6767098d6a203#515fbb026768d2ddaf844e771ee6767098d6a203"
 dependencies = [
  "runecraft-contracts",
  "runecraft-ipc",
@@ -1018,7 +1018,7 @@ dependencies = [
 [[package]]
 name = "summoner-sys"
 version = "0.4.3"
-source = "git+https://github.com/signalsandsorcery/summoner-plugin-host?rev=9c6ed56057758f9f6d6da409b8cac8b951dc7066#9c6ed56057758f9f6d6da409b8cac8b951dc7066"
+source = "git+https://github.com/signalsandsorcery/summoner-plugin-host?rev=515fbb026768d2ddaf844e771ee6767098d6a203#515fbb026768d2ddaf844e771ee6767098d6a203"
 dependencies = [
  "libc",
  "runecraft-rt",
@@ -1029,7 +1029,7 @@ dependencies = [
 [[package]]
 name = "summoner-testkit"
 version = "0.4.3"
-source = "git+https://github.com/signalsandsorcery/summoner-plugin-host?rev=9c6ed56057758f9f6d6da409b8cac8b951dc7066#9c6ed56057758f9f6d6da409b8cac8b951dc7066"
+source = "git+https://github.com/signalsandsorcery/summoner-plugin-host?rev=515fbb026768d2ddaf844e771ee6767098d6a203#515fbb026768d2ddaf844e771ee6767098d6a203"
 dependencies = [
  "runecraft-ipc",
  "runecraft-rt",

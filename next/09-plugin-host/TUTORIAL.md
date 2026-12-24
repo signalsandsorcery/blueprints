@@ -11,7 +11,7 @@ talks to it.
 
 ## Step 1: a plug-in that needs no plug-in
 
-Component: [`summoner-testkit`](https://github.com/signalsandsorcery/summoner-plugin-host/tree/9c6ed56057758f9f6d6da409b8cac8b951dc7066/crates/summoner-testkit), a stand-in for the host program.
+Component: [`summoner-testkit`](https://github.com/signalsandsorcery/summoner-plugin-host/tree/515fbb026768d2ddaf844e771ee6767098d6a203/crates/summoner-testkit), a stand-in for the host program.
 
 Start with something that always works. The stand-in speaks the same language as the real host program, but its plug-ins are
 one line of arithmetic. Our own program becomes the stand-in when it is started with a certain environment variable, so there
@@ -34,7 +34,7 @@ cargo run --release --locked -p plugin-host -- --self-test
 
 ## Step 2: what is in the file
 
-Component: [`summoner-scan`](https://github.com/signalsandsorcery/summoner-plugin-host/tree/9c6ed56057758f9f6d6da409b8cac8b951dc7066/crates/summoner-scan), a look into a plug-in file.
+Component: [`summoner-scan`](https://github.com/signalsandsorcery/summoner-plugin-host/tree/515fbb026768d2ddaf844e771ee6767098d6a203/crates/summoner-scan), a look into a plug-in file.
 
 A plug-in file is a stranger's program, and one file can hold several plug-ins. So another process opens it, with a time limit.
 Whatever happens there, the answer is a value here.
@@ -54,7 +54,7 @@ cargo run --release --locked -p plugin-host -- --host <summoner-host> <plug-in.v
 
 ## Step 3: name the plug-in
 
-Component: [`summoner-proto`](https://github.com/signalsandsorcery/summoner-plugin-host/tree/9c6ed56057758f9f6d6da409b8cac8b951dc7066/crates/summoner-proto), the words both programs speak.
+Component: [`summoner-proto`](https://github.com/signalsandsorcery/summoner-plugin-host/tree/515fbb026768d2ddaf844e771ee6767098d6a203/crates/summoner-proto), the words both programs speak.
 
 A VST3 plug-in is named by its file and its class id, 32 hexadecimal digits that the scan found. The reference is checked when
 it is made, so a wrong one never reaches the host program.
@@ -99,7 +99,7 @@ cargo run --release --locked -p plugin-host -- --host nowhere <plug-in.vst3>
 
 ## Step 5: open it, and hear what happens to it
 
-Component: [`summoner`](https://github.com/signalsandsorcery/summoner-plugin-host/tree/9c6ed56057758f9f6d6da409b8cac8b951dc7066/crates/summoner), the plug-in in a process of its own.
+Component: [`summoner`](https://github.com/signalsandsorcery/summoner-plugin-host/tree/515fbb026768d2ddaf844e771ee6767098d6a203/crates/summoner), the plug-in in a process of its own.
 
 One call starts the host program. Then you send commands and read events. A chain is a row of plug-ins; ours has one.
 
@@ -170,7 +170,7 @@ cargo run --release --locked -p plugin-host -- --self-test
 
 ## Step 8: a block to the plug-in and back
 
-Component: [`summoner-rt`](https://github.com/signalsandsorcery/summoner-plugin-host/tree/9c6ed56057758f9f6d6da409b8cac8b951dc7066/crates/summoner-rt), block by block to the plug-in.
+Component: [`summoner-rt`](https://github.com/signalsandsorcery/summoner-plugin-host/tree/515fbb026768d2ddaf844e771ee6767098d6a203/crates/summoner-rt), block by block to the plug-in.
 
 `visit` hands this block over and gives you the one before. When it handed one over, ring the bell, and the plug-in's thread
 wakes. A plug-in that does not answer in time is silence, with a short fade.
