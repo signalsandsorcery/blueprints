@@ -390,7 +390,8 @@ mod tests {
         assert_eq!(component(&format!("{ahead} and {released}")), Some("b"));
         assert_eq!(component(&format!("[`b`]({OURS}x/tree/main)")), None);
         // On to its own folder, and to no other one.
-        let deep = |folder: &str| format!("[`b`]({OURS}x/tree/{COMMIT}/crates/{folder}) at `0123456`");
+        let deep =
+            |folder: &str| format!("[`b`]({OURS}x/tree/{COMMIT}/crates/{folder}) at `0123456`");
         assert_eq!(component(&deep("b")), Some("b"));
         assert_eq!(component(&deep("c")), None);
     }
