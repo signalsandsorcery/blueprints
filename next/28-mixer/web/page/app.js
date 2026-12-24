@@ -119,7 +119,7 @@ async function press() {
 }
 
 // The engine gives back the memory of effects that have gone when it gets a message, also when no hand moves.
-setInterval(() => { if (playing) live?.node.port.postMessage({}); }, 250);
+setInterval(() => { if (playing) live?.node.port.postMessage({ tend: true }); }, 250);
 
 const SILENCE = Array.from({ length: 4 * (TRACKS + 1) }, () => 0);
 // The shared part calls this when a reading of the meters is heard.
