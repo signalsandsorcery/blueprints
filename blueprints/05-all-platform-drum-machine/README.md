@@ -52,6 +52,62 @@ hat     x . x . x . x . x . x . x . x .
 
 It plays on Windows, macOS and Linux through the system's default output device.
 
+## Run it in a browser
+
+[`web/`](web/) is the same engine in a web page: a grid to click, pads to strike, and a light on the step you hear.
+
+```sh
+rustup target add wasm32-unknown-unknown        # once
+cargo run --release -p drum-machine-web         # writes web/dist/drum-machine.html
+```
+
+The result is one HTML file of about 550 KB with everything in it. Put it on any web host that serves `https`, or
+double-click it. It loads nothing from anywhere and sends nothing.
+
+- Press a step once for a hit, again for an accent, a third time for off. A phone shows a bar as two lines of eight.
+- Space plays and stops, `1` to `8` strike the drums, the arrow keys and Enter work the grid. Every step has a name for
+  screen readers.
+- The beat is kept when the page is closed. The page's address holds the whole beat too, so **Copy link** shares it.
+
+| Browser | Checked |
+| --- | --- |
+| Chrome 159 on macOS | All of `test.html`, and playing from a double-clicked file |
+| WebKit 26 on macOS (Playwright's build, not the Safari app) | All of `test.html`, and playing from a double-clicked file |
+| Firefox, Safari itself, Edge, a real phone | Not yet. If a browser refuses the sound, the page says so. |
+
+### How the page works
+
+`web/page/worklet.js` runs the engine in an AudioWorklet. `aethergate-web`'s `WebRunner` drives the same `Process` that
+the desktop app gives to its device, 128 frames at a time. [`web/src/lib.rs`](web/src/lib.rs) is a dozen exported
+functions around it, and [`web/src/bin/build-page.rs`](web/src/bin/build-page.rs) puts the parts into one file. There is
+no bundler and no JavaScript package.
+
+**The light follows the loudspeaker, not the engine.** The engine renders ahead of what is heard: by some 25 ms on a
+laptop, by much more with wireless headphones. The worklet sends each step's number and its exact frame 50 ms before
+the engine gets there, because the page's thread can be busy just when the step sounds. The page keeps it until the
+browser says that frame is at the loudspeaker. A change takes back the steps it makes wrong.
+
+**An edit allocates, the callback does not.** A page has one audio thread, and without special headers it cannot share
+memory with it. So both halves of the engine live in the worklet. A new pattern arrives as a message between two
+callbacks, and handing it to the sequencer allocates there. Rendering never does.
+
+`web/src/lib.rs` exports its functions by name, and Rust calls `#[unsafe(no_mangle)]` unsafe code. This crate therefore
+says `deny` where the workspace says `forbid`. It has no `unsafe` block.
+
+### The page's proof
+
+`cargo test` runs the worklet's functions natively under the guarded allocator: no allocation in a minute of the fullest
+pattern. The rest needs a browser. The build also writes `web/dist/test.html`, the same page with one more button. It
+works the real controls and measures what the worklet put out; the loudspeaker stays silent.
+
+| Check | What it proves |
+| --- | --- |
+| Exact frames | Steps clicked into the grid, rendered in three tempos, swings and meters. The output minus each sound pasted at its frame, worked out in the test from the tempo alone, leaves nothing (3e-8). One hit moved by one frame leaves 0.37, so the check can see it. |
+| The light's frames | The frame sent with each step is that same frame. |
+| Light and sound | While it plays, a second worklet notes the frame each sound starts on. In every picture drawn the light is on the step that is heard. It is never ahead, and behind by at most one picture and 10 ms (measured: 18 to 24 ms in all, at 60 pictures a second). It takes the browser's word for the loudspeaker's delay. |
+| After a lock | If the browser stops the sound, the page shows it, and one press starts it again. |
+| Speed | A minute with all eight drums on every step takes about 0.4 % of one core in Chrome and 0.8 % in WebKit, on an Apple laptop. |
+
 ## How it works
 
 ```text
@@ -86,6 +142,7 @@ Start reading at [`src/engine.rs`](src/engine.rs). It is the whole design in one
 | [`src/engine.rs`](src/engine.rs) | The control side, the audio side and the ring between them | `procession`, `cantrips`, `runecraft-core`, `aethergate` |
 | [`src/selftest.rs`](src/selftest.rs) | The headless checks | `aethergate` (offline), `blueprint-testkit` |
 | [`src/main.rs`](src/main.rs) | The terminal, the real device, the WAV file | `aethergate-cpal`, `runecraft-rt`, `scriptorium-codec` |
+| [`web/`](web/) | The web page | `aethergate-web` |
 
 ### Three decisions worth copying
 
@@ -111,6 +168,7 @@ check and exits 0 only if all pass. `cargo test` runs it too.
 | 4/4 straight | Four bars of the demo beat. Every hit is on the frame worked out from the tempo map, and the first bar's kicks are on frames worked out by hand. The audio equals a reference to 90 dB or better. |
 | Block sizes | The same four bars in blocks of 64, of 256 and of ragged sizes give the same samples and the same hits. |
 | 7/8 with swing | 133.7 beats per minute, 62 % swing: nothing lands on a round number, and every hit is still exact. A bar is three and a half beats, to the frame, every time. |
+| Pads and step light | A pad struck by hand sounds on the first frame of the next block. The step the engine names for a frame changes on exactly the frames the steps sound on, at a fast and a slow tempo. |
 | Hi-hat choke | The closed hat fades the open hat to silence within 10 ms: a fade, not a cut. |
 | Changes while playing | A tempo change mid-bar, then an edit of the steps. Hits before each change are untouched, hits after are exact, and the audio still equals the reference. |
 | Limiter | Every pad at full level on one step would peak far above the ceiling. The output stays under it. |
@@ -137,8 +195,13 @@ defect of this app.
 | There is no ready-made "control thread" loop for `procession`: compile to the lookahead, push into a ring, pop into a player. Every app writes the same eighty lines. | `Control::pump` and `Audio::block` in `engine.rs`. |
 | The `cantrips` sampler has choke groups but no velocity layers and no round-robin. | One sound per pad; velocity only changes the gain. |
 | `aethergate` has no "the right host for this platform". An app names a backend crate. | `main.rs` names `aethergate-cpal`, which covers Windows, macOS and Linux. |
-| The phone and browser hosts need their own entry points (an app bundle, a web page), and `runecraft-rt` does not build for the browser, so the allocation guard cannot be installed there. | This first cut is the desktop app. The library has no platform code, so a phone or browser front end can reuse it as it is. |
-| No pad or step-grid widget is published. | A terminal. |
+| `runecraft-rt` does not build for the browser, so the allocation guard cannot be installed there. | A native test calls the worklet's functions, in the worklet's order, under the guard. |
+| `aethergate-web` has the Rust half of a worklet, but its `worklet.js` only plays blocks made elsewhere. Nothing published runs a `Process` inside the worklet: the exported functions, the module, the views of its memory. | `web/src/lib.rs` and `web/page/worklet.js`. |
+| `aethergate-web` has no clock for what is heard. Browsers answer this differently: WebKit leaves the output latency out of `getOutputTimestamp`, and Chrome says 0 at first and jumps by some milliseconds under load. | `clockReading` and `heardFrame` in `web/page/app.js`. |
+| `procession` cannot say which step or note sounds on a frame. `playhead_at` gives the first tick at or *after* a frame. At a slow tempo there are frames with no tick, so using it directly puts a light one frame early. | `Control::step_at` in `engine.rs`. |
+| `procession` takes a new timeline by building it from `Vec`s, so in a worklet every edit allocates on the audio thread, between callbacks. | It is accepted, and said above. |
+| There is no phone app yet: iOS and Android need their own entry points. | The web page works in a phone's browser. The library has no platform code, so an app can reuse it as it is. |
+| No pad or step-grid widget is published. | A terminal, and plain HTML and CSS in `web/page/`. |
 | `cantrips::math` uses each system's own maths library, so its results can differ in the last bit between platforms. | The kit uses its own arithmetic sine and decay. |
 
 ## License

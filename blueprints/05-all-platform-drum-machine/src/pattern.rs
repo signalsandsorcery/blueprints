@@ -230,6 +230,14 @@ impl Pattern {
         }
     }
 
+    /// The step a tick of the bar belongs to: the last one that starts at or before it.
+    pub fn step_of(&self, tick: Ticks) -> usize {
+        (0..self.meter.steps())
+            .rev()
+            .find(|step| self.step_tick(*step) <= tick)
+            .unwrap_or(0)
+    }
+
     /// The hits of one bar, in order of time, then pad.
     pub fn hits(&self) -> Vec<PatternHit> {
         let mut hits = Vec::new();
@@ -365,6 +373,19 @@ mod tests {
         let most = Pattern::empty().with_swing(99);
         assert_eq!(most.swing, 75);
         assert!(most.step_tick(1) + NOTE_TICKS <= most.step_tick(2));
+    }
+
+    #[test]
+    fn a_step_lasts_until_the_next_one_starts() {
+        let p = Pattern::empty().with_swing(66);
+        for step in 0..MAX_STEPS {
+            assert_eq!(p.step_of(p.step_tick(step)), step);
+            if step > 0 {
+                assert_eq!(p.step_of(p.step_tick(step) - 1), step - 1);
+            }
+        }
+        assert_eq!(p.step_of(4 * PPQ - 1), 15);
+        assert_eq!(p.with_meter(Meter::SevenEight).step_of(4 * PPQ), 13);
     }
 
     #[test]

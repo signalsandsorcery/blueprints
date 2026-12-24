@@ -1,0 +1,142 @@
+:root {
+  color-scheme: dark;
+  --room: #0d0f12;
+  --panel: #181b20;
+  --edge: #262b32;
+  --well: #101216;
+  --well-beat: #15181d;
+  --text: #e4e7ea;
+  --quiet: #929ba6;
+  --lamp: #ffb765;
+  font: 15px/1.4 "Avenir Next", Avenir, "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-content: center; grid-template-columns: minmax(0, 1040px); gap: 14px; padding: 24px;
+  color: var(--text); background: radial-gradient(120% 90% at 50% 0, #1a1e24, var(--room) 70%);
+  -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent;
+}
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; }
+:focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px; }
+
+.machine {
+  padding: 22px 26px 18px; border-radius: 18px;
+  background: linear-gradient(#1c2026, var(--panel) 120px); border: 1px solid var(--edge);
+  box-shadow: inset 0 1px #ffffff12, 0 30px 80px #0009;
+}
+header { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; }
+h1 { margin: 0; font-size: 1.3rem; font-weight: 600; letter-spacing: -.01em; }
+
+.beats, .meter { display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--well); }
+.beats button, .meter button { padding: 6px 13px; min-height: 32px; border-radius: 7px; color: var(--quiet); font-weight: 500; white-space: nowrap; }
+.beats button:hover, .meter button:hover { color: var(--text); }
+.beats [aria-pressed=true], .meter [aria-pressed=true] { background: #2b313a; color: var(--text); box-shadow: inset 0 1px #ffffff14; }
+
+.controls { display: flex; align-items: center; gap: 30px; margin: 22px 0 20px; }
+.play {
+  flex: none; width: 64px; height: 64px; border-radius: 50%; background: linear-gradient(#323943, #232830);
+  box-shadow: inset 0 1px #ffffff26, 0 4px 14px #0008, 0 0 0 1px #0a0c0e;
+}
+.play svg { width: 38px; display: block; margin: auto; fill: var(--lamp); }
+.play:hover { background: linear-gradient(#3a424d, #293038); }
+.play:active { transform: translateY(1px); }
+.play .halt, .play[aria-pressed=true] .go { display: none; }
+.play[aria-pressed=true] .halt { display: block; }
+.play[aria-pressed=true] { box-shadow: inset 0 1px #ffffff26, 0 0 0 1px #0a0c0e, 0 0 0 3px #ffb76566; }
+
+.dial { flex: 1; min-width: 0; display: grid; grid-template-columns: 1fr auto; align-items: baseline; }
+.dial label { color: var(--quiet); }
+.dial output { font-size: 1.3rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+.dial output small { font-size: .8rem; font-weight: 400; color: var(--quiet); }
+.dial input {
+  grid-column: 1 / -1; width: 100%; height: 28px; margin: 0; background: none; cursor: pointer;
+  appearance: none; -webkit-appearance: none; touch-action: pan-y;
+}
+.dial input::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, #aab4bf var(--at), #0c0e11 var(--at)); }
+.dial input::-moz-range-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, #aab4bf var(--at), #0c0e11 var(--at)); }
+.dial input::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 24px; margin-top: -10px; border: 0; border-radius: 4px; background: linear-gradient(90deg, #cfd6dd 5px, #22272e 5px 7px, #cfd6dd 7px); box-shadow: 0 2px 5px #000a; }
+.dial input::-moz-range-thumb { width: 12px; height: 24px; border: 0; border-radius: 4px; background: linear-gradient(90deg, #cfd6dd 5px, #22272e 5px 7px, #cfd6dd 7px); box-shadow: 0 2px 5px #000a; }
+
+.grid { display: grid; gap: 7px; }
+.row { display: grid; grid-template-columns: 124px 1fr; gap: 14px; --drum: oklch(.78 .105 var(--hue)); }
+.steps { display: flex; gap: 6px; }
+.cell { flex: 1 1 0; min-width: 0; display: grid; }
+.cell[hidden] { display: none; }
+.first:not(:first-child) { margin-left: 8px; }
+
+.pad {
+  width: 100%; height: 100%; min-height: 42px; padding: 0 12px; display: flex; align-items: center; gap: 10px; text-align: left; font-weight: 500; white-space: nowrap;
+  border-radius: 9px; background: linear-gradient(#2a3038, #22272e); box-shadow: inset 0 1px #ffffff17, 0 2px 4px #0006;
+  touch-action: none; user-select: none; -webkit-user-select: none;
+}
+.pad::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--drum); opacity: .55; }
+.pad:hover { background: linear-gradient(#313842, #282e36); }
+.pad.struck { background: linear-gradient(#3b434e, #333a44); }
+.pad.struck::before { opacity: 1; box-shadow: 0 0 0 4px color-mix(in oklch, var(--drum) 30%, transparent); }
+
+/* A step fills to the level it is played at: half for a hit, all of it for an accent. */
+.step { position: relative; min-height: 42px; border-radius: 7px; background: var(--well); box-shadow: inset 0 1px 3px #000a, 0 0 0 1px #ffffff0b; overflow: hidden; }
+.strong .step { background: var(--well-beat); }
+.step::after { content: ""; position: absolute; inset: 100% 0 0; border-radius: 5px; background: var(--drum); opacity: .72; }
+.step:hover { box-shadow: inset 0 0 0 1px #ffffff2e; }
+.step[data-value="1"]::after { inset: 50% 3px 3px; opacity: .6; }
+.step[data-value="2"]::after { inset: 3px; opacity: .9; }
+.lit .step { background: #333a43; }
+.lit .step[data-value="1"]::after, .lit .step[data-value="2"]::after { opacity: 1; background: oklch(.92 .08 var(--hue)); }
+
+.lamps { align-items: center; color: var(--quiet); font-size: .8rem; font-variant-numeric: tabular-nums; }
+.lamp { display: flex; align-items: center; justify-content: center; height: 18px; }
+.lamp i { width: 6px; height: 6px; border-radius: 50%; background: #333a43; }
+.lamp b { font-weight: 500; }
+.lamp.lit i, .lamp.lit b { color: var(--lamp); }
+.lamp.lit i { background: var(--lamp); box-shadow: 0 0 8px var(--lamp); }
+
+footer { display: flex; align-items: center; gap: 16px; margin-top: 18px; min-height: 36px; color: var(--quiet); font-size: .87rem; }
+footer p { margin: 0; }
+#status { flex: 1; text-align: right; color: var(--text); }
+.acts { display: flex; gap: 8px; }
+.acts button { padding: 7px 14px; border-radius: 8px; border: 1px solid #343b45; color: var(--text); white-space: nowrap; }
+.acts button:hover { background: #262c34; }
+.legend, .keys { display: flex; gap: 18px; }
+.legend span { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+.legend .step { width: 22px; height: 20px; min-height: 0; border-radius: 4px; --drum: #aab4bf; }
+.legend .step::after { border-radius: 2px; }
+.keys { margin: 0; justify-content: center; color: var(--quiet); font-size: .8rem; }
+kbd { font: inherit; color: var(--text); padding: 1px 6px; border-radius: 4px; background: #262c34; }
+
+@media (max-width: 720px), (pointer: coarse) { .keys { display: none; } }
+
+/* On a phone a bar is two lines of eight, so that a step is still wide enough for a finger. */
+@media (max-width: 720px) {
+  body { padding: 0; display: block; background: var(--panel); }
+  .machine { border: 0; border-radius: 0; box-shadow: none; padding: 14px 12px max(14px, env(safe-area-inset-bottom)); }
+  header { gap: 10px; }
+  .beats { width: 100%; }
+  .beats button { flex: 1; padding: 6px 4px; }
+  .controls { display: grid; grid-template-columns: 60px 1fr 1fr; gap: 4px 16px; margin: 12px 0; }
+  .play { width: 60px; height: 60px; }
+  .dial output { font-size: 1.1rem; }
+  .meter { grid-column: 1 / 3; grid-row: 2; }
+  .meter button { flex: 1; }
+  .dial:nth-of-type(3) { grid-column: 3; grid-row: 2; }
+  .grid { gap: 9px; }
+  .lamps { display: none; }
+  .row { grid-template-columns: 62px 1fr; gap: 8px; }
+  .steps { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
+  .first:not(:first-child) { margin-left: 0; }
+  .step { min-height: 26px; border-radius: 5px; }
+  .step[data-value="1"]::after { inset: 50% 2px 2px; }
+  .step[data-value="2"]::after { inset: 2px; }
+  .pad { padding: 0 6px; white-space: normal; flex-direction: column; justify-content: center; gap: 5px; font-size: .8rem; text-align: center; line-height: 1.1; }
+  footer { margin-top: 12px; gap: 6px 10px; flex-wrap: wrap; justify-content: space-between; font-size: .8rem; }
+  .legend { gap: 10px; }
+  .legend span { gap: 4px; }
+  .legend span:last-child { display: none; }
+  .acts button { padding: 7px 11px; }
+  #status { order: 1; flex: 1 0 100%; min-height: 1.4em; text-align: left; }
+}
+@media (forced-colors: active) {
+  .step { border: 1px solid; }
+  .step::after { background: Highlight; forced-color-adjust: none; }
+  .lit .step { outline: 2px solid; }
+}

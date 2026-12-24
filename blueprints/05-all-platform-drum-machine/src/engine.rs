@@ -41,12 +41,14 @@ use procession::{
 use runecraft_core::handoff::{Consumer, Producer, ring};
 
 use crate::kit::{BASE_KEY, Kit, PADS};
-use crate::pattern::Pattern;
+use crate::pattern::{Pattern, Step};
 
 /// Events the ring holds between the two threads.
 const EVENT_RING: usize = 4096;
 /// Hits the log ring holds until the control side reads them.
 const HIT_RING: usize = 8192;
+/// Taps the tap ring holds until the audio side plays them, at its next block.
+const TAP_RING: usize = 64;
 /// Events the sequencer hands over per compile call.
 const PLAN_EVENTS: usize = 512;
 /// The smallest and largest block the engine sizes itself for. A larger callback is rendered in pieces.
@@ -137,6 +139,13 @@ pub struct Applied {
     pub restarted: bool,
 }
 
+/// A pad struck by hand. It has no frame: it sounds at the start of the next block.
+#[derive(Clone, Copy, Debug)]
+struct Tap {
+    pad: u8,
+    velocity: u16,
+}
+
 /// The control side. Use it from one thread at a time (put it in a `Mutex` to share it).
 pub struct Control {
     rate: u32,
@@ -149,6 +158,7 @@ pub struct Control {
     sent: usize,
     caught_up: bool,
     to_audio: Producer<Event>,
+    taps: Producer<Tap>,
     hits: Consumer<Hit>,
     shared: Arc<Shared>,
 }
@@ -200,6 +210,40 @@ impl Control {
     /// The first tick that sounds at or after an output frame, while playing.
     pub fn playhead_at(&self, frame: Frame) -> Option<Ticks> {
         self.seq.playhead_at(frame)
+    }
+
+    /// The step sounding on an output frame, while playing. A step sounds from its own frame until the next one's.
+    ///
+    /// The frames are the sequencer's: this only asks which tick it plays there. The pattern last applied says which
+    /// step that tick is in.
+    pub fn step_at(&self, frame: Frame) -> Option<usize> {
+        // The last tick at or before this frame is the one before the first tick after it. At a slow tempo some frames
+        // have no tick of their own, and then both questions have the same answer.
+        let first = self.seq.playhead_at(frame)?;
+        let next = self.seq.playhead_at(frame + 1).unwrap_or(first + 1);
+        let tick = if next < first {
+            first // The bar starts again on the next frame, and `first` still sounds on this one.
+        } else if next == 0 {
+            self.pattern.meter.bar_ticks() - 1 // The same, but no tick sounds on this one.
+        } else {
+            next - 1
+        };
+        Some(self.pattern.step_of(tick))
+    }
+
+    /// Strike a pad now, playing or not. It sounds at the start of the next block the device asks for.
+    ///
+    /// Returns false when that pad does not exist or too many taps are waiting.
+    pub fn tap(&mut self, pad: usize, step: Step) -> bool {
+        pad < PADS
+            && step != Step::Off
+            && self
+                .taps
+                .push(Tap {
+                    pad: pad as u8,
+                    velocity: step.velocity(),
+                })
+                .is_ok()
     }
 
     /// Make `next` the pattern, from a frame a little ahead of the audio.
@@ -330,6 +374,7 @@ impl Control {
 struct Audio {
     kit: Kit,
     from_control: Consumer<Event>,
+    taps: Consumer<Tap>,
     /// An event taken from the ring that the player had no room for yet.
     held: Option<Event>,
     player: Player,
@@ -350,6 +395,7 @@ impl Audio {
         let Audio {
             kit,
             from_control,
+            taps,
             held,
             player,
             pool,
@@ -371,17 +417,10 @@ impl Audio {
             }
         }
 
-        // 2. Start a voice for every note-on in this block, at its offset.
+        // 2. Start a voice for every tap, and for every note-on in this block at its offset.
         let start = *frame;
         let (mut hits, mut steals, mut refused, mut unlogged) = (0u64, 0u64, 0u64, 0u64);
-        player.render(start, frames as u32, &mut |offset: u32, event: &Event| {
-            let Body::NoteOn { key, velocity, .. } = event.body else {
-                return;
-            };
-            let pad = usize::from(key.wrapping_sub(BASE_KEY));
-            if pad >= PADS {
-                return;
-            }
+        let mut strike = |offset: u32, pad: usize, velocity: u16| {
             // Every hit is its own voice: a new hit never cuts the one before it on the same pad.
             let id = VoiceId(*next_voice);
             *next_voice += 1;
@@ -418,6 +457,18 @@ impl Audio {
                 {
                     unlogged += 1;
                 }
+            }
+        };
+        while let Some(tap) = taps.pop() {
+            strike(0, usize::from(tap.pad), tap.velocity);
+        }
+        player.render(start, frames as u32, &mut |offset: u32, event: &Event| {
+            let Body::NoteOn { key, velocity, .. } = event.body else {
+                return;
+            };
+            let pad = usize::from(key.wrapping_sub(BASE_KEY));
+            if pad < PADS {
+                strike(offset, pad, velocity);
             }
         });
 
@@ -565,6 +616,7 @@ fn build(settings: &Settings, rate: u32, max_frames: u32) -> Result<(Control, Au
     let seq = Sequencer::new(config, Arc::clone(&map)).map_err(why)?;
 
     let (to_audio, from_control) = ring::<Event>(EVENT_RING);
+    let (tap, taps) = ring::<Tap>(TAP_RING);
     let (hit_log, hits) = ring::<Hit>(HIT_RING);
     let shared = Arc::new(Shared::default());
     let limiter = Limiter::new(
@@ -588,12 +640,14 @@ fn build(settings: &Settings, rate: u32, max_frames: u32) -> Result<(Control, Au
         sent: 0,
         caught_up: false,
         to_audio,
+        taps: tap,
         hits,
         shared: Arc::clone(&shared),
     };
     let audio = Audio {
         kit: Kit::synth(rate),
         from_control,
+        taps,
         held: None,
         player: Player::new(PlayerCaps {
             queued_events: EVENT_RING,

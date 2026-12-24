@@ -23,6 +23,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "aethergate-web"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "622e395cb356f189a4015878d00f25c0bb0f5fe3d5577b617525cf2979865ddb"
+dependencies = [
+ "aethergate",
+]
+
+[[package]]
 name = "aho-corasick"
 version = "1.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -205,6 +214,16 @@ checksum = "1e0e367e4e7da84520dedcac1901e4da967309406d1e51017ae1abfb97adbd38"
 dependencies = [
  "bitflags",
  "objc2",
+]
+
+[[package]]
+name = "drum-machine-web"
+version = "0.1.0"
+dependencies = [
+ "aethergate-web",
+ "all-platform-drum-machine",
+ "blueprint-testkit",
+ "runecraft-rt",
 ]
 
 [[package]]

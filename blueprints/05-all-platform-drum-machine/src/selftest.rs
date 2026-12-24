@@ -44,12 +44,13 @@ type Scenario = fn(&mut Report) -> Result<(), String>;
 
 /// Run every scenario and return the report. Print it with [`Report::render`]; exit with [`Report::exit_code`].
 pub fn run() -> Report {
-    let scenarios: [(&str, Scenario); 7] = [
+    let scenarios: [(&str, Scenario); 8] = [
         ("4/4 straight", straight),
         ("block sizes", block_sizes),
         ("7/8 with swing", seven_eight_swing),
         ("hi-hat choke", choke),
         ("changes while playing", live_changes),
+        ("pads and step light", pads_and_light),
         ("limiter", ceiling),
         ("allocations", allocations),
     ];
@@ -498,6 +499,77 @@ fn choke(report: &mut Report) -> Result<(), String> {
         format!("{name}: the open hat is gone after the fade"),
         check_null(&rig.left[after..], &closed_alone[after..], NULL_DB),
     );
+    report.check(
+        format!("{name}: counters"),
+        check_clean(&rig.control.stats()),
+    );
+    Ok(())
+}
+
+/// Pads struck by hand, stopped and playing, and the step a front end lights for a frame.
+fn pads_and_light(report: &mut Report) -> Result<(), String> {
+    let name = "pads and step light";
+    let mut rig = Rig::new()?;
+    // Stopped: a tap sounds on the first frame of the next block.
+    rig.render_to(1_000, &[BLOCK])?;
+    let accepted = rig.control.tap(4, Step::Accent)
+        && !rig.control.tap(PAD_INFO.len(), Step::On)
+        && !rig.control.tap(0, Step::Off);
+    rig.render_to(1_000 + 48_000, &[BLOCK])?;
+    let tap = Hit {
+        frame: 1_000,
+        pad: 4,
+        velocity: Step::Accent.velocity(),
+    };
+    report.check(
+        format!("{name}: a tap sounds on the next block's first frame"),
+        if accepted {
+            check_same("hits", &rig.sorted_hits(), &[tap])
+        } else {
+            Err("a tap was wrongly taken or refused".into())
+        },
+    );
+    report.check(
+        format!("{name}: the tap's audio equals the reference"),
+        check_null(&rig.left, &paste(&rig.kit, &[tap], rig.left.len()), NULL_DB),
+    );
+
+    // Playing, a hit on every step: the light must move on exactly the frames the hits are logged on. At the first
+    // tempo several ticks can share a frame. At the second there are frames with no tick.
+    for (tempo, swing) in [(133_700, 62), (97_000, 71)] {
+        let mut rig = Rig::new()?;
+        let pattern = Pattern::empty()
+            .with_row("kick", "xxxxxxxxxxxxxxxx")
+            .with_meter(Meter::SevenEight)
+            .with_tempo(tempo)
+            .with_swing(swing);
+        rig.control.apply(&pattern)?;
+        let origin = rig.control.play()?.effective;
+        let bars = 2 * rig.control.map().frame_at(Meter::SevenEight.bar_ticks());
+        let mut lit = Vec::new();
+        let mut last = None;
+        while rig.frames() < origin + bars {
+            let from = rig.frames();
+            rig.render_to(from + 128, &[128])?;
+            for frame in from..from + 128 {
+                let step = rig.control.step_at(frame);
+                if step != last {
+                    lit.push((frame, step));
+                    last = step;
+                }
+            }
+        }
+        let heard: Vec<_> = rig
+            .sorted_hits()
+            .iter()
+            .enumerate()
+            .map(|(n, hit)| (hit.frame, Some(n % 14)))
+            .collect();
+        report.check(
+            format!("{name}: the light moves on the frame each step sounds, tempo {tempo}"),
+            check_same("steps", &lit, &heard),
+        );
+    }
     report.check(
         format!("{name}: counters"),
         check_clean(&rig.control.stats()),
