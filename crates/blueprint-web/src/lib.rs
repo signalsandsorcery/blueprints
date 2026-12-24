@@ -5,6 +5,8 @@
 //! - `page/`, the scripts every page starts with: `sound.js` (starting the sound, and the clock of what is *heard*),
 //!   `worklet.js` (running an engine in an AudioWorklet), `test.js` (measuring both in the browser) and `slider.js`
 //!   (Glyphwork's slider, a copy).
+//! - `page/stand-in.js`, which every `test.html` begins with: a test page opens no real microphone and no real MIDI
+//!   device.
 //! - `page/glyphwork.js`, all of Glyphwork's widgets for a page that names `Glyphwork`, in place of the slider alone: a
 //!   copy that nobody edits, see `page/glyphwork.from`.
 //! - `page/file.js`, for a page that opens a person's files: it asks a file's size before its bytes.

@@ -4,7 +4,8 @@
 //! `test.js`. [`page`] compiles the crate's library to WebAssembly and puts it and the texts into `index.html` where the
 //! page names them. The three scripts come after the shared ones of the same purpose in this crate's `page/`, and
 //! Glyphwork comes first of all.
-//! `test.html` is the same page with the tests at the end of its script.
+//! `test.html` is the same page with the tests at the end of its script, and with `page/stand-in.js` before its first
+//! script: a test page opens no real microphone and no real MIDI device, whatever its scripts ask for.
 //!
 //! A page that plays no sound takes none of the shared scripts: [`quiet_page`] is for it. Its `page/` has `worker.js`,
 //! which runs the module beside the page, and `reader.js`, which comes before `app.js`.
@@ -112,11 +113,8 @@ fn run(web: &Path, library: &str, name: &str, quiet: Option<&[&str]>) -> Result<
         "the engine is {} KiB of WebAssembly",
         wasm.len().div_ceil(1024)
     );
-    for (name, script) in [
-        (format!("{name}.html"), app.clone()),
-        ("test.html".into(), app + &tests),
-    ] {
-        let html = put(&shell, "/* app.js */", &script)?;
+    let stand_in = text(shared, "stand-in.js")?;
+    for (name, html) in pages(&shell, name, &app, &tests, &stand_in)? {
         let path = dist.join(&name);
         fs::write(&path, &html).map_err(|e| format!("{}: {e}", path.display()))?;
         println!("{} KiB  {}", html.len().div_ceil(1024), path.display());
@@ -152,6 +150,39 @@ fn one_repository(shared: &Path, web: &Path, started: &Path) -> Result<(), Strin
         }
     }
     Ok(())
+}
+
+/// The two files of a blueprint, by name: the page, and `test.html`, which is the page with its checks at the end of
+/// its script and the stand-ins before its first one. The page itself has no stand-ins: it is the real thing.
+fn pages(
+    shell: &str,
+    name: &str,
+    app: &str,
+    tests: &str,
+    stand_in: &str,
+) -> Result<[(String, String); 2], String> {
+    Ok([
+        (format!("{name}.html"), finished(shell, app, None)?),
+        (
+            "test.html".into(),
+            finished(shell, &format!("{app}{tests}"), Some(stand_in))?,
+        ),
+    ])
+}
+
+/// The page with its script in it. A test page gets `stand_in` as a script of its own before its first one, so that it
+/// has run before anything of the page does.
+fn finished(shell: &str, script: &str, stand_in: Option<&str>) -> Result<String, String> {
+    let html = put(shell, "/* app.js */", script)?;
+    let Some(stand_in) = stand_in else {
+        return Ok(html);
+    };
+    if stand_in.contains("</script") {
+        return Err("the stand-ins would end their own script element".into());
+    }
+    let first = html.find("<script").ok_or("the page has no script")?;
+    let (before, rest) = html.split_at(first);
+    Ok(format!("{before}<script>\n{stand_in}</script>\n{rest}"))
 }
 
 fn read(path: &Path) -> Result<Vec<u8>, String> {
@@ -380,6 +411,45 @@ mod tests {
         ] {
             assert_eq!(base64(plain.as_bytes()), coded);
         }
+    }
+
+    #[test]
+    fn only_a_test_page_has_the_stand_ins_and_has_them_before_its_first_script() {
+        let shared = Path::new(env!("CARGO_MANIFEST_DIR")).join("page");
+        let stand_in = fs::read_to_string(shared.join("stand-in.js")).unwrap();
+        // What a driver looks for, and the two ways a page asks for a device.
+        for word in [
+            "window.__standIn = true",
+            "window.__asked += 1",
+            "'mediaDevices'",
+            "'requestMIDIAccess'",
+        ] {
+            assert!(stand_in.contains(word), "{word}");
+        }
+        let shell = "<head><style></style></head>\n<body>\n<script type=\"text/plain\" id=\"worklet\">w</script>\n\
+                     <script type=\"module\">\n/* app.js */\n</script>\n</body>";
+        let [(page_name, page), (test_name, test)] =
+            pages(shell, "looper", "play();", "\nchecks();", &stand_in).unwrap();
+        assert_eq!(
+            (page_name.as_str(), test_name.as_str()),
+            ("looper.html", "test.html")
+        );
+        assert!(!page.contains("__standIn") && !page.contains("requestMIDIAccess"));
+        assert_eq!(page.matches("<script").count(), 2);
+        assert!(page.contains("play();") && !page.contains("checks();"));
+        let (mark, first_of_the_page) = (
+            test.find("__standIn").unwrap(),
+            test.find("<script type").unwrap(),
+        );
+        assert!(mark < first_of_the_page);
+        assert_eq!(test.matches("<script").count(), 3);
+        // Without the stand-ins a test page is the page with its checks, to the letter.
+        assert_eq!(
+            test.replace(&format!("<script>\n{stand_in}</script>\n"), ""),
+            finished(shell, "play();\nchecks();", None).unwrap()
+        );
+        assert!(finished("<body>/* app.js */</body>", "", Some(&stand_in)).is_err());
+        assert!(finished(shell, "", Some("</script>")).is_err());
     }
 
     #[test]
