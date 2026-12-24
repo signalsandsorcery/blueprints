@@ -30,7 +30,7 @@ Plug-in process + what is in a file + block by block to the plug-in + audio call
 | [`aethergate-cpal`](https://crates.io/crates/aethergate-cpal) 0.1.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | Loudspeakers | Opens the default output on Windows, macOS and Linux. | [`src/main.rs`](src/main.rs) |
 | [`runecraft-core`](https://crates.io/crates/runecraft-core) 0.4.1 ([source](https://github.com/signalsandsorcery/runecraft-audio-core)) | A queue with no lock | Brings notes and new chains into the callback, and used chains out of it. | [`src/player.rs`](src/player.rs) |
 | [`runecraft-rt`](https://crates.io/crates/runecraft-rt) 0.4.1 ([source](https://github.com/signalsandsorcery/runecraft-audio-core)) | A guard for the audio thread | Stops the program if the callback ever asks for memory. | [`src/main.rs`](src/main.rs) |
-| [`cantrips`](https://crates.io/crates/cantrips) 0.5.0 ([source](https://github.com/signalsandsorcery/cantrips-audio-dsp)) | Meter | Says how loud a rendered file is. | [`src/main.rs`](src/main.rs) |
+| [`cantrips`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/01dbb434a370497dfe85cf21da0e8c8bc9e92e11/crates/cantrips) at `01dbb43` | Meter | Says how loud a rendered file is. | [`src/main.rs`](src/main.rs) |
 | [`scriptorium-codec`](https://crates.io/crates/scriptorium-codec) 0.1.0 ([source](https://github.com/signalsandsorcery/scriptorium-audio-media)) | Audio files | Writes the WAV file of `--render`. | [`src/main.rs`](src/main.rs) |
 
 ### The app's own part

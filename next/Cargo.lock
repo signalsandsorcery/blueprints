@@ -122,8 +122,7 @@ checksum = "776dfebd015e2d8732c684a2c71003674ccb49457b539b9e82151ba38e96dd7c"
 [[package]]
 name = "cantrips"
 version = "0.5.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "47fb8b0717dda5032196c5514a1804dbc65d737881135a418399fa12f470a92b"
+source = "git+https://github.com/signalsandsorcery/cantrips-audio-dsp?rev=01dbb434a370497dfe85cf21da0e8c8bc9e92e11#01dbb434a370497dfe85cf21da0e8c8bc9e92e11"
 dependencies = [
  "libm",
 ]
@@ -604,6 +603,32 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "24cfaaa23468b481bff7b0040132e487af51473f7cb91b5470e1032d7656b6e8"
 
 [[package]]
+name = "piano-roll"
+version = "0.1.0"
+dependencies = [
+ "aethergate",
+ "aethergate-cpal",
+ "blueprint-testkit",
+ "cantrips 0.5.0 (git+https://github.com/signalsandsorcery/cantrips-audio-dsp?rev=01dbb434a370497dfe85cf21da0e8c8bc9e92e11)",
+ "orrery-time",
+ "procession",
+ "runecraft-core",
+ "runecraft-rt",
+ "scriptorium-codec",
+]
+
+[[package]]
+name = "piano-roll-web"
+version = "0.1.0"
+dependencies = [
+ "aethergate-web",
+ "blueprint-testkit",
+ "blueprint-web",
+ "piano-roll",
+ "runecraft-rt",
+]
+
+[[package]]
 name = "pin-project-lite"
 version = "0.2.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -622,7 +647,7 @@ dependencies = [
  "aethergate",
  "aethergate-cpal",
  "blueprint-testkit",
- "cantrips 0.5.0 (registry+https://github.com/rust-lang/crates.io-index)",
+ "cantrips 0.5.0 (git+https://github.com/signalsandsorcery/cantrips-audio-dsp?rev=01dbb434a370497dfe85cf21da0e8c8bc9e92e11)",
  "runecraft-contracts",
  "runecraft-core",
  "runecraft-rt",
@@ -651,6 +676,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9"
 dependencies = [
  "unicode-ident",
+]
+
+[[package]]
+name = "procession"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ad746578f56226a77503470230a42a9846b13476f6afea854492f0796a81c4e9"
+dependencies = [
+ "orrery-time",
 ]
 
 [[package]]
