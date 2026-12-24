@@ -44,7 +44,7 @@ fn main() {
             web::render(128);
             while web::next_light() {
                 reports += 1;
-                rounds = rounds.max(web::round());
+                rounds = rounds.max(web::rounds());
                 fastest = fastest.max(web::speed());
             }
         });

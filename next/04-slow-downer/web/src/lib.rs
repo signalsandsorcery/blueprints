@@ -162,7 +162,7 @@ pub extern "C" fn set_training(step: f64, goal: f64) -> bool {
     order(|c| c.set_training(Training { step, goal }))
 }
 
-/// Go to the next report of the engine: see [`light_step`], [`light_frame`], [`place`], [`speed`] and [`round`]. Call it
+/// Go to the next report of the engine: see [`light_step`], [`light_frame`], [`place`], [`speed`] and [`rounds`]. Call it
 /// until it says false.
 #[unsafe(no_mangle)]
 pub extern "C" fn next_light() -> bool {
@@ -213,9 +213,10 @@ pub extern "C" fn speed() -> f64 {
     report().map_or(1.0, |r| r.speed)
 }
 
-/// How many times the part has begun again.
+/// How many times the part has begun again. (Not `round`: Rust's own rounding calls a function of that name, and would
+/// get this one.)
 #[unsafe(no_mangle)]
-pub extern "C" fn round() -> u32 {
+pub extern "C" fn rounds() -> u32 {
     report().map_or(0, |r| r.round)
 }
 

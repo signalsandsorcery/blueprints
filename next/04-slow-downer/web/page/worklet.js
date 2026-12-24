@@ -1,6 +1,6 @@
 registerProcessor('engine', class extends EngineProcessor {
   about(engine) {
-    return { at: engine.place(), speed: engine.speed(), round: engine.round(), ended: Boolean(engine.ended()) };
+    return { at: engine.place(), speed: engine.speed(), round: engine.rounds(), ended: Boolean(engine.ended()) };
   }
 
   change(engine, { play, seek, speed, pitch, part, training, expect, piece, complete }) {

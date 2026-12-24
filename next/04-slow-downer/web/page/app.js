@@ -72,7 +72,7 @@ let given; // the sound that has the song
 const settings = () => ({
   speed: speed / 100,
   pitch,
-  training: training ? [+$('step').value / 100, +$('goal').value / 100] : [0, 0],
+  training: training ? [+$('step').value / 100, +$('goal').value / 100] : [0, 1],
   part,
 });
 
@@ -114,7 +114,8 @@ function halt() {
   if (!playing) return;
   place = { ...place, at: here() };
   setPlaying(false);
-  if (live) send({ play: false });
+  // Not by send(), which waits a moment: when another song is opened, the sound is let go of right after this.
+  live?.node.port.postMessage({ play: false });
 }
 
 // The frame of the song that is heard now.
@@ -250,7 +251,6 @@ function paint() {
 }
 
 function paintOverview(at, view) {
-  $('overview').hidden = !close;
   if (!close) return;
   const { context, width, height, scale } = sized($('overview'));
   const x = (frame) => (frame / frames) * width;
@@ -288,6 +288,7 @@ function showPart() {
   $('part').textContent = some ? `${clock(part[0])} to ${clock(part[1])} repeats` : 'The whole song. Drag across a part to repeat it';
   $('whole').disabled = $('closer').disabled = !some;
   $('closer').ariaPressed = close;
+  $('overview').hidden = !close;
   showRound();
   animate();
 }
