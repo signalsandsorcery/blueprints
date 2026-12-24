@@ -18,7 +18,9 @@ use std::sync::Arc;
 use aethergate::align::StreamFacts;
 use aethergate::runner::Runner;
 use aethergate::{DeviceId, Direction, Granted, IoTime, Offline, SampleFormat};
-use blueprint_testkit::{AllocWatch, Outcome, Report, as_callback, check_identical, check_noticed};
+use blueprint_testkit::{
+    AllocWatch, Outcome, Report, as_callback, check_fingerprint, check_identical, check_noticed,
+};
 use cantrips::gain::db_to_gain;
 
 use crate::beat::{Beat, TEMPO, melody};
@@ -1085,6 +1087,11 @@ fn saved_is_heard(report: &mut Report) -> Result<(), String> {
             .map(|_| format!("a round as it plays is the saved four bars, {same}"))
     });
     report.check("saved is heard: to the bit", outcome);
+    let both: Vec<f32> = saved.left.iter().chain(&saved.right).copied().collect();
+    report.check(
+        "saved is heard: fingerprint of the beat and the melody",
+        check_fingerprint(&both, 0x3755_03c6_a0b5_98a9),
+    );
     let take = page.tape.take(0).ok_or("there is no take")?;
     report.check(
         "saved is heard: and the take in it is the melody",
