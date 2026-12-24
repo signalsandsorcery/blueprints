@@ -172,7 +172,7 @@ fn moving(report: &mut Report) -> Result<(), String> {
     rig.render(RATE as usize / 2, &[BLOCK])?;
     report.check(
         "moving: two hundred new orders while a tone sounds, and no click",
-        check_smooth(&rig.left[RATE as usize..], limit),
+        check_smooth(&rig.left[RATE as usize - 1..], limit),
     );
     report.check(
         "moving: no cable was cut without a fade",
@@ -195,7 +195,7 @@ fn moving(report: &mut Report) -> Result<(), String> {
     }
     report.check(
         format!("moving: in one step instead of two, {cut} cables are cut, and that is noticed"),
-        check_noticed(check_smooth(&rig.left[RATE as usize..], limit)),
+        check_noticed(check_smooth(&rig.left[RATE as usize - 1..], limit)),
     );
     Ok(())
 }
@@ -315,7 +315,7 @@ fn hands(report: &mut Report) -> Result<(), String> {
     }
     report.check(
         "hands: 300 turns of a knob, and switches, make no click",
-        check_smooth(&rig.left[RATE as usize..], limit),
+        check_smooth(&rig.left[RATE as usize - 1..], limit),
     );
     for kind in Kind::ALL {
         rig.control.set(kind, 0, 0.0)?;

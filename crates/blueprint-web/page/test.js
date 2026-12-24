@@ -53,6 +53,18 @@ function difference(samples, hits) {
   return rest.reduce((most, x) => Math.max(most, Math.abs(x)), 0);
 }
 
+// How much sound has been heard, in seconds, by the clock that a page goes by. It can differ from the page's own
+// time. What a page shows is right if it follows the sound, so a check of that goes by this too. soundRate() gives the end of
+// a sentence for the log when the two are not the same.
+const soundTime = () => heardFrame(live) / live.context.sampleRate;
+function soundRate() {
+  const [sound, clock] = [soundTime(), performance.now()];
+  return () => {
+    const rate = (soundTime() - sound) / ((performance.now() - clock) / 1000);
+    return Math.abs(rate - 1) < 0.03 ? '' : `; here ${rate.toFixed(2)} seconds of sound are heard in a second`;
+  };
+}
+
 // Notes the context's frame of every sound that follows 5 ms of silence.
 const EARS = `registerProcessor('ears', class extends AudioWorkletProcessor {
   silent = 1e9;

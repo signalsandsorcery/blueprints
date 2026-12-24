@@ -89,6 +89,18 @@ fn what_is_no_song_at_all_is_status_2_and_prints_nothing() {
         assert_eq!((status, out.as_str()), (2, ""), "{args:?}");
         assert!(errors.contains(why), "{args:?}: {errors}");
     }
+    // A name that is no text, as old discs have them, is a name.
+    #[cfg(unix)]
+    let odd: std::ffi::OsString = std::os::unix::ffi::OsStringExt::from_vec(vec![b'a', 0xff]);
+    #[cfg(windows)]
+    let odd: std::ffi::OsString =
+        std::os::windows::ffi::OsStringExt::from_wide(&[u16::from(b'a'), 0xd800]);
+    let program = env!("CARGO_BIN_EXE_song-inspector");
+    let output = Command::new(program).arg(odd).output().unwrap();
+    let errors = String::from_utf8(output.stderr).unwrap();
+    assert_eq!(output.status.code(), Some(2), "{errors}");
+    assert!(errors.contains("could not read a\u{fffd}"), "{errors}");
+
     let (status, out, _) = run(&["--help"]);
     assert!(status == 0 && out.contains("EXIT STATUS"));
 }

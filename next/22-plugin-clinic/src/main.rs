@@ -75,7 +75,7 @@ fn beside(name: &str) -> PathBuf {
 
 fn main() {
     stand_in::be_it_if_asked();
-    let code = match parse_args(std::env::args().skip(1)) {
+    let code = match blueprint_testkit::args().and_then(parse_args) {
         Ok(args) if args.help => {
             print!("{HELP}");
             Ok(0)

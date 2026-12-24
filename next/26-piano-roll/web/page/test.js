@@ -56,12 +56,21 @@ async function hands() {
   let at;
   for (let y = 60; y < 300 && !at; y += 15) {
     mouse([170, y]);
-    if (notes().length > before.length) at = [170, y];
+    if (notes().length === before.length) continue;
+    // Further down it goes up by a key and gets longer, so nothing may be in its way there.
+    if (before.some(({ key: other }) => other === newest().key + 1)) history('undo'); else at = [170, y];
   }
   const drawn = newest();
   check('a press draws a note on the grid', Boolean(at) && drawn.start % gridTicks() === 0 && drawn.length === gridTicks(), `key ${drawn.key} at tick ${drawn.start}`);
   check('and it is the one that is chosen', chosen.length === 1 && chosen[0] === drawn.id, `${chosen}`);
-  mouse(at, [at[0] + 20, at[1]], [at[0] + 60, at[1] - 40]);
+  // The drag takes the note by its beginning, because its right end would make it longer, and on a narrow screen a new
+  // note is only a few pixels wide. A press on the ruler says in which step of the grid a place is.
+  const [was, step] = [begins, (x) => (mouse([x, -12]), begins)];
+  let left = at[0];
+  while (left > 0 && step(left - 1) === drawn.start) left -= 1;
+  roll.mark(begins = was);
+  const take = [left + 1, at[1]];
+  mouse(take, [take[0] + 20, take[1]], [take[0] + 60, take[1] - 40]);
   const moved = notes().find(({ id }) => id === drawn.id);
   check('a drag moves it, on the grid', moved.start > drawn.start && moved.start % gridTicks() === 0 && moved.key > drawn.key && moved.length === drawn.length, `key ${moved.key} at tick ${moved.start}`);
   check('and is one step', stepName('undo') === 'Move' && desk.undo() && stepName('undo') === 'Add', stepName('undo'));
@@ -91,6 +100,98 @@ async function hands() {
   takeAllBack();
 }
 
+// ───────── MIDI files ─────────
+
+// A file as another program might write it: a track with the tempo, and a track of `notes`, each [tick, length, key], 96 ticks a beat.
+function midi(tempo, notes) {
+  const number = (value, bytes) => Array.from({ length: bytes }, (_, n) => (value >> (8 * (bytes - 1 - n))) & 255);
+  const wait = (ticks) => (ticks < 128 ? [ticks] : [...wait(ticks >> 7).map((b) => b | 128), ticks & 127]);
+  const track = (events) => {
+    const bytes = events.flatMap(([ticks, ...event]) => [...wait(ticks), ...event]);
+    return [77, 84, 114, 107, ...number(bytes.length, 4), ...bytes]; // MTrk
+  };
+  const end = [0, 255, 47, 0];
+  const keys = notes.flatMap(([tick, length, key]) => [[tick, 0x90, key, 90], [tick + length, 0x80, key, 0]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  let at = 0;
+  const events = keys.map(([tick, ...event]) => { const ticks = tick - at; at = tick; return [ticks, ...event]; });
+  return Uint8Array.from([77, 84, 104, 100, ...number(6, 4), ...number(1, 2), ...number(2, 2), ...number(96, 2), // MThd
+    ...track([[0, 255, 81, 3, ...number(Math.round(60e6 / tempo), 3)], end]), ...track([...events, end])]);
+}
+
+async function drop(bytes, name) {
+  const dataTransfer = new DataTransfer();
+  dataTransfer.items.add(new File([bytes], name));
+  const at = $('status').textContent = '';
+  const event = new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer });
+  host.dispatchEvent(event);
+  await wait(() => $('status').textContent !== at);
+  return event.defaultPrevented ? $('status').textContent : 'the browser would leave the page';
+}
+
+// What Save gives to the browser, without a file on this computer.
+async function saved() {
+  const { click } = HTMLAnchorElement.prototype;
+  let link;
+  HTMLAnchorElement.prototype.click = function () { link = this; };
+  try { $('saveFile').click(); } finally { HTMLAnchorElement.prototype.click = click; }
+  return { name: link.download, bytes: new Uint8Array(await (await fetchBlob(link.href)).arrayBuffer()) };
+}
+const fetchBlob = (address) => new Promise((done, failed) => {
+  const request = new XMLHttpRequest();
+  Object.assign(request, { responseType: 'blob', onload: () => done(request.response), onerror: failed });
+  request.open('GET', address);
+  request.send();
+});
+const withoutIds = () => JSON.stringify(notes().map(({ id, ...note }) => note));
+const asks = () => !dispatchEvent(new Event('beforeunload', { cancelable: true }));
+
+async function files() {
+  const example = notes();
+  const tune = withoutIds();
+  check('a page with nothing new in it can be left', !asks(), `asks: ${asks()}`);
+  make(() => desk.add(0, gridTicks(), 100, 100));
+  desk.set_tempo(97);
+  changed();
+  const before = asks();
+  const changedTune = withoutIds();
+  const file = await saved();
+  check('it asks before new notes are lost, and no longer once they are saved', before && !asks(), `${before}, then ${asks()}`);
+  check('Save gives a MIDI file', new TextDecoder().decode(file.bytes.subarray(0, 4)) === 'MThd' && file.name === 'piano-roll.mid', `${file.name}, ${file.bytes.length} bytes`);
+
+  takeAllBack();
+  let told = await drop(file.bytes, 'my tune.MID');
+  check('Open brings back what was saved', withoutIds() === changedTune && desk.tempo() === 97 && Number($('tempo').value) === 97, told);
+  check('and is one step', stepName('undo') === 'Open' && $('undo').title === 'Open', stepName('undo'));
+  history('undo');
+  check('Undo after it brings the old notes back', same(notes(), example) && withoutIds() === tune && !stepName('undo'), `${notes().length} notes, ${desk.tempo()} bpm`);
+  check('Save takes the name of the file that was opened', (await saved()).name === 'my tune.mid', $('status').textContent);
+  await drop(file.bytes, '.mid');
+
+  // Two beats at 96 ticks: the engine counts its own.
+  told = await drop(midi(140, [[0, 96, 60], [192, 48, 67]]), 'two.mid');
+  const two = notes().map(({ start, length, key }) => [start / PPQ, length / PPQ, key].join(' ')).join(', ');
+  check('a file with other ticks and two tracks', two === '0 1 60, 2 0.5 67' && desk.tempo() === 140 && told === 'two.mid: 2 notes', `${told}: ${two}`);
+
+  const here = withoutIds();
+  const steps = stepName('undo');
+  const refused = [];
+  for (const [bytes, name] of [[file.bytes.slice(0, -9), 'cut.mid'], [new TextEncoder().encode('not music'), 'words.mid'], [new Uint8Array(), 'empty.mid'], [midi(120, []), 'no notes.mid'], [new Uint8Array(2 ** 20 + 1), 'large.mid'],
+    [midi(120, Array.from({ length: 1100 }, (_, n) => [6 * Math.floor(n / 10), 5, 40 + (n % 10)])), 'many.mid']]) {
+    refused.push(await drop(bytes, name));
+  }
+  check('a file that is no good changes nothing, and it says why', refused.every((why) => why.startsWith('Not opened: ')) && new Set(refused).size === 5 && withoutIds() === here && stepName('undo') === steps, refused.join(' | '));
+
+  // Twenty bars with a note each.
+  told = await drop(midi(120, Array.from({ length: 20 }, (_, bar) => [384 * bar, 96, 60])), 'long.mid');
+  check('of a file that is too long it takes sixteen bars, and says what it left out', notes().length === 16 && told.startsWith('long.mid: 16 notes. Left out: ') && /4/.test(told), told);
+  check('a file that was only opened can be left again', !asks(), `asks: ${asks()}`);
+  make(() => desk.add(0, gridTicks(), 101, 100));
+  await drop(midi(120, [[0, 96, 61]]), 'over new notes.mid');
+  check('but not if new notes went for it, which only Undo still has', asks(), `asks: ${asks()}`);
+  takeAllBack();
+  check('back at the example, the page can be left', same(notes(), example) && !asks(), `asks: ${asks()}`);
+}
+
 async function whileItPlays() {
   const { context: now, node, volume } = await open();
   volume.disconnect();
@@ -107,6 +208,11 @@ async function whileItPlays() {
   check('notes that go while they sound end', await wait(() => level() < 1e-4, 3000), `level ${level().toFixed(5)}`);
   history('undo');
   check('and are heard again when they come back', await wait(() => level() > 0.02), `level ${level().toFixed(3)}`);
+  // One note in the last of sixteen bars.
+  await drop(midi(120, [[15 * 384, 96, 60]]), 'late.mid');
+  const opened = await wait(() => level() < 1e-4, 3000);
+  history('undo');
+  check('a file that is opened while it plays is what is heard', opened && await wait(() => level() > 0.02), `silent ${opened}, then level ${level().toFixed(3)}`);
   $('play').click();
   await sleep(10);
   $('play').click();
@@ -128,6 +234,7 @@ async function checks() {
   for (const rate of [44100, 48000]) await theEngine(rate);
   await speed();
   await hands();
+  await files();
   await whileItPlays();
   await stopWhileItStarts();
 }

@@ -18,7 +18,7 @@ use aethergate::{Granted, Io, Offline, Process};
 use leyline::{Change, CompileError, Config, Control, Description, NodeId, SendError, Time, When};
 
 use crate::module::Part;
-use crate::patch::{Id, MOST_CABLES, MOST_MODULES, Module, OUT, Patch, way};
+use crate::patch::{Id, MOST_CABLES, MOST_MODULES, Module, OUT, Patch};
 
 /// The smallest and largest block the graph sizes itself for. A larger callback is rendered in pieces.
 const MIN_BLOCK: u32 = 64;
@@ -37,8 +37,6 @@ pub struct Bay {
     pub patch: Patch,
     /// What the graph was told.
     told: Option<Patch>,
-    /// Cables that were taken away and may still be fading, each with the frame on which its fade had surely begun.
-    leaving: Vec<(Cable, Option<u64>)>,
     engine: Engine,
 }
 
@@ -46,12 +44,11 @@ fn node(id: Id) -> NodeId {
     NodeId(id.0.into())
 }
 
-/// The whole patch in the graph's own terms. `first` says whether it is the first one of this engine.
-fn describe(patch: &Patch, first: bool) -> Description<Part> {
+/// The whole patch in the graph's own terms.
+fn describe(patch: &Patch) -> Description<Part> {
     let mut graph = Description::new();
     for module in patch.modules() {
-        let kind = module.kind;
-        graph.add(node(module.id), Part { kind, first });
+        graph.add(node(module.id), Part(module.kind));
         for (knob, value) in (0..).zip(&module.values) {
             graph.set_initial_param(node(module.id), knob, *value);
         }
@@ -70,24 +67,20 @@ impl Bay {
         Bay {
             patch,
             told: None,
-            leaving: Vec::new(),
             engine,
         }
     }
 
     /// Tells the graph what has changed since the last turn. Call it after a change, and about 50 times a second.
     ///
-    /// It gives false when a part has to wait. Either a new cable waits for an old one that still fades, because the two
-    /// would be a circle, as when an order is turned round. Or everything waits, because so much is fading that there is
+    /// It gives false when a part has to wait. Either the new cables wait for an old one that still fades, because they
+    /// would be a circle with it, as when an order is turned round. Or everything waits, because so much is fading that there is
     /// no room for more. Nothing is lost then. The next turn sends it, in the state the patch has by then.
     pub fn turn(&mut self) -> Result<bool, String> {
         // What the audio side has finished with is freed here, on this side.
         self.engine.collect();
-        let held = self.held();
-        let mut next = self.patch.clone();
-        for (from, to) in &held {
-            next.disconnect(*from, *to).map_err(|e| e.to_string())?;
-        }
+        let next = self.let_in()?;
+        let all_in = next.cables() == self.patch.cables();
         let same = |told: &Patch| {
             told.cables() == next.cables()
                 && told
@@ -97,7 +90,7 @@ impl Bay {
                     .eq(next.modules().iter().map(|m| m.id))
         };
         if !self.told.as_ref().is_some_and(same) {
-            let graph = describe(&next, self.told.is_none());
+            let graph = describe(&next);
             match self.engine.publish(graph, When::Asap).map_err(|e| e.error) {
                 Ok(_) => {}
                 Err(CompileError::FadeCapacity { .. } | CompileError::PlanPoolExhausted) => {
@@ -105,11 +98,6 @@ impl Bay {
                 }
                 Err(error) => return Err(error.to_string()),
             }
-            let gone = |cable: &&Cable| !next.cables().contains(cable);
-            let before = self.told.iter().flat_map(Patch::cables);
-            self.leaving.retain(|(cable, _)| gone(&cable));
-            self.leaving
-                .extend(before.filter(gone).map(|cable| (*cable, None)));
             // A new module has its knobs from the description. One that stayed has kept them as they were.
             let mut now = next;
             if let Some(told) = &self.told {
@@ -138,47 +126,32 @@ impl Bay {
                 }
             }
         }
-        Ok(held.is_empty())
+        Ok(all_in)
     }
 
-    /// The new cables that wait for one that still fades.
+    /// The patch, without its new cables if they have to wait for one that still fades.
     ///
     /// Turn an order round, from `a > b` to `b > a`, and for 5 ms the sound would go in a circle: the old cable fades
-    /// while the new one is in already. The graph allows no circle, so it would cut the old cable with a click. The bay
-    /// puts such a cable in when the old one has faded.
-    fn held(&mut self) -> Vec<Cable> {
-        // A fade begins when the audio side takes the change over, and lasts `fade_frames`.
-        let (status, fade) = (
-            self.engine.status(),
-            u64::from(self.engine.config().fade_frames),
-        );
-        for (_, begun) in &mut self.leaving {
-            if begun.is_none() && status.pending.is_none() {
-                *begun = Some(status.frame);
+    /// while the new one is in already. The graph allows no circle, so it would cut the old cable with a click. It says so
+    /// beforehand, and the bay puts the new cables in when the old one has faded.
+    ///
+    /// All that are new in this change wait, also those that would cut nothing. To ask the graph about each of them would
+    /// take longer than a block of sound for a large patch, and in a web page this runs where the sound is made.
+    fn let_in(&self) -> Result<Patch, String> {
+        let told = self.told.as_ref().map_or(&[][..], Patch::cables);
+        let new = |cable: &&Cable| !told.contains(cable);
+        let mut next = self.patch.clone();
+        if !self.patch.cables().iter().any(|cable| new(&cable)) {
+            return Ok(next);
+        }
+        // What the graph refuses for another reason, it will refuse when it is told, and say why.
+        let cut = self.engine.would_cut(&describe(&next));
+        if cut.is_ok_and(|cut| !cut.is_empty()) {
+            for (from, to) in self.patch.cables().iter().filter(new) {
+                next.disconnect(*from, *to).map_err(|e| e.to_string())?;
             }
         }
-        self.leaving
-            .retain(|(_, begun)| begun.is_none_or(|frame| status.frame < frame + fade));
-
-        let told = self.told.iter().flat_map(Patch::cables);
-        let wanted = self.patch.cables();
-        // What sounds for the next 5 ms: every cable that is in or fades, and the new ones that are let in.
-        let mut sounding: Vec<Cable> = told
-            .copied()
-            .chain(self.leaving.iter().map(|l| l.0))
-            .collect();
-        let mut held = Vec::new();
-        for &(from, to) in wanted {
-            if sounding.contains(&(from, to)) {
-                continue;
-            }
-            if way(&sounding, to, from).is_some() {
-                held.push((from, to));
-            } else {
-                sounding.push((from, to));
-            }
-        }
-        held
+        Ok(next)
     }
 }
 
@@ -280,6 +253,8 @@ fn build(rate: u32, max_frames: u32) -> Result<(Engine, Audio), String> {
     // Room for a whole bay that goes while another comes.
     config.max_fading_nodes = 2 * modules;
     config.max_fading_connections = 2 * cables;
+    // The first patch meets silence, so it needs no fade: each oscillator begins softly by itself.
+    config.fade_first_plan = false;
     let (engine, graph) = leyline::new(config).map_err(|e| e.to_string())?;
     let audio = Audio {
         graph,

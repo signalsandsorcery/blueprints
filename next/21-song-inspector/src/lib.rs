@@ -4,6 +4,7 @@
 //! with one code. This crate only looks at what the reader gives back:
 //!
 //! - [`transitions`]: every transition the song has, also those its order never uses.
+//! - [`missing`]: every way between two scenes that has none.
 //! - [`level`]: how loud a sound is.
 //! - [`outline`]: a sound's wave as lows and highs, for drawing.
 //! - [`plays_for`]: how long the song is when it plays by itself.
@@ -89,6 +90,20 @@ pub fn transitions(song: &Song) -> Vec<Transition<'_>> {
         .collect()
 }
 
+/// The ways a listener could choose that the song has no transition for: from one end to another, never to itself. A song
+/// can play whole by itself and still lack one.
+pub fn missing(song: &Song) -> Vec<(Edge, Edge)> {
+    without(song.scenes.len(), |from, to| song.join(from, to).is_some())
+}
+
+fn without(scenes: usize, has: impl Fn(Edge, Edge) -> bool) -> Vec<(Edge, Edge)> {
+    let ends = || (0..scenes).map(Some).chain([None]);
+    ends()
+        .flat_map(|from| ends().map(move |to| (from, to)))
+        .filter(|(from, to)| from != to && !has(*from, *to))
+        .collect()
+}
+
 /// A sound of the song by its number: the scenes first, in their order in [`Song::scenes`], then the
 /// [`transitions`] in theirs.
 pub fn clip(song: &Song, number: usize) -> Option<Clip> {
@@ -136,4 +151,20 @@ pub fn plays_for(song: &Song) -> usize {
         before = Some(scene);
     }
     frames + song.join(before, None).map_or(0, |out| out.clip.frames())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_way_without_a_transition_is_named() {
+        let (a, b) = (Some(0), Some(1));
+        let all = [(None, a), (None, b), (a, b), (a, None), (b, a), (b, None)];
+        assert_eq!(without(2, |from, to| all.contains(&(from, to))), []);
+        let but_one = |from, to| all.contains(&(from, to)) && (from, to) != (b, a);
+        assert_eq!(without(2, but_one), [(b, a)]);
+        assert_eq!(without(2, |_, _| false).len(), all.len());
+        assert_eq!(missing(&open(selftest::EXAMPLE).unwrap()), []);
+    }
 }

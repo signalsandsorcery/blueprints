@@ -24,12 +24,7 @@ const LONGEST: f64 = 2.0;
 
 /// A module as the graph sees it.
 #[derive(Clone, Copy, Debug)]
-pub struct Part {
-    /// What it is.
-    pub kind: Kind,
-    /// Whether it is one of the first patch, which meets silence.
-    pub first: bool,
-}
+pub struct Part(pub Kind);
 
 /// What a module remembers from one sample to the next.
 #[derive(Debug)]
@@ -81,7 +76,7 @@ impl Node for Part {
 
     /// Every socket is stereo.
     fn ports(&self) -> Ports<'_> {
-        match self.kind {
+        match self.0 {
             Kind::Osc => Ports::new(&[], &[2]),
             Kind::Filter | Kind::Echo | Kind::Out => Ports::new(&[2], &[2]),
         }
@@ -89,22 +84,16 @@ impl Node for Part {
 
     /// The knobs are the node's parameters, in the same order.
     fn param_count(&self) -> u16 {
-        self.kind.knobs().len() as u16
+        self.0.knobs().len() as u16
     }
 
     fn param_default(&self, index: ParamIndex) -> f64 {
-        self.kind.knobs()[usize::from(index)].start
-    }
-
-    /// The first patch needs no fade: each oscillator begins softly by itself. Its cables fade like all others when they are
-    /// pulled out.
-    fn fade_on_insert(&self) -> bool {
-        !self.first
+        self.0.knobs()[usize::from(index)].start
     }
 
     /// A module that is still in the bay keeps its memory. That is why a change elsewhere does not disturb it.
     fn compatible_with(&self, older: &Self) -> bool {
-        self.kind == older.kind
+        self.0 == older.0
     }
 
     /// Everything a module will ever need is made here, on the control side.
@@ -112,8 +101,8 @@ impl Node for Part {
         let rate = env.sample_rate;
         Memory {
             // The first block tells them where to begin.
-            glides: vec![Glide::new(rate, GLIDE, f32::MAX); self.kind.knobs().len()],
-            sound: match self.kind {
+            glides: vec![Glide::new(rate, GLIDE, f32::MAX); self.0.knobs().len()],
+            sound: match self.0 {
                 Kind::Osc => Sound::Osc(Oscillator::new(rate, Shape::Sine), Envelope::new(rate)),
                 Kind::Filter => Sound::Filter([Filter::new(rate), Filter::new(rate)]),
                 Kind::Echo => Sound::Echo {
@@ -150,7 +139,7 @@ impl Node for Part {
                 both.next().unwrap_or_default(),
             ]
         };
-        if self.kind.has_input() {
+        if self.0.has_input() {
             left.copy_from_slice(inputs.port(0).channel(0));
             right.copy_from_slice(inputs.port(0).channel(1));
         }

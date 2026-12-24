@@ -27,7 +27,7 @@ USAGE
 ";
 
 fn main() {
-    let done = run(std::env::args().skip(1));
+    let done = blueprint_testkit::args().and_then(run);
     std::process::exit(done.unwrap_or_else(|error| {
         eprintln!("{error}");
         1

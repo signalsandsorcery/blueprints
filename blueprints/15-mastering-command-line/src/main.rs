@@ -112,22 +112,24 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
 }
 
 fn main() {
-    let done = parse_args(std::env::args().skip(1)).and_then(|args| {
-        if args.help || (args.folders.is_empty() && !args.self_test && !args.print_targets) {
-            print!("{HELP}");
-            return Ok(0);
-        }
-        if args.print_targets {
-            print!("{BUILT_IN}");
-            return Ok(0);
-        }
-        if args.self_test {
-            let report = selftest::run();
-            print!("{}", report.render());
-            return Ok(report.exit_code());
-        }
-        work(&args)
-    });
+    let done = blueprint_testkit::args()
+        .and_then(parse_args)
+        .and_then(|args| {
+            if args.help || (args.folders.is_empty() && !args.self_test && !args.print_targets) {
+                print!("{HELP}");
+                return Ok(0);
+            }
+            if args.print_targets {
+                print!("{BUILT_IN}");
+                return Ok(0);
+            }
+            if args.self_test {
+                let report = selftest::run();
+                print!("{}", report.render());
+                return Ok(report.exit_code());
+            }
+            work(&args)
+        });
     std::process::exit(done.unwrap_or_else(|error| {
         eprintln!("{error}");
         1

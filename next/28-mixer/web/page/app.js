@@ -172,7 +172,7 @@ function makeStrip(track) {
   ];
   const insert = one('.insert');
   insert.ariaLabel = `${name} effect`;
-  insert.append(...effects.map((effect, number) => new Option(number ? effect : 'None', number)));
+  insert.append(...effects.map((effect, number) => new Option(number ? effect : 'No effect', number)));
   insert.onchange = () => change((mix) => { mix.strips[track][INSERT] = Number(insert.value); });
   const switches = [[MUTE, one('.mute'), 'mute'], [SOLO, one('.solo'), 'solo']];
   for (const [which, button, word] of switches) {

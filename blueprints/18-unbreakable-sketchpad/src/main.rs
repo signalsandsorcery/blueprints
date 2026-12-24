@@ -215,34 +215,36 @@ impl Pad {
 }
 
 fn main() {
-    let done = parse_args(std::env::args().skip(1)).and_then(|args| {
-        if args.help {
-            print!("{HELP}");
-            return Ok(0);
-        }
-        if args.self_test {
-            let report = selftest::run();
-            print!("{}", report.render());
-            return Ok(report.exit_code());
-        }
-        let folder = args.tune.clone().unwrap_or_else(|| "my-tune".into());
-        let mut pad = Pad::open(&folder)?;
-        for line in &args.lines {
-            println!("> {line}");
-            print!("{}", pad.obey(line.trim(), None)?);
-        }
-        if let Some(path) = &args.render {
-            render(&pad.sketch, path)?;
-        } else if args.lines.is_empty() {
-            play(&mut pad)?;
-        } else {
-            print!("{}", pad.sketch.tune());
-        }
-        let edits = pad.edits;
-        pad.keeper.finish()?;
-        println!("safe: all {edits} changes");
-        Ok(0)
-    });
+    let done = blueprint_testkit::args()
+        .and_then(parse_args)
+        .and_then(|args| {
+            if args.help {
+                print!("{HELP}");
+                return Ok(0);
+            }
+            if args.self_test {
+                let report = selftest::run();
+                print!("{}", report.render());
+                return Ok(report.exit_code());
+            }
+            let folder = args.tune.clone().unwrap_or_else(|| "my-tune".into());
+            let mut pad = Pad::open(&folder)?;
+            for line in &args.lines {
+                println!("> {line}");
+                print!("{}", pad.obey(line.trim(), None)?);
+            }
+            if let Some(path) = &args.render {
+                render(&pad.sketch, path)?;
+            } else if args.lines.is_empty() {
+                play(&mut pad)?;
+            } else {
+                print!("{}", pad.sketch.tune());
+            }
+            let edits = pad.edits;
+            pad.keeper.finish()?;
+            println!("safe: all {edits} changes");
+            Ok(0)
+        });
     std::process::exit(done.unwrap_or_else(|error| {
         eprintln!("{error}");
         1

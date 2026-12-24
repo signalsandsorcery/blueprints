@@ -112,8 +112,10 @@ function routeOf({ scenes, joins, order, finalSilence }) {
   return parts;
 }
 
+const NAMED = 8; // so many missing transitions are named one by one
+
 function show(name, bytes, song) {
-  const { scenes, joins, order, stay, format } = song;
+  const { scenes, joins, missing, order, stay, format } = song;
   const parts = routeOf(song);
   const whole = parts.reduce((sum, { frames }) => sum + frames, 0);
   const used = new Set(parts.map(({ join }) => join));
@@ -143,13 +145,19 @@ function show(name, bytes, song) {
     element('td', { textContent: level(scene.peak) }),
     element('td', { textContent: level(scene.rms) }))));
 
+  const lacks = missing.slice(0, NAMED).map(([from, to]) => `Missing: ${nameOf(from)} to ${nameOf(to)}. A listener cannot go that way.`);
+  if (missing.length > NAMED) lacks.push(`Missing: ${missing.length - NAMED} more`);
+  $('missing').replaceChildren(...lacks.map((line) => element('span', { textContent: line })));
+
+  // Only a scene that meets itself can do without a sound of its own: it goes round as it is.
+  const loudest = (join) => (join.frames || join.from !== join.to ? level(join.peak) : 'none needed');
   const ends = [...scenes.keys(), null];
   const cell = (from, to) => {
     const join = joins.find((one) => one.from === from && one.to === to);
     if (!join) return element('td', { textContent: '–', className: 'none' });
     return element('td', {
       textContent: short(join.frames), className: used.has(join) ? 'heard' : '',
-      title: `${nameOf(from)} to ${nameOf(to)}: loudest ${level(join.peak)}${used.has(join) ? ', heard when the song plays by itself' : ''}`,
+      title: `${nameOf(from)} to ${nameOf(to)}: loudest ${loudest(join)}${used.has(join) ? ', heard when the song plays by itself' : ''}`,
     });
   };
   $('joins').replaceChildren(
@@ -165,7 +173,7 @@ function show(name, bytes, song) {
     'Scenes: length, tempo, loudest, average',
     ...scenes.map((scene, n) => `${n + 1}. ${scene.name}: ${seconds(scene.frames)}, ${scene.bpm ?? '–'}, ${level(scene.peak)}, ${level(scene.rms)}${notes[n].map((note) => `; ${note}`).join('')}`), '',
     `Order: ${order.map(nameOf).join(', ')}`, '',
-    'Transitions', ...joins.map((join) => `${nameOf(join.from)} to ${nameOf(join.to)}: ${short(join.frames)}, ${level(join.peak)}${used.has(join) ? ', heard' : ''}`),
+    'Transitions', ...joins.map((join) => `${nameOf(join.from)} to ${nameOf(join.to)}: ${short(join.frames)}, ${loudest(join)}${used.has(join) ? ', heard' : ''}`), ...lacks,
   ].join('\n');
 }
 

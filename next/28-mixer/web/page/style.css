@@ -75,6 +75,7 @@ h1 { margin: 0; font-size: 1.3rem; font-weight: 600; letter-spacing: -.01em; }
 .silent h2, .silent .level { opacity: .45; }
 
 .switches { display: flex; gap: 6px; }
+.switches span { align-self: center; color: var(--quiet); font-size: .9rem; white-space: nowrap; }
 .switches button { padding: 7px 13px; border-radius: 8px; border: 1px solid #343b45; color: var(--quiet); white-space: nowrap; }
 .switches button:hover { background: #262c34; }
 .switches [aria-pressed=true] { color: var(--text); border-color: #5a6572; background: #262c34; }
@@ -107,6 +108,7 @@ kbd { font: inherit; color: var(--text); padding: 1px 6px; border-radius: 4px; b
   header { padding: 0 12px; gap: 10px 12px; }
   h1 { font-size: 1.1rem; }
   .place { flex: 1; width: auto; }
+  .switches span { display: none; }
   .switches button { min-height: 44px; }
   .play { width: 56px; height: 56px; }
   #status { flex: none; width: 100%; text-align: left; }
@@ -125,6 +127,8 @@ kbd { font: inherit; color: var(--text); padding: 1px 6px; border-radius: 4px; b
   .made td { display: block; padding: 1px 0; border: 0; }
 }
 @media (max-width: 860px) and (max-height: 700px) { .level { --fader-height: 150px; } }
+/* So narrow is a page that somebody has enlarged: one of the eight and the master do not fit beside each other. */
+@media (max-width: 280px) { .master { position: static; } }
 @media (forced-colors: active) {
   .switches [aria-pressed=true] { outline: 3px solid; }
 }

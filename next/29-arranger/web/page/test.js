@@ -127,15 +127,15 @@ async function thePage() {
   seek(RATE * 1.5);
   key(' ');
   await until(() => moving);
-  const [from, began] = [here(), performance.now()];
+  const [from, began, rate] = [here(), soundTime(), soundRate()];
   for (let n = 0; n < 40; n++) {
     key('ArrowRight', true);
     await sleep(20);
     $('undo').click();
     await sleep(20);
   }
-  const went = (here() - from) / RATE / ((performance.now() - began) / 1000);
-  check('it plays on while it is changed 80 times', playing && clips.length === settled && Math.abs(went - 1) < 0.05, `${went.toFixed(3)} seconds for each second`);
+  const went = (here() - from) / RATE / (soundTime() - began);
+  check('it plays on while it is changed 80 times', playing && clips.length === settled && Math.abs(went - 1) < 0.05, `${went.toFixed(3)} seconds for each second of sound${rate()}`);
   key(' ');
   await until(() => !moving);
 

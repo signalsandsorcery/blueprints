@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#14171b">
+<meta name="description" content="Oscillators, filters and echoes that you join with cables while they sound. A Rust engine running in this page.">
+<title>Patch bay</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%2314171b'/%3E%3Cpath d='M3 5c6 0 4 7 10 7' fill='none' stroke='%23ffb765' stroke-width='2'/%3E%3Ccircle cx='3.5' cy='5' r='2' fill='%23e4e7ea'/%3E%3Ccircle cx='12.5' cy='12' r='2' fill='%23e4e7ea'/%3E%3C/svg%3E">
+<style>
+/* style.css */
+</style>
+</head>
+<body>
+<main class="machine">
+  <header>
+    <button class="play" id="play" aria-pressed="false" aria-label="Play">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="go" d="M8 5.2v13.6L19 12z"/><path class="halt" d="M7 7h10v10H7z"/></svg>
+    </button>
+    <h1>Patch bay</h1>
+    <p id="status" role="status"></p>
+    <div class="switches">
+      <button id="undo">Undo</button><button id="redo">Redo</button><button id="again">Start again</button>
+    </div>
+  </header>
+  <div class="bay" id="bay">
+    <svg class="cables" id="cables" aria-hidden="true"></svg>
+    <section class="kind" id="osc" aria-label="Oscillators"><button class="add">+ Oscillator</button></section>
+    <section class="kind" id="filter" aria-label="Filters"><button class="add">+ Filter</button></section>
+    <section class="kind" id="echo" aria-label="Echoes"><button class="add">+ Echo</button></section>
+    <section class="kind" id="last" aria-label="To the loudspeakers"></section>
+    <svg class="cables" id="behind" aria-hidden="true"></svg>
+  </div>
+</main>
+<p class="hints"><span>Drag from socket to socket</span> <span>Press a cable to pull it out</span> <span><kbd>Tab</kbd> <kbd>Enter</kbd> choose a socket, then the other</span> <span><kbd>Space</kbd> play and stop</span></p>
+<details class="made">
+<summary>How it is made</summary>
+<!-- the formula -->
+</details>
+<template id="module">
+  <article class="module">
+    <h2></h2><i class="lamp"></i><button class="away">×</button>
+    <button class="socket in"></button><button class="socket out"></button>
+    <div class="knobs"></div>
+  </article>
+</template>
+<template id="knob"><div class="turn"><input type="range"><label></label><output></output></div></template>
+<template id="choice"><label class="choice"><span></span><select></select></label></template>
+<script type="text/plain" id="worklet">
+/* worklet.js */
+</script>
+<script type="text/plain" id="engine">/* engine.wasm */</script>
+<script type="module">
+/* app.js */
+</script>
+</body>
+</html>

@@ -5,11 +5,11 @@
 //! ```text
 //! {"sound":true,"format":3,"id":"…","scenes":[{"id":"…","name":"…","bpm":120,"clip":0,"frames":384000,"peak":0.5,"rms":0.2}],
 //!  "joins":[{"from":null,"to":0,"leaveAt":0,"enterAt":2400,"clip":2,"frames":2400,"peak":0.4,"rms":0.1}],
-//!  "order":[0,1],"stay":{"place":0,"from":96000,"to":288000},"finalSilence":12000}
+//!  "missing":[[1,0]],"order":[0,1],"stay":{"place":0,"from":96000,"to":288000},"finalSilence":12000}
 //! ```
 //!
 //! `from` and `to` are places in `scenes`, or `null` for silence. `clip` is the sound's number, which
-//! [`clip`](crate::clip) takes. `bpm` and `stay` are `null` when the song has none. Lengths are in frames, 48,000 to a
+//! [`clip`](crate::clip) takes. `missing` is every way that has no transition, from and to. `bpm` and `stay` are `null` when the song has none. Lengths are in frames, 48,000 to a
 //! second.
 //!
 //! A refused song: `{"sound":false,"code":"CHUNK_HASH_MISMATCH","message":"…"}`. The code is `null` for a damaged song
@@ -17,7 +17,7 @@
 
 use std::fmt::Write;
 
-use crate::{Clip, Refusal, Song, level, transitions};
+use crate::{Clip, Refusal, Song, level, missing, transitions};
 
 /// The song as JSON, or the refusal.
 pub fn answer(opened: &Result<Song, Refusal>) -> String {
@@ -50,6 +50,9 @@ pub fn song(song: &Song) -> String {
                 "{{\"from\":{from},\"to\":{to},\"leaveAt\":{leave},\"enterAt\":{enter},{sound}}}"
             )
         });
+    let missing = missing(song)
+        .into_iter()
+        .map(|(from, to)| format!("[{},{}]", place(from), place(to)));
     let order = song.order.iter().map(usize::to_string);
     let stay = song.stay.as_ref().map_or("null".into(), |stay| {
         let (place, frames) = (stay.place, &stay.frames);
@@ -59,12 +62,13 @@ pub fn song(song: &Song) -> String {
         )
     });
     format!(
-        "{{\"sound\":true,\"format\":{},\"id\":{},\"scenes\":{},\"joins\":{},\"order\":{},\"stay\":{stay},\
+        "{{\"sound\":true,\"format\":{},\"id\":{},\"scenes\":{},\"joins\":{},\"missing\":{},\"order\":{},\"stay\":{stay},\
          \"finalSilence\":{}}}",
         song.format_version,
         quote(&song.id),
         list(scenes.collect()),
         list(joins.collect()),
+        list(missing.collect()),
         list(order.collect()),
         song.final_silence_frames
     )

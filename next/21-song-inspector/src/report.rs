@@ -2,7 +2,10 @@
 
 use std::fmt::Write;
 
-use crate::{RATE, Refusal, Song, level, plays_for, transitions};
+use crate::{Edge, RATE, Refusal, Song, level, missing, plays_for, transitions};
+
+/// So many missing transitions are named one by one.
+const NAMED: usize = 8;
 
 /// What `name` holds, or why it will not play.
 pub fn text(name: &str, opened: &Result<Song, Refusal>) -> String {
@@ -81,7 +84,11 @@ fn song(name: &str, song: &Song) -> String {
         .map(|transition| {
             let ends = format!("{} to {}", scene(transition.from), scene(transition.to));
             let length = short(transition.join.clip.frames());
-            let peak = decibels(level(transition.join.clip.samples()).peak);
+            // Only a scene that meets itself can do without a sound of its own: it goes round as it is.
+            let peak = match transition.join.clip.frames() {
+                0 if transition.from == transition.to => "none needed".into(),
+                _ => decibels(level(transition.join.clip.samples()).peak),
+            };
             let heard = if transition.heard { "  heard" } else { "" };
             [ends, length, peak, heard.into()]
         })
@@ -93,11 +100,31 @@ fn song(name: &str, song: &Song) -> String {
         let line = format!("{ends:wide$}  {length:<7}  {peak:<9}{heard}");
         let _ = writeln!(out, "{}", line.trim_end());
     }
+    out.push_str(&ways(&missing(song), scene));
     let _ = writeln!(
         out,
         "\nheard: when the song plays by itself. The others are for a listener who chooses."
     );
     out
+}
+
+/// The ways a listener cannot go. A large song that lacks many names the first few.
+fn ways<'a>(missing: &[(Edge, Edge)], name: impl Fn(Edge) -> &'a str) -> String {
+    let mut out = String::new();
+    for (from, to) in missing.iter().take(NAMED) {
+        let (from, to) = (name(*from), name(*to));
+        let _ = write!(
+            out,
+            "\nmissing: {from} to {to}. A listener cannot go that way."
+        );
+    }
+    if missing.len() > NAMED {
+        let _ = write!(out, "\nmissing: {} more", missing.len() - NAMED);
+    }
+    match missing {
+        [] => out,
+        _ => out + "\n",
+    }
 }
 
 fn refusal(name: &str, refusal: &Refusal) -> String {
@@ -114,6 +141,17 @@ fn refusal(name: &str, refusal: &Refusal) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_missing_way_is_said_and_many_are_counted() {
+        let name = |edge: Edge| edge.map_or("silence", |place| ["A", "B"][place]);
+        assert_eq!(ways(&[], name), "");
+        let one = "\nmissing: B to A. A listener cannot go that way.\n";
+        assert_eq!(ways(&[(Some(1), Some(0))], name), one);
+        let many = ways(&[(Some(1), None); 11], name);
+        assert_eq!(many.lines().count(), 10, "{many}");
+        assert!(many.ends_with("\nmissing: 3 more\n"), "{many}");
+    }
 
     #[test]
     fn lengths_and_levels_are_written_as_the_page_writes_them() {

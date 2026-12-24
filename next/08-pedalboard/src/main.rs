@@ -116,23 +116,25 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
 }
 
 fn main() {
-    let done = parse_args(std::env::args().skip(1)).and_then(|args| {
-        if args.help {
-            print!("{HELP}");
-            return Ok(0);
-        }
-        if args.self_test {
-            let report = selftest::run();
-            print!("{}", report.render());
-            return Ok(report.exit_code());
-        }
-        let sound = Arc::new(open(args.sound.as_deref().unwrap_or("lead"))?);
-        match &args.save {
-            Some(path) => save(&sound, &args, path)?,
-            None => play(&sound, &args)?,
-        }
-        Ok(0)
-    });
+    let done = blueprint_testkit::args()
+        .and_then(parse_args)
+        .and_then(|args| {
+            if args.help {
+                print!("{HELP}");
+                return Ok(0);
+            }
+            if args.self_test {
+                let report = selftest::run();
+                print!("{}", report.render());
+                return Ok(report.exit_code());
+            }
+            let sound = Arc::new(open(args.sound.as_deref().unwrap_or("lead"))?);
+            match &args.save {
+                Some(path) => save(&sound, &args, path)?,
+                None => play(&sound, &args)?,
+            }
+            Ok(0)
+        });
     std::process::exit(done.unwrap_or_else(|error| {
         eprintln!("{error}");
         1

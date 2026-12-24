@@ -94,6 +94,7 @@ measures what the engine put out, with the loudspeaker silent:
 | The drawings | The wave drawn is the oscillator's: a sine at its top after a quarter of a cycle, a pulse at +1 or -1 but on its jumps. The curve drawn is the filter's: 3 dB down at its cutoff. |
 | A key | It sounds under the ceiling, the cutoff knob is heard, the same keys give the same samples twice, and no key is silence. |
 | A hundred moves of a knob | Sent before the engine's first block, as when a browser holds the sound back: the result is the same sample for sample as with the last move alone. |
+| Dim knobs | Pulse width, glide and the LFO's speed are drawn dim while the other settings leave them without work. Dim, they change no sample from one end to the other. Bright, they do. |
 | The tune | Under the ceiling by itself, and each of its steps is told to the page on its exact frame. |
 | The keys | A letter of the computer's keyboard holds a key down, and the engine refuses nothing. |
 | Speed | Sixteen voices with notes taken away all the time: 20 seconds in about 0.6 s in Chrome and 1.1 s in WebKit on an Apple M1 that was busy with other work. |

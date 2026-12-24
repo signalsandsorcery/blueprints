@@ -4,11 +4,12 @@
 // edit. After an edit the audio thread gets one short list of numbers.
 const desk = (await WebAssembly.instantiate(wasm)).instance.exports;
 
-// The name of the step that `undo` or `redo` would do. Empty: there is none.
-function stepName(word) {
-  const bytes = desk[`${word}_name`]();
+// The engine's words: the name of the step that `undo` or `redo` would do, why a file was refused, and so on. Empty: none.
+function words(of) {
+  const bytes = desk[of]();
   return new TextDecoder().decode(new Uint8Array(desk.memory.buffer, desk.text(), bytes));
 }
+const stepName = (word) => words(`${word}_name`);
 const PPQ = desk.ppq(); // ticks in a quarter note
 
 const store = {
@@ -83,6 +84,47 @@ function duplicate() {
 }
 
 const count = (number) => `${number} note${number === 1 ? '' : 's'}`;
+
+// ───────────────────────── MIDI files ─────────────────────────
+
+let fileName = 'piano-roll.mid';
+// The example, and the notes as they are in each file that was saved or opened. While these are here, nothing is lost with the page.
+const kept = new Set([String(plan())]);
+const isKept = () => kept.has(String(plan()));
+
+function save() {
+  const length = desk.save_file();
+  if (!length) return say('These notes cannot be saved.');
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([new Uint8Array(desk.memory.buffer, desk.file(), length).slice()], { type: 'audio/midi' }));
+  link.download = fileName;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+  kept.add(String(plan()));
+  return say(`${count(desk.notes())} saved as ${fileName}`);
+}
+
+// The notes of the file take the place of those here. That is one step, so Undo brings the old ones back.
+async function openFile(file) {
+  // The engine says how large a file can be. A larger one is not even read.
+  if (!desk.file_room(Math.min(file.size, 2 ** 31))) return say(`Not opened: ${file.name} is too large`, 15);
+  let bytes;
+  try { bytes = new Uint8Array(await file.arrayBuffer()); } catch { return say(`Not opened: ${file.name} cannot be read`, 15); }
+  // Asked for again: the notes may have been worked on while the file was read.
+  const room = desk.file_room(bytes.length);
+  new Uint8Array(desk.memory.buffer, room, bytes.length).set(bytes);
+  const wasKept = isKept();
+  if (!desk.open_file()) return say(`Not opened: ${words('reason')}`, 15);
+  // Undo still has notes that are in no file: then the page goes on asking before it is left.
+  if (wasKept) kept.add(String(plan()));
+  fileName = `${file.name.replace(/\.[^.]*$/, '') || 'piano-roll'}.mid`;
+  choose([]);
+  roll.mark(begins = 0);
+  const gone = words('left_out');
+  changed();
+  roll.fit();
+  return say(`${file.name}: ${count(desk.notes())}${gone && `. Left out: ${gone}`}`, gone ? 15 : 6);
+}
 
 // ───────────────────────── playing ─────────────────────────
 
@@ -198,10 +240,10 @@ function showPlaying() {
 }
 
 let quiet;
-function say(message) {
+function say(message, seconds = 6) {
   $('status').textContent = message;
   clearTimeout(quiet);
-  if (message) quiet = setTimeout(() => { $('status').textContent = ''; }, 6000);
+  if (message) quiet = setTimeout(() => { $('status').textContent = ''; }, seconds * 1000);
 }
 
 // ───────────────────────── hands ─────────────────────────
@@ -242,6 +284,22 @@ $('loop').onclick = () => {
   $('loop').ariaPressed = looping;
   if (live) send({ loop: looping });
 };
+$('saveFile').onclick = save;
+$('openFile').onclick = () => $('file').click();
+$('file').onchange = () => {
+  const [file] = $('file').files;
+  if (file) openFile(file);
+  $('file').value = ''; // so that the same file can be chosen again
+};
+const holdsFile = ({ dataTransfer }) => dataTransfer?.types.includes('Files');
+for (const type of ['dragenter', 'dragover', 'dragleave', 'drop']) {
+  document.addEventListener(type, (event) => {
+    if (!holdsFile(event)) return;
+    event.preventDefault(); // or the browser leaves the page for the file
+    document.body.classList.toggle('dropping', type === 'dragenter' || type === 'dragover');
+    if (type === 'drop' && event.dataTransfer.files[0]) openFile(event.dataTransfer.files[0]);
+  });
+}
 $('undo').onclick = () => history('undo');
 $('redo').onclick = () => history('redo');
 $('remove').onclick = remove;
@@ -266,6 +324,8 @@ const COMMAND_KEYS = {
   d: duplicate,
   z: ({ shiftKey }) => history(shiftKey ? 'redo' : 'undo'),
   y: () => history('redo'),
+  o: () => $('file').click(),
+  s: save,
 };
 function typed(event) {
   if (event.altKey) return;
@@ -282,8 +342,7 @@ function typed(event) {
 }
 document.addEventListener('keydown', typed);
 document.addEventListener('keyup', typed);
-// Files can be opened and saved once the engine can. Until then the notes are gone with the page.
-addEventListener('beforeunload', (event) => { if (stepName('undo')) event.preventDefault(); });
+addEventListener('beforeunload', (event) => { if (!isKept()) event.preventDefault(); });
 
 roll.setGrid(gridTicks());
 show();

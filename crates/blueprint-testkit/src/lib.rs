@@ -15,6 +15,27 @@ pub mod docs;
 use std::fmt::Debug;
 use std::ops::Range;
 
+/// What the program was started with, without its own name.
+///
+/// Rust's own `std::env::args` ends the program with a crash when one of them is not text, and a file's name need not be:
+/// old discs and archives have such names. This says which one it is instead.
+pub fn args() -> Result<std::vec::IntoIter<String>, String> {
+    readable(std::env::args_os().skip(1))
+}
+
+fn readable(
+    args: impl Iterator<Item = std::ffi::OsString>,
+) -> Result<std::vec::IntoIter<String>, String> {
+    let read = |arg: std::ffi::OsString| {
+        arg.into_string().map_err(|arg| {
+            let shown = arg.to_string_lossy();
+            format!("{shown}: this name has characters that cannot be read. Rename the file, and try again")
+        })
+    };
+    let args: Vec<String> = args.map(read).collect::<Result<_, _>>()?;
+    Ok(args.into_iter())
+}
+
 /// What a check measured, or what went wrong.
 pub type Outcome = Result<String, String>;
 
@@ -425,6 +446,21 @@ mod tests {
 
     fn tone(frames: usize) -> Vec<f32> {
         (0..frames).map(|i| (i as f32 * 0.05).sin() * 0.5).collect()
+    }
+
+    #[test]
+    fn a_name_that_is_no_text_is_said_and_no_crash() {
+        #[cfg(unix)]
+        let odd = std::os::unix::ffi::OsStringExt::from_vec(vec![b'a', 0xff]);
+        #[cfg(windows)]
+        let odd = std::os::windows::ffi::OsStringExt::from_wide(&[u16::from(b'a'), 0xd800]);
+        #[cfg(any(unix, windows))]
+        {
+            let error = readable(["--save".into(), odd].into_iter()).unwrap_err();
+            assert!(error.starts_with("a\u{fffd}: this name has"), "{error}");
+        }
+        let good = readable(["--save".into(), "Übung 1.wav".into()].into_iter()).unwrap();
+        assert_eq!(good.collect::<Vec<_>>(), ["--save", "Übung 1.wav"]);
     }
 
     #[test]

@@ -53,14 +53,15 @@ cargo run --release -p piano-roll -- --self-test         # no audio device neede
 
 ## Run it in a browser
 
-[`web/`](web/) is where notes are drawn.
+[`web/`](web/) is where notes are drawn. **Open** takes a MIDI file, also one that is dropped on the page, and **Save**
+writes the notes to one. The page says what a file had that the roll does not hold, and why a file was not opened.
 
 ```sh
 rustup target add wasm32-unknown-unknown   # once
 cargo run --release -p piano-roll-web      # writes web/dist/piano-roll.html
 ```
 
-The result is one HTML file of about 690 KB with everything in it. Put it on any web host that serves `https`, or
+The result is one HTML file of about 770 KB with everything in it. Put it on any web host that serves `https`, or
 double-click it. It loads nothing from anywhere and sends nothing.
 
 | Browser | Checked |
@@ -130,9 +131,8 @@ What this app needed and does not have. The first part is for the crates' owners
 | --- | --- |
 | A MIDI file is opened into one clip: all its tracks and channels together, its first tempo and meter, its first sixteen bars, and one note for each key at a time. | That is what this roll holds. What a file had beyond it is counted and said, never dropped in silence: [`src/midi.rs`](src/midi.rs). |
 | A file on a film's clock, one with no notes, one of more than 1 MiB, and one with more than 1,024 notes in its first sixteen bars are refused, each with its reason. | The first has no bars, and the others are no clip for this roll. |
-| The page has no buttons for files yet. | The calls are there and tested: `file_room`, `open_file`, `reason`, `left_out`, `save_file` and `file` in [`web/src/lib.rs`](web/src/lib.rs). |
-| No file written by another program has been opened yet. | Every file in the tests is made by the tests. |
-| The page keeps no notes when it is reloaded. | They are to be saved as files. Until then the page asks before it is left. |
+| Files from other programs have been read with `scriptorium-midi`: three of them, and a second reader of another make found the same notes in each. This blueprint's own tests open only files that they make. | Those three are not in this repository. |
+| The page keeps no notes when it is reloaded. | Save writes them to a file. While the notes are in no file, the page asks before it is left. |
 | A change of notes asks for memory on the browser's audio thread, between two callbacks. | The sequencer lives there. The callback itself asks for none. |
 | One sound. | This blueprint is about the notes. |
 

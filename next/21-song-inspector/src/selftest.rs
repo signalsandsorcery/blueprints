@@ -17,7 +17,7 @@ use crate::{Code, Level, Refusal, json, level, open, outline, plays_for, transit
 /// The song that the page shows as its example: two scenes of 8 s, made from generated tones.
 pub const EXAMPLE: &[u8] = include_bytes!("../web/page/example.sasplay");
 /// Its JSON text as a number (64-bit FNV-1a over the bytes): scenes, transitions, lengths and levels, all of them.
-const EXAMPLE_JSON: u64 = 0x4930_f049_465e_3ddf;
+const EXAMPLE_JSON: u64 = 0x5574_7c2b_1859_cb27;
 /// How long it plays by itself, in frames: 16.24 s.
 const EXAMPLE_PLAYS_FOR: usize = 779_520;
 /// How many bits are changed, one at a time, and at how many lengths the file is cut.

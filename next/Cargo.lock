@@ -93,6 +93,33 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53"
 
 [[package]]
+name = "automation"
+version = "0.1.0"
+dependencies = [
+ "aethergate",
+ "aethergate-cpal",
+ "blueprint-testkit",
+ "cantrips",
+ "cantrips-synth",
+ "orrery-time",
+ "procession",
+ "runecraft-core",
+ "runecraft-rt",
+ "scriptorium-codec",
+]
+
+[[package]]
+name = "automation-web"
+version = "0.1.0"
+dependencies = [
+ "aethergate-web",
+ "automation",
+ "blueprint-testkit",
+ "blueprint-web",
+ "runecraft-rt",
+]
+
+[[package]]
 name = "bitflags"
 version = "2.13.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -447,6 +474,11 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "20870f649af7073d53e38067b2a84312175d56ea15217e1b15bc83506ec50afb"
 
 [[package]]
+name = "leyline"
+version = "0.6.0"
+source = "git+https://github.com/signalsandsorcery/leyline-audio-graph?rev=d5df71f884b91dbc224404bc371f817584dfc416#d5df71f884b91dbc224404bc371f817584dfc416"
+
+[[package]]
 name = "leyline-audio-graph"
 version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -730,9 +762,20 @@ dependencies = [
  "blueprint-testkit",
  "cantrips",
  "cantrips-synth",
- "leyline-audio-graph",
+ "leyline",
  "runecraft-rt",
  "scriptorium-codec",
+]
+
+[[package]]
+name = "patch-bay-web"
+version = "0.1.0"
+dependencies = [
+ "aethergate-web",
+ "blueprint-testkit",
+ "blueprint-web",
+ "patch-bay",
+ "runecraft-rt",
 ]
 
 [[package]]

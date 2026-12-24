@@ -98,7 +98,8 @@ inspector does not check anything itself. It measures.
 **A level** is the loudest sample of a sound and the average of all of them, over both channels. Full level is 0 dB.
 
 **A transition** is the sound between two scenes, or between a scene and silence. It replaces the end of the one and the
-beginning of the other. A song has one for every pair that a listener can go between, and the inspector asks for each.
+beginning of the other. A song should have one for every pair that a listener can go between. The inspector asks for
+each, and names the ones that are missing.
 
 **In a browser** the inspector runs beside the page, in a worker, so a long song does not hold the page up. A browser gives
 a page less memory than a computer gives a program. So the module asks for the memory before it reads: first for a song of

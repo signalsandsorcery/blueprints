@@ -47,6 +47,15 @@ async function checks() {
   check('every scene of the order is drawn', waves.length === 2 && waves.every(drawn), `${waves.length} waves`);
   check('the report has it all', ['mine.sasplay', 'Whole', 'Loop A', 'Loop B to silence'].every((word) => report.includes(word)), `${report.length} letters`);
 
+  // WebKit ends the text of blocks with a new line, and Chrome does not.
+  const named = () => $('missing').innerText.trim();
+  check('nothing is missing in it', !named() && !report.includes('Missing'), `"${named()}"`);
+  const whole = await reader.open(song);
+  show('one way less.sasplay', 1, { ...whole, joins: whole.joins.filter(({ from, to }) => from !== 1 || to !== 0), missing: [[1, 0]] });
+  check('a way without a transition is named', named() === 'Missing: Loop B to Loop A. A listener cannot go that way.' && report.endsWith(named()) && document.querySelectorAll('#joins td:not(.none)').length === 5, named());
+  show('no way.sasplay', 1, { ...whole, missing: Array(11).fill([1, null]) });
+  check('of many the first eight are named, and the others counted', named().split('\n').length === 9 && named().endsWith('Missing: 3 more'), named().split('\n').at(-1));
+
   await pressed('damaged');
   check('one changed bit is found, and said in a sentence', $('verdict').dataset.kind === 'bad' && /will not play\s.*has changed/s.test(said()) && $('song').hidden, said().replace(/\s+/g, ' '));
   check('without a code, which is in the report', !/[A-Z]_[A-Z]/.test(said()) && /[A-Z]_[A-Z]/.test(report), report.split('\n').at(-1));

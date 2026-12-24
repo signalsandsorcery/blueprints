@@ -154,6 +154,49 @@ async function byHand() {
   takeDemo(2);
 }
 
+// Start over does not cost anybody their board, and each change can be taken back.
+async function undone() {
+  startOver();
+  before = [];
+  const seen = () => `${shownOrder()} | ${[...$('board').children].map((box) => [...box.querySelectorAll('output')].map((one) => one.textContent).join(' ') + box.querySelector('.foot').textContent).join(' | ')}`;
+  const heard = async () => (await render(RATE, 3, messagesFor(order))).samples;
+  const same = (a, b) => a.every((x, n) => x === b[n]);
+  $('before').click();
+  setDial(`p${DRIVE}k1`, 10);
+  boxes[SQUEEZE].foot.click();
+  const [own, ownHeard] = [seen(), await heard()];
+  $('again').click();
+  const [there, thereHeard, said] = [seen(), await heard(), $('status').textContent];
+  $('undo').click();
+  const [back, backHeard] = [seen(), await heard()];
+  check('Undo after Start over brings the board back', there !== own && back === own && said !== '' && !same(ownHeard, thereHeard) && same(ownHeard, backHeard),
+    `the page is ${back === own ? 'the same' : `${back} and was ${own}`}, the sound ${same(ownHeard, backHeard) ? 'the same' : 'another one'}; it said: ${said}`);
+
+  before = [];
+  const states = [seen()];
+  for (const edit of [
+    () => { for (const ms of [200, 250, 320]) setDial(`p${ECHO}k1`, ms); $(`p${ECHO}k1`).dispatchEvent(new Event('change')); },
+    () => { setDial(`p${ECHO}k1`, 400); $(`p${ECHO}k1`).dispatchEvent(new Event('change')); },
+    () => setDial(`p${ECHO}k2`, 70),
+    () => boxes[TONE].foot.click(),
+    () => boxes[SQUEEZE].later.click(),
+    () => $('after').click(),
+    () => $('again').click(),
+  ]) {
+    edit();
+    states.push(seen());
+  }
+  const many = states.length - 1;
+  states.pop();
+  let right = 0;
+  while (states.length && !$('undo').disabled) {
+    $('undo').click();
+    if (seen() === states.pop()) right += 1;
+  }
+  check('and takes back knobs, switches and places one by one', right === many && !states.length && $('undo').disabled, `${right} of ${many} changes`);
+  startOver();
+}
+
 const wasBoard = store.get('board');
 const wasVolume = $('volume').value;
 async function checks() {
@@ -162,6 +205,7 @@ async function checks() {
   await theOrder();
   await movingWhileItSounds();
   await byHand();
+  await undone();
   await stopWhileItStarts();
 }
 
@@ -169,6 +213,8 @@ function restore() {
   if (wasBoard) store.set('board', wasBoard);
   recall();
   showAll();
+  before = [];
+  keep(boardNow());
   $('volume').value = wasVolume;
   setLevel();
 }
