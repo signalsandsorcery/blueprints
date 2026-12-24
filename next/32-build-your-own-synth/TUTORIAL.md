@@ -22,7 +22,7 @@ its heart is ten lines.
 
 ## Step 1: an oscillator
 
-Component: [`cantrips-synth`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/01dbb434a370497dfe85cf21da0e8c8bc9e92e11/crates/cantrips-synth) at `01dbb43`, the synth kit.
+Component: [`cantrips-synth`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/b5a6abf9b870975451c5b6f2e52d2167bf1e9650/crates/cantrips-synth) at `b5a6abf`, the synth kit.
 
 An oscillator repeats one shape many times a second. How often is the pitch, and the shape is the colour: a sine is
 bare, a saw is bright, a pulse is hollow. A voice holds one, made for the device's sample rate.
@@ -54,7 +54,7 @@ cargo run --release -p build-your-own-synth -- --render step.wav --set cutoff=20
 
 ## Step 2: an envelope
 
-Component: [`cantrips-synth`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/01dbb434a370497dfe85cf21da0e8c8bc9e92e11/crates/cantrips-synth) at `01dbb43`, its `Envelope`.
+Component: [`cantrips-synth`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/b5a6abf9b870975451c5b6f2e52d2167bf1e9650/crates/cantrips-synth) at `b5a6abf`, its `Envelope`.
 
 A tone that is switched on and off clicks, and it is not a note. An envelope gives it a beginning and an end: it rises
 while the attack lasts, falls to the sustain level while the decay lasts, stays there while the key is down, and dies
@@ -84,7 +84,7 @@ cargo run --release -p build-your-own-synth -- --render step.wav --set attack=0.
 
 ## Step 3: a filter
 
-Component: [`cantrips-synth`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/01dbb434a370497dfe85cf21da0e8c8bc9e92e11/crates/cantrips-synth) at `01dbb43`, its `Filter`.
+Component: [`cantrips-synth`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/b5a6abf9b870975451c5b6f2e52d2167bf1e9650/crates/cantrips-synth) at `b5a6abf`, its `Filter`.
 
 A saw has every harmonic, and a filter takes some away. A low pass keeps what is below its cutoff, so a low cutoff is
 dark and a high one is bright. Resonance lifts what is right at the cutoff: a little makes the sound nasal, a lot makes
@@ -108,7 +108,7 @@ cargo run --release -p build-your-own-synth -- --render step.wav --set sweep=0 -
 
 ## Step 4: modulation
 
-Component: [`cantrips-synth`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/01dbb434a370497dfe85cf21da0e8c8bc9e92e11/crates/cantrips-synth) at `01dbb43`, its `Lfo` and `ratio`.
+Component: [`cantrips-synth`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/b5a6abf9b870975451c5b6f2e52d2167bf1e9650/crates/cantrips-synth) at `b5a6abf`, its `Lfo` and `ratio`.
 
 A sound that stands still is dull. Modulation is one part of the synth moving a setting of another. Two movers are
 enough for the classic sounds: the envelope, which moves once with each note, and an LFO, a slow wave from -1 to 1 that
@@ -136,7 +136,7 @@ cargo run --release -p build-your-own-synth -- --render step.wav --set sweep=0 -
 
 ## Step 5: voices
 
-Component: [`cantrips-synth`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/01dbb434a370497dfe85cf21da0e8c8bc9e92e11/crates/cantrips-synth) at `01dbb43`, its `Instrument`.
+Component: [`cantrips-synth`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/b5a6abf9b870975451c5b6f2e52d2167bf1e9650/crates/cantrips-synth) at `b5a6abf`, its `Instrument`.
 
 So far there is one note. An instrument plays chords, and that is where synths get hard: which voice gets the new note,
 what happens when all are in use, how a knob reaches every voice without a click. The kit's frame does all of that. It

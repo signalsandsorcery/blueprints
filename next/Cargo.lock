@@ -69,7 +69,7 @@ dependencies = [
  "aethergate",
  "aethergate-cpal",
  "blueprint-testkit",
- "cantrips 0.5.0 (git+https://github.com/signalsandsorcery/cantrips-audio-dsp?rev=01dbb434a370497dfe85cf21da0e8c8bc9e92e11)",
+ "cantrips 0.6.0",
  "runecraft-core",
  "runecraft-rt",
  "scriptorium-codec 0.1.0",
@@ -99,7 +99,7 @@ dependencies = [
  "aethergate",
  "aethergate-cpal",
  "blueprint-testkit",
- "cantrips 0.5.0 (git+https://github.com/signalsandsorcery/cantrips-audio-dsp?rev=01dbb434a370497dfe85cf21da0e8c8bc9e92e11)",
+ "cantrips 0.6.0",
  "cantrips-synth",
  "orrery-time",
  "procession 0.1.0 (registry+https://github.com/rust-lang/crates.io-index)",
@@ -182,15 +182,15 @@ checksum = "776dfebd015e2d8732c684a2c71003674ccb49457b539b9e82151ba38e96dd7c"
 [[package]]
 name = "cantrips"
 version = "0.5.0"
-source = "git+https://github.com/signalsandsorcery/cantrips-audio-dsp?rev=01dbb434a370497dfe85cf21da0e8c8bc9e92e11#01dbb434a370497dfe85cf21da0e8c8bc9e92e11"
+source = "git+https://github.com/signalsandsorcery/cantrips-audio-dsp?rev=a3bfe54713906ad00043d6c82095a44d9afda2c8#a3bfe54713906ad00043d6c82095a44d9afda2c8"
 dependencies = [
  "libm",
 ]
 
 [[package]]
 name = "cantrips"
-version = "0.5.0"
-source = "git+https://github.com/signalsandsorcery/cantrips-audio-dsp?rev=a3bfe54713906ad00043d6c82095a44d9afda2c8#a3bfe54713906ad00043d6c82095a44d9afda2c8"
+version = "0.6.0"
+source = "git+https://github.com/signalsandsorcery/cantrips-audio-dsp?rev=b5a6abf9b870975451c5b6f2e52d2167bf1e9650#b5a6abf9b870975451c5b6f2e52d2167bf1e9650"
 dependencies = [
  "libm",
 ]
@@ -198,9 +198,9 @@ dependencies = [
 [[package]]
 name = "cantrips-synth"
 version = "0.1.0"
-source = "git+https://github.com/signalsandsorcery/cantrips-audio-dsp?rev=01dbb434a370497dfe85cf21da0e8c8bc9e92e11#01dbb434a370497dfe85cf21da0e8c8bc9e92e11"
+source = "git+https://github.com/signalsandsorcery/cantrips-audio-dsp?rev=b5a6abf9b870975451c5b6f2e52d2167bf1e9650#b5a6abf9b870975451c5b6f2e52d2167bf1e9650"
 dependencies = [
- "cantrips 0.5.0 (git+https://github.com/signalsandsorcery/cantrips-audio-dsp?rev=01dbb434a370497dfe85cf21da0e8c8bc9e92e11)",
+ "cantrips 0.6.0",
 ]
 
 [[package]]
@@ -216,7 +216,7 @@ dependencies = [
  "aethergate",
  "aethergate-cpal",
  "blueprint-testkit",
- "cantrips 0.5.0 (git+https://github.com/signalsandsorcery/cantrips-audio-dsp?rev=01dbb434a370497dfe85cf21da0e8c8bc9e92e11)",
+ "cantrips 0.6.0",
  "orrery-time",
  "runecraft-core",
  "runecraft-rt",
@@ -530,7 +530,7 @@ dependencies = [
  "aethergate",
  "aethergate-cpal",
  "blueprint-testkit",
- "cantrips 0.5.0 (git+https://github.com/signalsandsorcery/cantrips-audio-dsp?rev=01dbb434a370497dfe85cf21da0e8c8bc9e92e11)",
+ "cantrips 0.6.0",
  "cantrips-synth",
  "orrery-time",
  "runecraft-core",
@@ -565,7 +565,7 @@ version = "0.1.0"
 source = "git+https://github.com/signalsandsorcery/minstrel-audio-player?rev=214a7995d22f23e9ef83e1f2dcd114c62751b250#214a7995d22f23e9ef83e1f2dcd114c62751b250"
 dependencies = [
  "aethergate",
- "cantrips 0.5.0 (git+https://github.com/signalsandsorcery/cantrips-audio-dsp?rev=a3bfe54713906ad00043d6c82095a44d9afda2c8)",
+ "cantrips 0.5.0",
  "orrery-time",
  "procession 0.1.0 (git+https://github.com/signalsandsorcery/procession-timeline-engine?rev=8e005f82209ea6bf1a75ba081ecdfa0a90239bf8)",
  "runepact",
@@ -581,7 +581,7 @@ dependencies = [
  "aethergate",
  "aethergate-cpal",
  "blueprint-testkit",
- "cantrips 0.5.0 (git+https://github.com/signalsandsorcery/cantrips-audio-dsp?rev=01dbb434a370497dfe85cf21da0e8c8bc9e92e11)",
+ "cantrips 0.6.0",
  "leyline-audio-graph",
  "runecraft-rt",
  "scriptorium-codec 0.1.0",
@@ -798,7 +798,7 @@ dependencies = [
  "aethergate",
  "aethergate-cpal",
  "blueprint-testkit",
- "cantrips 0.5.0 (git+https://github.com/signalsandsorcery/cantrips-audio-dsp?rev=01dbb434a370497dfe85cf21da0e8c8bc9e92e11)",
+ "cantrips 0.6.0",
  "cantrips-synth",
  "leyline",
  "runecraft-rt",
@@ -823,7 +823,7 @@ dependencies = [
  "aethergate",
  "aethergate-cpal",
  "blueprint-testkit",
- "cantrips 0.5.0 (git+https://github.com/signalsandsorcery/cantrips-audio-dsp?rev=01dbb434a370497dfe85cf21da0e8c8bc9e92e11)",
+ "cantrips 0.6.0",
  "leyline-audio-graph",
  "runecraft-core",
  "runecraft-rt",
@@ -848,7 +848,7 @@ dependencies = [
  "aethergate",
  "aethergate-cpal",
  "blueprint-testkit",
- "cantrips 0.5.0 (git+https://github.com/signalsandsorcery/cantrips-audio-dsp?rev=01dbb434a370497dfe85cf21da0e8c8bc9e92e11)",
+ "cantrips 0.6.0",
  "orrery-time",
  "procession 0.1.0 (registry+https://github.com/rust-lang/crates.io-index)",
  "runecraft-core",
@@ -885,7 +885,7 @@ name = "plugin-clinic"
 version = "0.1.0"
 dependencies = [
  "blueprint-testkit",
- "cantrips 0.5.0 (git+https://github.com/signalsandsorcery/cantrips-audio-dsp?rev=01dbb434a370497dfe85cf21da0e8c8bc9e92e11)",
+ "cantrips 0.6.0",
  "plugin-host",
  "serde_json",
 ]
@@ -897,7 +897,7 @@ dependencies = [
  "aethergate",
  "aethergate-cpal",
  "blueprint-testkit",
- "cantrips 0.5.0 (git+https://github.com/signalsandsorcery/cantrips-audio-dsp?rev=01dbb434a370497dfe85cf21da0e8c8bc9e92e11)",
+ "cantrips 0.6.0",
  "runecraft-contracts",
  "runecraft-core",
  "runecraft-rt",

@@ -21,7 +21,7 @@ Every component is a Rust crate that you can use in your own app; the ones that 
 
 | Component | It gives | What it does here | Where |
 | --- | --- | --- | --- |
-| [`cantrips`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/01dbb434a370497dfe85cf21da0e8c8bc9e92e11/crates/cantrips) at `01dbb43` | Meter | Finds the loudest sample, and so the silent plug-ins. | [`src/exam.rs`](src/exam.rs) |
+| [`cantrips`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/b5a6abf9b870975451c5b6f2e52d2167bf1e9650/crates/cantrips) at `b5a6abf` | Meter | Finds the loudest sample, and so the silent plug-ins. | [`src/exam.rs`](src/exam.rs) |
 
 ### The app's own part
 
