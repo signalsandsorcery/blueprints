@@ -157,6 +157,10 @@ sample says which frame of which file it is.
 | Levels | Each file has its own level from its first frame. |
 | Allocations | A minute with jumps, loops, pauses and changes of file allocates nothing. |
 
+The second scenario also compares a fingerprint of the rendered audio with the one written down in
+[`src/selftest.rs`](src/selftest.rs), bit for bit. It is the same on Windows (x86_64), Ubuntu (x86_64) and macOS (Apple
+silicon). If this check fails on your machine, that is worth an issue, with your platform in it.
+
 ## Gaps
 
 What this app needed and does not have. The first part is for the crates' owners, the second is the app's own limits.

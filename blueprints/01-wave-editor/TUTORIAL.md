@@ -1,0 +1,221 @@
+# Build a wave editor in seven steps
+
+Each step adds one component and ends with something you can hear or see. The code is the app's own, cut to the lines that
+matter; `// …` stands for lines left out. The commands run the finished app, so you need not type the code to hear a step.
+Run them from the repository root. The [root README](../../README.md) says what to install.
+
+The words used here: a **frame** is one sample of every channel, 48 000 of them a second on most devices. The **callback**
+is the function the audio device calls whenever it needs the next frames.
+
+## Before the sound: a list instead of a tape
+
+This part is the app's own and needs no component. An editor could cut a file by moving all the samples behind the cut. Then
+every edit is slow, and Undo needs a copy of everything. This one never touches the samples. It keeps a list of pieces:
+
+From [`src/edit.rs`](src/edit.rs):
+
+```rust
+pub struct Piece {
+    sound: Arc<Sound>,
+    from: usize,
+    frames: usize,
+    backwards: bool,
+    gain: f32,
+    ramps: Vec<Ramp>,
+}
+```
+
+To delete or paste is to put other pieces in the place of some:
+
+From [`src/edit.rs`](src/edit.rs):
+
+```rust
+let mut pieces = self.slice(0..range.start);
+pieces.extend(by);
+pieces.extend(self.slice(range.end..self.frames()));
+self.again(pieces)
+```
+
+The list from before is still there and still right. That is all Undo needs.
+
+## Step 1: read a file and write one
+
+Component: [`scriptorium-codec`](https://crates.io/crates/scriptorium-codec), audio files.
+
+It reads the header of a WAV or AIFF file, and then any stretch of its frames as plain numbers:
+
+From [`src/sound.rs`](src/sound.rs):
+
+```rust
+let header = parse_header(&mut SliceSource(&bytes)).map_err(|e| e.to_string())?;
+```
+
+To save, the app reads its list from the beginning and hands the samples to a stream, a quarter of a second at a time:
+
+From [`src/save.rs`](src/save.rs):
+
+```rust
+let written = stream.encode(&channels[..self.edit.channels()], &mut self.bytes);
+```
+
+**Hear it.** The recording that comes with the app, without the noise in its middle, as a file:
+
+```sh
+cargo run --release -p wave-editor -- --at 6.6:7.2 --delete --save repaired.wav
+```
+
+## Step 2: loudness, and files that do not match
+
+Component: [`cantrips`](https://crates.io/crates/cantrips), sampler, decibels and peak meter.
+
+Normalize looks for the largest sample and works out the gain that brings it to −1 dB. The gain is written into the pieces;
+the samples stay as they are.
+
+From [`src/document.rs`](src/document.rs):
+
+```rust
+let gain = db_to_gain(NORMAL_DB) / most;
+```
+
+What if you copy from a file at 44.1 kHz and paste into one at 48 kHz? A sampler plays a sound at its right speed whatever
+its rate, so the app plays the copy once, as one long note, and keeps what comes out.
+
+From [`src/sound.rs`](src/sound.rs):
+
+```rust
+let mut pool = Pool::new(rate, 1, SamplerConfig::default());
+```
+
+**Hear it.** The second half of the recording is too soft. Take off the silence and bring the soft half up to the first:
+
+```sh
+cargo run --release -p wave-editor -- --at 6.6:7.2 --delete --at 1:12.6 --trim --at 5.9:11.6 --normalize
+```
+
+## Step 3: the callback
+
+Component: [`aethergate`](https://crates.io/crates/aethergate), the audio callback.
+
+The engine implements one trait, `Process`: prepare for a sample rate, then fill each block. It does not know what calls it.
+
+From [`src/engine.rs`](src/engine.rs):
+
+```rust
+fn process(&mut self, io: &mut Io<'_>) {
+```
+
+It fills a block by reading the list, with the same function that saving uses. So what you save is what you heard.
+
+From [`src/engine.rs`](src/engine.rs):
+
+```rust
+Some(edit) => edit.read(self.at, l, r),
+```
+
+**See it.** With no device, the self-test compares the two, sample by sample:
+
+```sh
+cargo run --release -p wave-editor -- --self-test
+```
+
+## Step 4: edits while it plays
+
+Component: [`runecraft-core`](https://crates.io/crates/runecraft-core), a queue with no lock.
+
+You edit on one thread, and the sound is made on another that may never wait for the first. A ring carries the orders:
+
+From [`src/engine.rs`](src/engine.rs):
+
+```rust
+let (order, orders) = ring::<Order>(ORDERS);
+```
+
+A new edit is one order, because only a handle to it travels. The control side keeps a handle too. So when the audio thread
+lets go of the old edit, no memory is freed there. The control side does that later:
+
+From [`src/engine.rs`](src/engine.rs):
+
+```rust
+self.held.retain(|held| Arc::strong_count(held) > 1);
+self.held.push(edit);
+```
+
+**Hear it.** Half a second in a loop, without a click where it turns. Stop it with Ctrl+C:
+
+```sh
+cargo run --release -p wave-editor -- --at 1:1.555 --trim --loop
+```
+
+## Step 5: the loudspeaker
+
+Component: [`aethergate-cpal`](https://crates.io/crates/aethergate-cpal), loudspeakers on a computer.
+
+It opens the default output device and runs the engine in its callback. The app asks for the file's own sample rate, and
+converts the edit if the device has another.
+
+From [`src/main.rs`](src/main.rs):
+
+```rust
+let mut request = OpenRequest::new(Direction::Output);
+request.rate = Want::Prefer(edit.rate());
+```
+
+**Hear it.** The first phrase, backwards:
+
+```sh
+cargo run --release -p wave-editor -- --at 1:6.5 --trim --reverse --play
+```
+
+## Step 6: a guard
+
+Component: [`runecraft-rt`](https://crates.io/crates/runecraft-rt), a guard for the audio thread.
+
+Asking for memory can take long, and then the sound breaks. With this allocator installed, the program stops at once if the
+callback ever does it.
+
+From [`src/main.rs`](src/main.rs):
+
+```rust
+#[global_allocator]
+static GUARD: runecraft_rt::alloc_guard::GuardedAlloc = runecraft_rt::alloc_guard::GuardedAlloc;
+```
+
+**See it.** The last lines of the self-test give a minute of orders and count what they allocate:
+
+```sh
+cargo run --release -p wave-editor -- --self-test
+```
+
+## Step 7: a web page
+
+Component: [`aethergate-web`](https://crates.io/crates/aethergate-web), loudspeakers in a browser.
+
+The browser's audio thread asks for 128 frames at a time. `WebRunner` takes the same `Process` and renders them.
+
+From [`web/src/lib.rs`](web/src/lib.rs):
+
+```rust
+let runner = WebRunner::new(process, sample_rate, 2, MAX_FRAMES);
+```
+
+The page starts the module a second time to hold the file and do the edits. The audio thread gets the samples once. After
+that an edit is a few numbers, and this makes the list from them:
+
+From [`web/src/lib.rs`](web/src/lib.rs):
+
+```rust
+let edit = Edit::unpack(plan, &m.sounds)?;
+```
+
+**Hear it.** This writes one HTML file and prints where. Open it, drag across the noise at 0:06.7, and press Delete:
+
+```sh
+cargo run --release -p wave-editor-web
+```
+
+## Where to go next
+
+- The reasons behind the design, and the checks, are in the [README](README.md).
+- What the components do not do yet, and what this app does about it, is under [Gaps](README.md#gaps).
+- To add an edit of your own, begin with `Command` in [`src/document.rs`](src/document.rs). If it can be said as a gain, a
+  fade or an order of pieces, it needs no new code for playing or saving.

@@ -5,8 +5,8 @@
 
 use aethergate::Offline;
 use blueprint_testkit::{
-    AllocWatch, Outcome, Report, check_identical, check_same, check_silent, check_zero, db,
-    fingerprint, peak, residual,
+    AllocWatch, Outcome, Report, check_fingerprint, check_identical, check_same, check_silent,
+    check_zero, db, peak, residual,
 };
 use cantrips::sampler::Source;
 use scriptorium_codec::{SampleFormat, encode_wav};
@@ -194,9 +194,9 @@ fn one_recording(report: &mut Report) -> Result<(), String> {
             Ok(_) => Err("it does not".into()),
         },
     );
-    report.note(
+    report.check(
         "demo fingerprint",
-        format!("{:016x}", fingerprint(&rig.left)),
+        check_fingerprint(&rig.left, 0xd813_e8dc_2629_1133),
     );
     Ok(())
 }
