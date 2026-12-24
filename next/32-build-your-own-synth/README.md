@@ -164,6 +164,11 @@ every instrument is in the kit's frame, so a new synth is a new `tick`.
 `--self-test` builds the same engine, renders with no device and checks what came out. It prints one line per check and
 exits 0 only if all pass. `cargo test` runs it too.
 
+**Its role among the blueprints:** this one tests the join between the synth kit and an audio callback. Keys and knobs get
+a frame, go through a queue with no lock, and have to sound on that frame, natively and inside a browser's audio thread. No
+other blueprint tests the kit.
+**The deliberate break** is in the second scenario: the knob is turned one frame late, and the null test has to notice.
+
 | Scenario | What it proves |
 | --- | --- |
 | Three notes | Three notes at three frames give, sample for sample, the sum of three bare voices that the test starts and adds up by hand. So each note starts and ends on its frame, and the frame and the limiter add nothing to a sound under the ceiling. The same sum moved by one frame is seen as different. |

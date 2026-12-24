@@ -10,8 +10,8 @@
 
 use aethergate::Offline;
 use blueprint_testkit::{
-    AllocWatch, Outcome, Report, check_ceiling, check_identical, check_null, check_silent,
-    check_zero, from_db, largest_step, peak,
+    AllocWatch, Outcome, Report, check_ceiling, check_identical, check_noticed, check_null,
+    check_silent, check_zero, from_db, largest_step, peak,
 };
 use cantrips_synth::{Playing, Voice, hz};
 
@@ -215,14 +215,11 @@ fn on_the_beat(report: &mut Report) -> Result<(), String> {
         "a knob on the beat: the cutoff begins to move on the beat's own frame",
         check_null(&rig.left, &reference, -100.0),
     );
-    // The same reference with the knob turned one frame late is told apart.
+    // The deliberate break: the same null test against the knob turned one frame late.
     let late = check_null(&rig.left[beat + 1..], &reference[beat..frames - 1], -100.0);
     report.check(
-        "a knob on the beat: the check would see it one frame late",
-        expect(
-            late.is_err(),
-            "a reference moved by one frame differs".into(),
-        ),
+        "a knob on the beat: one frame late is noticed",
+        check_noticed(late),
     );
     Ok(())
 }
