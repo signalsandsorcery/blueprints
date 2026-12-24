@@ -714,6 +714,7 @@ dependencies = [
  "runecraft-core",
  "runecraft-rt",
  "scriptorium-codec",
+ "scriptorium-midi",
 ]
 
 [[package]]
@@ -895,6 +896,11 @@ name = "scriptorium-codec"
 version = "0.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0a7a4717acb79407aff5407900bd5ba7dbe30fcc06ab0e986db8956fa1563429"
+
+[[package]]
+name = "scriptorium-midi"
+version = "0.3.0"
+source = "git+https://github.com/signalsandsorcery/scriptorium-audio-media?rev=406ef72d53baaa439127a758f9b4979cf03eef91#406ef72d53baaa439127a758f9b4979cf03eef91"
 
 [[package]]
 name = "semver"

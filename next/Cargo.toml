@@ -47,6 +47,7 @@ blueprint-web = { path = "../crates/blueprint-web" }
 # New crates that are not on crates.io yet, each by a commit on its public main branch:
 # name = { git = "https://github.com/signalsandsorcery/<repository>", rev = "<commit>" }
 cantrips-synth = { git = "https://github.com/signalsandsorcery/cantrips-audio-dsp", rev = "01dbb434a370497dfe85cf21da0e8c8bc9e92e11" }
+scriptorium-midi = { git = "https://github.com/signalsandsorcery/scriptorium-audio-media", rev = "406ef72d53baaa439127a758f9b4979cf03eef91" }
 summoner = { git = "https://github.com/signalsandsorcery/summoner-plugin-host", rev = "515fbb026768d2ddaf844e771ee6767098d6a203" }
 summoner-proto = { git = "https://github.com/signalsandsorcery/summoner-plugin-host", rev = "515fbb026768d2ddaf844e771ee6767098d6a203" }
 summoner-rt = { git = "https://github.com/signalsandsorcery/summoner-plugin-host", rev = "515fbb026768d2ddaf844e771ee6767098d6a203" }
