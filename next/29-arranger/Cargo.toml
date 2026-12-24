@@ -1,0 +1,39 @@
+[package]
+name = "arranger"
+description = "Blueprint 29: place, move, cut and fade clips on a timeline, built only from Signals & Sorcery crates, with a headless self-test."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+
+[lib]
+name = "arranger"
+path = "src/lib.rs"
+
+[[bin]]
+name = "arranger"
+path = "src/main.rs"
+
+# The self-test as a `cargo test` target, without the test harness: see tests/selftest.rs.
+[[test]]
+name = "selftest"
+path = "tests/selftest.rs"
+harness = false
+
+[dependencies]
+aethergate.workspace = true
+cantrips.workspace = true
+runecraft-core.workspace = true
+scriptorium-codec.workspace = true
+
+# What the command line and the self-test need. The browser version (web/) uses the library alone.
+[target.'cfg(not(target_family = "wasm"))'.dependencies]
+aethergate-cpal.workspace = true
+blueprint-testkit.workspace = true
+runecraft-rt.workspace = true
+
+[lints]
+workspace = true
