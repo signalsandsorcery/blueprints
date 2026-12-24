@@ -1,0 +1,212 @@
+# Build a clip launcher in eight steps
+
+Each step is about one component and ends with something you can hear or see. The code is the app's own, cut to the lines that
+matter; `// …` stands for lines left out. The commands run the finished app, so you need not type the code to hear a step.
+Run them from the folder `next/`. The [root README](../../README.md) says what to install.
+
+The words used here: a **frame** is one sample of every channel, 48 000 of them a second. A **bar** is four beats. The
+**callback** is the function the audio device calls whenever it needs the next frames.
+
+## Step 1: on which frame does a bar begin?
+
+Component: [`orrery-time`](https://crates.io/crates/orrery-time), musical time.
+
+A bar seldom lasts a whole number of frames. Orrery works out every beat from the beginning and rounds it by itself, so the
+rounding never adds up.
+
+From [`src/set.rs`](src/set.rs):
+
+```rust
+pub fn beat(&self, beat: u64) -> Frame {
+    self.map.frame_at(beat as i64 * PPQ)
+}
+```
+
+**See it.** The first lines of the self-test compare 120 starts with the bars, at odd tempos and sample rates:
+
+```sh
+cargo run --release -p clip-launcher -- --self-test
+```
+
+## Step 2: loops as text
+
+Component: [`orrery-time`](https://crates.io/crates/orrery-time) again, now for the notes.
+
+A loop is a line of sixteenths. Its notes begin on the frames that the same clock gives, so they fit the bars at any tempo.
+Change a line, and you have a loop of your own. All of them use the same five notes: that is why every clip fits every other
+one.
+
+From [`src/loops.rs`](src/loops.rs):
+
+```rust
+Some(("Heartbeat", &[
+    (Kick,  "x...x...x...x..."),
+    (Hat,   "..o...o...o...x."),
+])),
+```
+
+**See it.** The grid, and then a performance written as text. It writes a file and needs no audio device:
+
+```sh
+cargo run --release -p clip-launcher -- --play "1:1 3:2 7:-" --save song.wav
+```
+
+## Step 3: a round of a clip
+
+Component: [`cantrips`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/01dbb434a370497dfe85cf21da0e8c8bc9e92e11/crates/cantrips),
+clips.
+
+A `Clip` says how many frames of a sound are heard, and how it fades. The app makes one for each round. Its length is not that of
+the sound but that of its bars, so the next round begins on a bar.
+
+From [`src/engine.rs`](src/engine.rs):
+
+```rust
+let frames = set.clock().bar(until) - set.clock().bar(bar);
+```
+
+What plays is added up. A clip needs to know only how far it is:
+
+From [`src/engine.rs`](src/engine.rs):
+
+```rust
+for voice in playing.chain(self.leaving.iter().flatten()) {
+    let from = here as i64 - voice.start as i64;
+    voice.clip.mix(from as isize, &mut [&mut *l, &mut *r]);
+}
+```
+
+**Hear it.** Loops of one, two and four bars, all together:
+
+```sh
+cargo run --release -p clip-launcher -- --play "1:2 9:-"
+```
+
+## Step 4: begin on the bar
+
+Component: [`aethergate`](https://crates.io/crates/aethergate), the audio callback.
+
+The device asks for a block of frames, and the bar is somewhere inside it. So the callback renders up to the next beat, lets
+happen what happens there, and goes on.
+
+From [`src/engine.rs`](src/engine.rs):
+
+```rust
+until = until.min(self.beat_at);
+```
+
+What has to go is told to leave five milliseconds before that. Then the new clip can begin at full level:
+
+From [`src/engine.rs`](src/engine.rs):
+
+```rust
+if here + fade as u64 >= self.bar_at {
+    for track in &mut self.tracks {
+        if let (Some(voice), Some(_)) = (&mut track.voice, track.next) {
+            voice.leave(here, fade);
+        }
+    }
+}
+```
+
+**Hear it.** The melody of track D changes on bar 5, in the middle of everything else:
+
+```sh
+cargo run --release -p clip-launcher -- --play "1:2 5:d3 9:-"
+```
+
+## Step 5: press while it plays
+
+Component: [`runecraft-core`](https://crates.io/crates/runecraft-core), a queue with no lock.
+
+You press on one thread, and the sound is made on another that may never wait. A ring carries the press there. The callback
+puts it on its track, where it waits, and answers with the frame on which it will happen:
+
+From [`src/engine.rs`](src/engine.rs):
+
+```rust
+let at = self.bar_at;
+self.tell(here, What::Waits { track, scene, at });
+```
+
+The control side keeps every set of loops until the audio side has let go of it. So no memory is ever freed in the
+callback:
+
+From [`src/engine.rs`](src/engine.rs):
+
+```rust
+self.held.retain(|held| Arc::strong_count(held) > 1);
+```
+
+**See it.** The lines that begin with `late hands` press 400 times, mostly at the worst moment, and look for a click:
+
+```sh
+cargo run --release -p clip-launcher -- --self-test
+```
+
+## Step 6: the loudspeaker
+
+Component: [`aethergate-cpal`](https://crates.io/crates/aethergate-cpal), loudspeakers on a computer.
+
+It opens the default output device and runs the engine in its callback.
+
+From [`src/main.rs`](src/main.rs):
+
+```rust
+let stream = CpalHost::new()
+    .open(&request, process)
+```
+
+**Hear it.** Now by hand. Type `1` and Enter, then `2`, then `c3`, then `-`:
+
+```sh
+cargo run --release -p clip-launcher
+```
+
+## Step 7: a guard
+
+Component: [`runecraft-rt`](https://crates.io/crates/runecraft-rt), a guard for the audio thread.
+
+Asking for memory can take long, and so can freeing it. Then the sound breaks. With this allocator installed, the program
+stops at once if the callback ever does either.
+
+From [`src/main.rs`](src/main.rs):
+
+```rust
+#[global_allocator]
+static GUARD: runecraft_rt::alloc_guard::GuardedAlloc = runecraft_rt::alloc_guard::GuardedAlloc;
+```
+
+**See it.** The last lines of the self-test press something in every block for a minute, and count what is allocated:
+
+```sh
+cargo run --release -p clip-launcher -- --self-test
+```
+
+## Step 8: a file
+
+Component: [`scriptorium-codec`](https://crates.io/crates/scriptorium-codec), audio files.
+
+The app does not record. It writes down what was pressed on which frame. To save, a second engine with no device plays that
+list, and each piece of it goes into the file.
+
+From [`src/performance.rs`](src/performance.rs):
+
+```rust
+while let Some(step) = self.next.filter(|step| step.frame <= self.at) {
+    self.control.press(step.act)?;
+    self.next = self.steps.next();
+}
+```
+
+**Hear it.** Open `song.wav` in any player:
+
+```sh
+cargo run --release -p clip-launcher -- --demo --save song.wav
+```
+
+## Where to go next
+
+- The reasons behind the design, and the checks, are in the [README](README.md).
+- What the components do not do yet, and what this app does about it, is under [Gaps](README.md#gaps).
+- Write a loop of your own into [`src/loops.rs`](src/loops.rs). A test says if a line is not whole bars.
