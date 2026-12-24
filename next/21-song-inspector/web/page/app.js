@@ -52,13 +52,14 @@ const many = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
 let asked = 0; // the song that was dropped last wins
 let report = '';
 
-async function inspect(name, bytes) {
+// `refused` is why a file will not be read at all.
+async function inspect(name, bytes, refused) {
   const mine = asked += 1;
   $('drop').classList.add('done');
   verdict('', 'Reading…');
   $('song').hidden = $('copy').hidden = true;
-  let found;
-  if (!bytes.length) found = { words: ['The file is empty.', AGAIN] };
+  let found = refused;
+  if (found) { /* The file stays unread. */ } else if (!bytes.length) found = { words: ['The file is empty.', AGAIN] };
   // Every song begins as a ZIP archive does.
   else if (bytes[0] !== 0x50 || bytes[1] !== 0x4B) found = { words: ['This is not a song that Studio has published. Those end in .sasplay.', 'In Studio, publish the song first. A project or a sound file is something else.'] };
   else {
@@ -211,12 +212,17 @@ function drawWave(canvas, peaks, from, to) {
 
 // ───────────────────────── hands ─────────────────────────
 
+const MOST_BYTES = 512 * 2 ** 20; // what the reader takes, see room() in src/lib.rs
 async function take(file) {
   if (!file) return;
   let bytes;
   try {
-    bytes = new Uint8Array(await file.arrayBuffer());
-  } catch {
+    bytes = await fileBytes(file, MOST_BYTES);
+  } catch (error) {
+    if (error.size) {
+      const message = `storedBytes: the song is ${error.size} bytes; this player opens up to ${MOST_BYTES}`;
+      return inspect(file.name, { length: error.size }, { code: 'SONG_OVER_PLAYER_LIMIT', message });
+    }
     verdict('bad', 'This file cannot be read', 'The browser does not let the page open it. It may be a folder, or it has been moved.');
     return;
   }

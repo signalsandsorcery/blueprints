@@ -191,6 +191,9 @@ async function thePage() {
 
   await openFile(new File(['ID3 not a sound this editor reads'], 'three.mp3'));
   check('a file it cannot read is named, and the open one stays', $('status').textContent.includes('three.mp3: not a WAV or AIFF file') && frames === 480000 && name === 'page.wav', $('status').textContent);
+  const huge = hugeFile('huge.wav');
+  await openFile(huge);
+  checkHuge(huge, $('status').textContent);
   key(' ');
   await until(() => moving);
   key(' ');

@@ -62,12 +62,12 @@ async function openBytes(title, put) {
   return true;
 }
 
+const MOST_BYTES = 2 ** 30;
 async function openFile(file) {
   if (!file) return false;
   if (desk.edits_done() !== savedAt && !confirm(`Open ${file.name}? The edits of ${name} are not saved.`)) return false;
   return openBytes(file.name, async () => {
-    if (file.size > 2 ** 30) throw new Error('larger than 1 GB');
-    const bytes = new Uint8Array(await file.arrayBuffer());
+    const bytes = await fileBytes(file, MOST_BYTES);
     // The address first: asking for it can move the memory.
     const room = desk.file_room(bytes.length);
     new Uint8Array(desk.memory.buffer, room, bytes.length).set(bytes);

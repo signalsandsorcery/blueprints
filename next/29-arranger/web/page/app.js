@@ -58,9 +58,9 @@ function nameOf(id) {
   return names[id];
 }
 
+const MOST_BYTES = 2 ** 30;
 async function readSound(file) {
-  if (file.size > 2 ** 30) throw new Error('it is larger than 1 GB');
-  const bytes = new Uint8Array(await file.arrayBuffer());
+  const bytes = await fileBytes(file, MOST_BYTES);
   // The address first: asking for it can move the memory.
   const room = desk.file_room(bytes.length);
   new Uint8Array(desk.memory.buffer, room, bytes.length).set(bytes);

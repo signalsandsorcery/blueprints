@@ -150,6 +150,9 @@ async function byHand() {
 
   await openFile(new File(['ID3 not a sound this app reads'], 'song.mp3'));
   check('a file it cannot read is refused, and the sound stays', $('status').textContent.includes('song.mp3: not a WAV or AIFF file') && name === 'tone.wav', $('status').textContent);
+  const huge = hugeFile('huge.wav');
+  await openFile(huge);
+  checkHuge(huge, $('status').textContent);
   startOver();
   takeDemo(2);
 }
