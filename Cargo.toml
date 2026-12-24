@@ -17,6 +17,8 @@ members = [
     "blueprints/13-adaptive-soundtrack",
     "blueprints/13-adaptive-soundtrack/web",
     "blueprints/15-mastering-command-line",
+    "blueprints/17-sound-check",
+    "blueprints/17-sound-check/web",
 ]
 
 [workspace.package]

@@ -914,6 +914,28 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a45c9b37f353e2af7d6d19bee9af91fb0c46dec0cdf92fa014e882ee916cb56b"
 
 [[package]]
+name = "sound-check"
+version = "0.1.0"
+dependencies = [
+ "aethergate",
+ "aethergate-cpal",
+ "blueprint-testkit",
+ "cantrips",
+ "runecraft-rt",
+]
+
+[[package]]
+name = "sound-check-web"
+version = "0.1.0"
+dependencies = [
+ "aethergate-web",
+ "blueprint-testkit",
+ "blueprint-web",
+ "runecraft-rt",
+ "sound-check",
+]
+
+[[package]]
 name = "syn"
 version = "2.0.119"
 source = "registry+https://github.com/rust-lang/crates.io-index"

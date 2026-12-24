@@ -17,6 +17,7 @@ Each of these is one web page in one file, and works in a terminal too.
 | [05: all-platform drum machine](blueprints/05-all-platform-drum-machine/) | Eight drums with eight samples each, Shuffle, sixteen steps, swing, 4/4 or 7/8, changes while it plays. In a terminal, and as [a web page in one file](blueprints/05-all-platform-drum-machine/README.md#run-it-in-a-browser). [Tutorial](blueprints/05-all-platform-drum-machine/TUTORIAL.md) | `procession`, `orrery-time`, `cantrips`, `aethergate`, `aethergate-cpal`, `aethergate-web`, `runecraft-core`, `runecraft-rt`, `scriptorium-codec` |
 | [12: music theory explorer](blueprints/12-music-theory-explorer/) | Press a chord, hear it, and see where it leads and why. Up to eight bars in a loop, each with its own chord and meter. In a terminal, and as [a web page in one file](blueprints/12-music-theory-explorer/README.md#run-it-in-a-browser). [Tutorial](blueprints/12-music-theory-explorer/TUTORIAL.md) | `procession`, `orrery-time`, `cantrips`, `aethergate`, `aethergate-cpal`, `aethergate-web`, `runecraft-core`, `runecraft-rt`, `scriptorium-codec` |
 | [13: adaptive soundtrack](blueprints/13-adaptive-soundtrack/) | Walk across a map: every place has its own music, which changes on the bar over a bridge, and danger fades in when the wolf comes. In a terminal, and as [a web page in one file](blueprints/13-adaptive-soundtrack/README.md#run-it-in-a-browser). [Tutorial](blueprints/13-adaptive-soundtrack/TUTORIAL.md) | `runepact`, `wayfinder-music`, `leyline-audio-graph`, `orrery-time`, `cantrips`, `scriptorium-codec`, `aethergate`, `aethergate-cpal`, `aethergate-web`, `runecraft-core`, `runecraft-rt` |
+| [17: sound check](blueprints/17-sound-check/) | How steady is the audio of this phone, browser or computer? Half a minute of a quiet tone, and a result to copy. As [a web page in one file](blueprints/17-sound-check/README.md#run-it-in-a-browser). [Tutorial](blueprints/17-sound-check/TUTORIAL.md) | `aethergate`, `aethergate-cpal`, `aethergate-web`, `cantrips`, `runecraft-rt` |
 
 ### On your computer
 
@@ -112,6 +113,7 @@ blueprints/
   12-music-theory-explorer/       the same shape, and a web page
   13-adaptive-soundtrack/         the same shape, and a web page
   15-mastering-command-line/      a library, a command line and its self-test
+  17-sound-check/                 the same shape, and a web page
 next/                             blueprints on a component at a named commit, a workspace of its own
 crates/
   blueprint-testkit/              headless audio checks shared by every blueprint, and the check of its documents
