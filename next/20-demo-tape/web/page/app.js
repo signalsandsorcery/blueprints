@@ -22,28 +22,21 @@ let tape = { tempo: ABOUT.tempo[2], takes: Array(ABOUT.takes).fill(null), chosen
 const mixOf = ({ takes, chosen, beat }) => [takes[chosen] ? chosen : -1, takes[chosen]?.level ?? 0, takes[chosen]?.pan ?? 0, beat];
 const sameSound = (a, b) => a?.samples === b?.samples && a?.shift === b?.shift;
 
-// The samples of a take where they are heard: later by `shift`.
-function placed({ samples, shift }) {
-  const by = Math.round((shift * deskRate) / 1000);
-  if (!by) return samples;
-  const moved = new Float32Array(samples.length);
-  if (by > 0) moved.set(samples.subarray(0, samples.length - by), by);
-  else moved.set(samples.subarray(-by));
-  return moved;
-}
+// How many frames later a take is heard than it was recorded. The engine moves its own copy, so that a note which rings across the
+// new beginning or end does not click there.
+const later = ({ shift }) => Math.round((shift * deskRate) / 1000);
 // A take for the audio thread, in pieces, because it copies them between two callbacks.
 function* pieces(slot, take) {
-  const all = placed(take);
-  for (let at = 0; at < all.length; at += 8192) {
-    yield { take: slot, frames: all.length, at, piece: all.slice(at, at + 8192), last: at + 8192 >= all.length };
+  const { samples } = take;
+  for (let at = 0; at < samples.length; at += 8192) {
+    yield { take: slot, frames: samples.length, at, piece: samples.slice(at, at + 8192), last: at + 8192 >= samples.length, later: later(take) };
   }
 }
 function toDesk(slot, take) {
   if (!take) return desk.take_clear(slot);
-  const all = placed(take);
-  const room = desk.take_room(slot, all.length);
-  if (room) new Float32Array(desk.memory.buffer, room, all.length).set(all);
-  return room && desk.take_set(slot);
+  const room = desk.take_room(slot, take.samples.length);
+  if (room) new Float32Array(desk.memory.buffer, room, take.samples.length).set(take.samples);
+  return room && desk.take_set_at(slot, later(take));
 }
 
 // Put `next` in the place of what is there, here and on the audio thread. The order matters: another tempo needs an empty tape.

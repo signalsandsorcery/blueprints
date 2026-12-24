@@ -120,6 +120,18 @@ async function theEngine(rate) {
   }
   check(`${rate} Hz: another take is chosen without a click`, widest < 0.01, `the largest step is ${widest.toFixed(4)}, a cut would be 0.5`);
 
+  // A note that rings through the whole take, moved both ways: round and round, no step at its new beginning, its end or the seam.
+  for (const by of [rate / 25, -rate / 25]) {
+    const ringing = await machine(rate);
+    const all = ringing.engine.frames();
+    new Float32Array(ringing.engine.memory.buffer, ringing.engine.take_room(0, all), all).fill(0.5);
+    ringing.engine.take_set_at(0, by);
+    ringing.engine.mix(0, 0, 0, OFF);
+    ringing.engine.play();
+    ringing.run(2.5 * all);
+    check(`${rate} Hz: a ringing take moved ${by > 0 ? 'later' : 'earlier'} by 40 ms does not click`, ringing.widest > 0 && ringing.widest < 0.01, `the largest step is ${ringing.widest.toFixed(4)}, a cut would be 0.5`);
+  }
+
   const early = await machine(rate);
   early.engine.record(0, 0);
   early.run(early.engine.downbeat() / 2, mark);
@@ -296,8 +308,15 @@ async function onThePage() {
   check('and is what Save writes', most < 1e-6, `at most ${most.toExponential(1)} apart`);
   dial('shift', 10, 20);
   const by = Math.round(deskRate / 50);
-  const { most: later } = apart(channelOf(new Uint8Array(await wavFile(24).arrayBuffer()), 1), (n) => melody[n - by] ?? 0, deskRate);
-  check('later by 20 ms is later by 20 ms', later < 1e-6, `${by} frames, at most ${later.toExponential(1)} apart`);
+  const moved = channelOf(new Uint8Array(await wavFile(24).arrayBuffer()), 1);
+  const risen = by + Math.ceil(deskRate * 0.003); // its sound rises over 3 ms where it begins now
+  const { most: astray } = apart(moved, (n) => (n < by ? 0 : n < risen ? moved[n] : melody[n - by]), deskRate);
+  check('later by 20 ms is later by 20 ms', astray < 1e-6, `${by} frames, at most ${astray.toExponential(1)} apart`);
+  // On the audio thread as well: a take that rings all the way is silent once a round, for as long as it is late.
+  const kept = tape;
+  change({ ...tape, takes: tape.takes.with(0, { ...tape.takes[0], samples: new Float32Array(melody.length).fill(0.5), shift: 150 }) });
+  check('and it is heard later too', await wait(() => loud() > 0.1) && await wait(() => { loud(); return loudest(samples.subarray(-2048)) < 1e-4; }, (melody.length / deskRate) * 1500), `level ${loud().toFixed(3)}`);
+  change(kept);
   lanes[0].out.click();
   check('a take can be deleted', !tape.takes[0] && tape.chosen === 1, status());
   $('undo').click();

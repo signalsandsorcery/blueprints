@@ -3,8 +3,8 @@ registerProcessor('engine', class extends EngineProcessor {
   get ahead() { return false; }
 
   // What the page sends: { tempo }; { mix: [chosen, level, pan, beat] }; { play }, true or false; { record: [slot, late], run },
-  // where `run` counts the recordings and comes back with each report; { clear: slot }; { take: slot, frames, at, piece }, a take in
-  // pieces, with `last` in the last one.
+  // where `run` counts the recordings and comes back with each report; { clear: slot }; { take: slot, frames, at, piece, later }, a
+  // take in pieces, with `last` in the last one, heard `later` frames later than it was recorded.
   change(engine, message) {
     // Another tempo makes the beat anew, which only an engine at rest does. What comes after it waits with it.
     if (this.held) this.held.push(message);
@@ -15,7 +15,7 @@ registerProcessor('engine', class extends EngineProcessor {
     return true;
   }
 
-  now(engine, { tempo, mix, play, record, run, clear, take, frames, at, piece, last }) {
+  now(engine, { tempo, mix, play, record, run, clear, take, frames, at, piece, last, later }) {
     if (tempo !== undefined) {
       const taken = engine.tempo(tempo);
       this.look(); // The output has moved.
@@ -36,7 +36,7 @@ registerProcessor('engine', class extends EngineProcessor {
     if (at === 0) this.room = engine.take_room(take, frames);
     if (!this.room) return false;
     new Float32Array(engine.memory.buffer, this.room + 4 * at, piece.length).set(piece);
-    return last ? Boolean(engine.take_set(take)) : true;
+    return last ? Boolean(engine.take_set_at(take, later)) : true;
   }
 
   process(inputs, outputs) {
