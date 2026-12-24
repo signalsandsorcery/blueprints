@@ -51,7 +51,8 @@ async function theEngine(rate) {
     // The level goes up at a point in the second bar. Until its frame nothing is different, and behind it at once.
     const tick = BEATS * PPQ + 1.5 * PPQ;
     const [plain, raised] = await Promise.all([[point(0, -20)], [point(0, -20), point(tick, 0)]].map((points) => machine(rate, steady({ [LEVEL]: points }, bpm))));
-    const [a, b] = [plain, raised].map((one) => { one.engine.play(); return one.run(5); });
+    // A whole round of the loop and a second more.
+    const [a, b] = [plain, raised].map((one) => { one.engine.play(); return one.run(framesOf(LENGTH, bpm, rate) / rate + 1); });
     const began = raised.lights[0].frame;
     const differs = a.findIndex((x, n) => Math.abs(x - b[n]) > 1e-6);
     const due = began + framesOf(tick, bpm, rate);
@@ -219,6 +220,7 @@ async function checks() {
   await speed();
   await onThePage();
   await whileItPlays();
+  await stopWhileItStarts();
 }
 
 function restore() {
