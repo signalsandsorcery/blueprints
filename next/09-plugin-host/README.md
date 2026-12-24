@@ -20,11 +20,11 @@ Plug-in process + what is in a file + block by block to the plug-in + audio call
 
 | Component | It gives | What it does here | Where |
 | --- | --- | --- | --- |
-| [`summoner`](https://github.com/signalsandsorcery/summoner-plugin-host/tree/9c6ed56057758f9f6d6da409b8cac8b951dc7066/crates/summoner) at `9c6ed56` | The plug-in in a process of its own | Starts the program that holds the plug-in, notices a crash or a hang, starts it again with its sound, and opens the window. | [`src/host.rs`](src/host.rs) |
-| [`summoner-scan`](https://github.com/signalsandsorcery/summoner-plugin-host/tree/9c6ed56057758f9f6d6da409b8cac8b951dc7066/crates/summoner-scan) at `9c6ed56` | What is in a plug-in file | Finds the plug-ins in the file you name, in a separate process with a time limit. | [`src/find.rs`](src/find.rs) |
-| [`summoner-proto`](https://github.com/signalsandsorcery/summoner-plugin-host/tree/9c6ed56057758f9f6d6da409b8cac8b951dc7066/crates/summoner-proto) at `9c6ed56` | The words both programs speak | Names a plug-in, the size of a block, and checks the bytes of a saved sound. | [`src/host.rs`](src/host.rs) |
-| [`summoner-rt`](https://github.com/signalsandsorcery/summoner-plugin-host/tree/9c6ed56057758f9f6d6da409b8cac8b951dc7066/crates/summoner-rt) at `9c6ed56` | Block by block to the plug-in | Hands each block and its notes to the plug-in and takes the sound back, without ever waiting. | [`src/player.rs`](src/player.rs) |
-| [`summoner-testkit`](https://github.com/signalsandsorcery/summoner-plugin-host/tree/9c6ed56057758f9f6d6da409b8cac8b951dc7066/crates/summoner-testkit) at `9c6ed56` | A stand-in for the plug-in's program | Lets the self-test run with no plug-in. | [`src/stand_in.rs`](src/stand_in.rs) |
+| [`summoner`](https://github.com/signalsandsorcery/summoner-plugin-host/tree/515fbb026768d2ddaf844e771ee6767098d6a203/crates/summoner) at `515fbb0` | The plug-in in a process of its own | Starts the program that holds the plug-in, notices a crash or a hang, starts it again with its sound, and opens the window. | [`src/host.rs`](src/host.rs) |
+| [`summoner-scan`](https://github.com/signalsandsorcery/summoner-plugin-host/tree/515fbb026768d2ddaf844e771ee6767098d6a203/crates/summoner-scan) at `515fbb0` | What is in a plug-in file | Finds the plug-ins in the file you name, in a separate process with a time limit. | [`src/find.rs`](src/find.rs) |
+| [`summoner-proto`](https://github.com/signalsandsorcery/summoner-plugin-host/tree/515fbb026768d2ddaf844e771ee6767098d6a203/crates/summoner-proto) at `515fbb0` | The words both programs speak | Names a plug-in, the size of a block, and checks the bytes of a saved sound. | [`src/host.rs`](src/host.rs) |
+| [`summoner-rt`](https://github.com/signalsandsorcery/summoner-plugin-host/tree/515fbb026768d2ddaf844e771ee6767098d6a203/crates/summoner-rt) at `515fbb0` | Block by block to the plug-in | Hands each block and its notes to the plug-in and takes the sound back, without ever waiting. | [`src/player.rs`](src/player.rs) |
+| [`summoner-testkit`](https://github.com/signalsandsorcery/summoner-plugin-host/tree/515fbb026768d2ddaf844e771ee6767098d6a203/crates/summoner-testkit) at `515fbb0` | A stand-in for the plug-in's program | Lets the self-test run with no plug-in. | [`src/stand_in.rs`](src/stand_in.rs) |
 | [`runecraft-contracts`](https://crates.io/crates/runecraft-contracts) 0.4.1 ([source](https://github.com/signalsandsorcery/runecraft-audio-core)) | Small agreements between crates | Tells Summoner that this app wants no checksums of the sounds. | [`src/host.rs`](src/host.rs) |
 | [`aethergate`](https://crates.io/crates/aethergate) 0.1.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | The audio callback | Is the one interface that the player is written for, and runs it with no device in the self-test. | [`src/player.rs`](src/player.rs) |
 | [`aethergate-cpal`](https://crates.io/crates/aethergate-cpal) 0.1.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | Loudspeakers | Opens the default output on Windows, macOS and Linux. | [`src/main.rs`](src/main.rs) |
@@ -50,21 +50,20 @@ cargo run --release --locked -p plugin-host -- --self-test
 ```
 
 To open a plug-in you also need Summoner's host program, the one that holds the plug-in. It is not released as a binary
-yet, so build it once, in a Bash shell (Git Bash on Windows). This fetches Steinberg's VST3 SDK:
+yet, so build it once. It needs git and a C++ compiler, and fetches Steinberg's VST3 SDK:
 
 ```sh
 git clone https://github.com/signalsandsorcery/summoner-plugin-host
 cd summoner-plugin-host
-git checkout 9c6ed56057758f9f6d6da409b8cac8b951dc7066
-export SUMMONER_VST3_SDK_CACHE="$PWD/target.noindex/sdk-cache/vst3sdk"
-tools/fetch-vst3-subs.sh --superproject
-cargo build --release --locked -p summoner-host --features release-loading
+git checkout 515fbb026768d2ddaf844e771ee6767098d6a203
+cargo build-host
 ```
 
-Then name both. With the host program copied beside `plugin-host`, `--host` is not needed:
+Its last line says where the program is. Then name both. With the host program copied beside `plugin-host`, `--host` is
+not needed:
 
 ```sh
-cargo run --release --locked -p plugin-host -- --host summoner-plugin-host/target/release/summoner-host <plug-in.vst3>
+cargo run --release --locked -p plugin-host -- --host summoner-plugin-host/target.noindex/host/summoner-host <plug-in.vst3>
 ```
 
 It plays the phrase as soon as the plug-in is ready. Then type:
@@ -145,8 +144,8 @@ What this app needed and the components do not give yet. Each is a question for 
 | --- | --- |
 | `summoner-scan` is not on crates.io. Without it a program cannot learn what is in a plug-in file. | It is named by a commit, so the app is in `next/`. |
 | Summoner's host program is not released as a binary, and `cargo install` cannot build it, because the VST3 SDK has to be fetched first. | You build it once, as above. |
-| Summoner cannot read or write `.vstpreset` files, the format in which VST3 programs exchange sounds. | A saved sound is Summoner's own bytes. Only programs built on Summoner read them. |
-| Summoner's bytes do not say which plug-in they are from. | A sound of another plug-in is noticed only if the plug-in itself refuses it. |
+| Summoner cannot read or write `.vstpreset` files, the format in which VST3 programs exchange sounds. | A saved sound is a file of this app. Other programs cannot read it. |
+| Summoner's bytes do not say which plug-in they are from, and a plug-in may take a stranger's sound without a word. | The app writes the plug-in's number and name before the bytes, and refuses the sound of another plug-in by name ([`src/sound_file.rs`](src/sound_file.rs)). |
 | That a sound has to be given back with `KeepState` to survive a crash is not in Summoner's README, only at the command itself. | See the second decision above. |
 | Summoner says when a window is closed or missing, but not when it is open. | The app says "Opening its window." |
 | `NoStateHash`, which nearly every small app wants, is in `runecraft-contracts` and not in `summoner`. | One more component in the list. |

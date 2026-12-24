@@ -54,7 +54,8 @@ song                       loudness (LUFS)     range (LU)      true peak (dBTP) 
 ```
 
 A song that cannot be read is named with the reason, the others are mastered all the same, and the program ends with 1.
-A song that is already in the new folder is not written over unless you say `--replace`.
+A song that is already in the new folder is not written over unless you say `--replace`. The report of an earlier run is not
+either: the next one is `report-2.html`, and the last line of the output names it.
 
 ### Your own targets
 

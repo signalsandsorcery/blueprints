@@ -192,6 +192,9 @@ fn work(args: &Args) -> Result<i32, String> {
     let files = files_in(&songs)?;
     make(&out)?;
     let home = fs::canonicalize(&out).map_err(|e| format!("{}: {e}", out.display()))?;
+    if fs::canonicalize(&songs).is_ok_and(|songs| songs == home) {
+        return Err("the new songs need a folder of their own".into());
+    }
 
     let mut refused = 0;
     let mut refuse = |file: &Path, why: &str| {
@@ -212,7 +215,7 @@ fn work(args: &Args) -> Result<i32, String> {
         } else if !args.replace && there.exists() {
             refuse(
                 &from,
-                &format!("{} exists; --replace writes over it", there.display()),
+                &format!("{} exists; --replace writes over it", shown(&there)),
             );
         } else {
             let measured = load(&from).and_then(|s| Ok((measure(&s)?, s.peak())));
@@ -248,10 +251,28 @@ fn work(args: &Args) -> Result<i32, String> {
     }
     let report = table(&done);
     print!("{report}");
-    write(&home.join("report.txt"), report.as_bytes())?;
-    write(&home.join("report.html"), page(&done).as_bytes())?;
-    println!("see and hear it: {}", out.join("report.html").display());
+    let name = report_name(&home, args.replace);
+    let [text, html] = ["txt", "html"].map(|kind| format!("{name}.{kind}"));
+    write(&home.join(text), report.as_bytes())?;
+    write(&home.join(&html), page(&done).as_bytes())?;
+    println!("see and hear it: {}", out.join(html).display());
     Ok(i32::from(refused > 0))
+}
+
+/// What this run's report is called. Without `replace` the report of an earlier run stays, because its songs do too.
+fn report_name(home: &Path, replace: bool) -> String {
+    let taken = |name: &str| {
+        ["txt", "html"]
+            .iter()
+            .any(|kind| home.join(format!("{name}.{kind}")).exists())
+    };
+    let mut name = String::from("report");
+    let mut number = 1;
+    while !replace && taken(&name) {
+        number += 1;
+        name = format!("report-{number}");
+    }
+    name
 }
 
 /// Master one song and write it.
@@ -322,7 +343,29 @@ fn write(path: &Path, bytes: &[u8]) -> Result<(), String> {
     part.push(".part");
     fs::write(&part, bytes)
         .and_then(|()| fs::rename(&part, path))
-        .map_err(|e| format!("{}: {e}", path.display()))
+        .map_err(|e| {
+            let _ = fs::remove_file(&part);
+            // Windows does not replace a file that another program has open, and says only "access is denied".
+            let open = cfg!(windows) && path.exists();
+            let hint = if open {
+                " Is it open in another program?"
+            } else {
+                ""
+            };
+            format!("{}: {e}{hint}", shown(path))
+        })
+}
+
+/// A path as people write it. Windows puts `\\?\` before a whole path.
+fn shown(path: &Path) -> String {
+    let path = path.display().to_string();
+    match path.strip_prefix(r"\\?\") {
+        Some(rest) => match rest.strip_prefix(r"UNC\") {
+            Some(share) => format!(r"\\{share}"),
+            None => rest.into(),
+        },
+        None => path,
+    }
 }
 
 /// How a page in the folder `home` finds `file`. Both are whole paths.
@@ -361,6 +404,66 @@ mod tests {
         assert!(asked("a b --target loud").is_err());
         assert!(asked("a b --loudness 3").is_err());
         assert!(args("a b --limit 30").is_err());
+    }
+
+    #[test]
+    fn paths_are_shown_as_people_write_them() {
+        assert_eq!(shown(Path::new(r"\\?\C:\new\a.wav")), r"C:\new\a.wav");
+        assert_eq!(
+            shown(Path::new(r"\\?\UNC\nas\new\a.wav")),
+            r"\\nas\new\a.wav"
+        );
+        assert_eq!(shown(Path::new("/new/a.wav")), "/new/a.wav");
+    }
+
+    /// The old song stays when the new one cannot take its place, and nothing half is left beside it.
+    #[test]
+    fn a_song_that_cannot_be_replaced_leaves_nothing_behind() {
+        let folder = std::env::temp_dir().join(format!("mastering-write-{}", std::process::id()));
+        // A folder of this name cannot be replaced by a file, on any system.
+        let song = folder.join("song.wav");
+        fs::create_dir_all(song.join("inside")).unwrap();
+        assert!(write(&song, b"new").is_err());
+        let left: Vec<_> = fs::read_dir(&folder).unwrap().flatten().collect();
+        let names: Vec<_> = left.iter().map(|entry| entry.file_name()).collect();
+        fs::remove_dir_all(&folder).unwrap();
+        assert_eq!(names, ["song.wav"]);
+    }
+
+    /// Three runs, each with a song that the folder does not have yet, and one that replaces.
+    #[test]
+    fn a_second_run_leaves_the_report_of_the_first() {
+        let top = std::env::temp_dir().join(format!("mastering-again-{}", std::process::id()));
+        let line = |songs: &str, more: &str| Args {
+            folders: vec![
+                top.join(songs).display().to_string(),
+                top.join("out").display().to_string(),
+            ],
+            ..args(&format!("a b {more}")).unwrap()
+        };
+        let tone: Vec<f32> = (0..48_000).map(|n| (n as f32 * 0.05).sin() * 0.2).collect();
+        for name in ["one", "two"] {
+            let sound = Sound {
+                rate: 48_000,
+                channels: vec![tone.clone()],
+            };
+            let mut file = Writer::new(&sound, SampleFormat::F32).unwrap();
+            file.add(&[&tone]).unwrap();
+            fs::create_dir_all(top.join(name)).unwrap();
+            fs::write(top.join(name).join(format!("{name}.wav")), file.finish()).unwrap();
+        }
+        let report =
+            |name: &str| fs::read_to_string(top.join("out").join(name)).unwrap_or_default();
+        assert_eq!(work(&line("one", "")), Ok(0));
+        let first = report("report.html");
+        assert_eq!(work(&line("two", "")), Ok(0));
+        let (kept, second) = (report("report.html"), report("report-2.html"));
+        assert_eq!(work(&line("two", "--replace")), Ok(0));
+        let (third, more) = (report("report.html"), report("report-3.html"));
+        fs::remove_dir_all(&top).unwrap();
+        assert!(first.contains("one.wav") && kept == first);
+        assert!(second.contains("two.wav") && !second.contains("one.wav"));
+        assert!(third == second && more.is_empty());
     }
 
     #[test]

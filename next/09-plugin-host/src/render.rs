@@ -2,16 +2,33 @@
 //! so the result does not depend on how busy the computer is.
 
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
-use summoner::offline::{OfflineCancel, OfflinePass, OfflineSpec};
-use summoner::supervisor::SlotState;
-use summoner_rt::render::RenderBlock;
+use summoner::offline::{OfflineCancel, OfflineError, OfflinePass, OfflineSpec};
+use summoner::supervisor::{DownReason, SlotState};
+use summoner_rt::render::{RenderBlock, RenderError};
 use summoner_rt::rt::{Tempo, Transport};
 
 use crate::host::Setup;
 use crate::phrase::Cue;
 use crate::player::Plucks;
+use crate::trouble::Trouble;
+
+/// The most frames of one block.
+pub const BLOCK: u32 = 512;
+
+/// What a plug-in played.
+#[derive(Clone, Debug)]
+pub struct Rendered {
+    /// The left channel.
+    pub left: Vec<f32>,
+    /// The right channel.
+    pub right: Vec<f32>,
+    /// How long the plug-in took for a block of [`BLOCK`] frames, on average.
+    pub block_time: Duration,
+    /// Samples that were no numbers. They are zero here.
+    pub not_numbers: u64,
+}
 
 /// The notes through the plug-in: `frames` frames, left and right. An effect gets the plucked sound. With `sound`, the
 /// plug-in gets that saved sound first.
@@ -21,16 +38,19 @@ pub fn render(
     cues: &[Cue],
     frames: usize,
     sound: Option<Arc<[u8]>>,
-) -> Result<[Vec<f32>; 2], String> {
-    let words = |e| format!("The plug-in gave no sound: {e}.");
+) -> Result<Rendered, Trouble> {
     let mut spec = OfflineSpec::new(vec![setup.plugin.clone()], frames);
     spec.finish_within = Duration::from_secs(120);
+    spec.block_frames = BLOCK;
+    // A block is about ten milliseconds of sound. A plug-in that needs five seconds for it hangs.
+    spec.render.block_budget = Duration::from_secs(5);
     spec.states = sound.map(|s| SlotState::new(0, 1, s)).into_iter().collect();
     let block_frames = spec.block_frames as usize;
     let mut pass =
-        OfflinePass::prepare(setup.config(), spec, &OfflineCancel::new()).map_err(words)?;
+        OfflinePass::prepare(setup.config(), spec, &OfflineCancel::new()).map_err(trouble)?;
     let (mut plucks, mut input) = (Plucks::default(), vec![0.0; block_frames]);
     let mut cues = cues;
+    let mut playing = Duration::ZERO;
     while pass.rendered() < frames {
         let at = pass.rendered();
         let n = block_frames.min(frames - at);
@@ -46,6 +66,7 @@ pub fn render(
         }
         let transport = Transport::at(at as u64, 0, f64::from(setup.rate), Tempo::default(), true);
         let input = &input[..n];
+        let begun = Instant::now();
         pass.render_block(&RenderBlock::new(
             n,
             [input, input],
@@ -54,8 +75,25 @@ pub fn render(
             transport,
             false,
         ))
-        .map_err(words)?;
+        .map_err(trouble)?;
+        playing += begun.elapsed();
     }
-    let sound = pass.finish().map_err(words)?;
-    Ok([sound.left, sound.right])
+    let sound = pass.finish().map_err(trouble)?;
+    Ok(Rendered {
+        block_time: playing.mul_f64(f64::from(BLOCK) / frames as f64),
+        left: sound.left,
+        right: sound.right,
+        not_numbers: sound.non_finite,
+    })
+}
+
+fn trouble(error: OfflineError) -> Trouble {
+    match error {
+        OfflineError::HostLost(DownReason::Crash) => Trouble::Crashed,
+        OfflineError::HostLost(DownReason::Wedge | DownReason::Stall)
+        | OfflineError::NotReady { .. }
+        | OfflineError::TooSlow { .. }
+        | OfflineError::Block(RenderError::TimedOut { .. }) => Trouble::Hung,
+        other => Trouble::Other(other.to_string()),
+    }
 }

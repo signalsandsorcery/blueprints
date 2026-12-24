@@ -18,7 +18,9 @@ use plugin_host::phrase::{self, Note};
 use plugin_host::player::player;
 use plugin_host::render::render;
 use plugin_host::selftest::{self, Lab};
+use plugin_host::sound_file;
 use plugin_host::stand_in;
+use summoner_proto::plugin::PluginRef;
 
 /// Every allocation in this program goes through `runecraft-rt`'s guarded allocator. If the audio callback ever
 /// allocates or frees, the program stops at once and says so, in debug and release builds alike.
@@ -51,16 +53,14 @@ const COMMANDS: &str = "  play            the built-in phrase
 
 /// How to get Summoner's host program: the same commit that `next/Cargo.toml` names.
 const BUILD_THE_HOST: &str = "\
-Build it once, in a Bash shell (Git Bash on Windows). It fetches Steinberg's VST3 SDK:
+Build it once, with git and a C++ compiler. It fetches Steinberg's VST3 SDK:
 
   git clone https://github.com/signalsandsorcery/summoner-plugin-host
   cd summoner-plugin-host
-  git checkout 9c6ed56057758f9f6d6da409b8cac8b951dc7066
-  export SUMMONER_VST3_SDK_CACHE=\"$PWD/target.noindex/sdk-cache/vst3sdk\"
-  tools/fetch-vst3-subs.sh --superproject
-  cargo build --release --locked -p summoner-host --features release-loading
+  git checkout 515fbb026768d2ddaf844e771ee6767098d6a203
+  cargo build-host
 
-Then name it: --host summoner-plugin-host/target/release/summoner-host
+Its last line says where the program is. Name it: --host summoner-plugin-host/target.noindex/host/summoner-host
 ";
 
 #[derive(Default)]
@@ -180,7 +180,8 @@ fn open(args: &Args, path: &Path) -> Result<(), String> {
             program.display()
         ));
     }
-    let mut all = plug_ins(&program, &whole(path)?)?;
+    let mut all =
+        plug_ins(&program, &whole(path)?).map_err(|why| format!("{}: {why}.", path.display()))?;
     if all.len() > 1 {
         println!("This file holds {} plug-ins; --number chooses:", all.len());
         for (i, one) in all.iter().enumerate() {
@@ -197,15 +198,23 @@ fn open(args: &Args, path: &Path) -> Result<(), String> {
         "an effect; it works on a built-in plucked sound"
     };
     println!("{}: {kind}.", found.name);
-    let sound = args.sound.as_deref().map(read).transpose()?;
+    let sound = args
+        .sound
+        .as_deref()
+        .map(|path| read(path, &found.plugin))
+        .transpose()?;
     match &args.render {
         Some(out) => to_file(&found, program, sound, out),
         None => play(&found, program, sound),
     }
 }
 
-fn read(path: &Path) -> Result<Vec<u8>, String> {
-    std::fs::read(path).map_err(|e| format!("{} cannot be read: {e}", path.display()))
+/// The saved sound in a file, if it is one of this plug-in's.
+fn read(path: &Path, plugin: &PluginRef) -> Result<Vec<u8>, String> {
+    let shown = path.display();
+    let file = std::fs::read(path).map_err(|e| format!("{shown} cannot be read: {e}"))?;
+    let sound = sound_file::unpack(plugin, &file).map_err(|why| format!("{shown}: {why}"))?;
+    Ok(sound.to_vec())
 }
 
 /// The phrase through the plug-in, into a WAV file.
@@ -226,18 +235,19 @@ fn to_file(
     let notes = phrase::built_in();
     // Two seconds more, for what goes on sounding after the last note.
     let frames = (phrase::length_ms(&notes) + 2_000) as usize * rate as usize / 1000;
-    let [left, right] = render(
+    let sound = render(
         &setup,
         !found.instrument,
         &phrase::cues(&notes, rate),
         frames,
         sound.map(Into::into),
-    )?;
+    )
+    .map_err(|why| format!("The plug-in gave no sound: {why}."))?;
     let format = scriptorium_codec::SampleFormat::I24;
-    let bytes = scriptorium_codec::encode_wav(&[&left, &right], rate, format)
+    let bytes = scriptorium_codec::encode_wav(&[&sound.left, &sound.right], rate, format)
         .map_err(|e| format!("The sound could not be written as a WAV file: {e:?}"))?;
     std::fs::write(out, bytes).map_err(|e| format!("{} cannot be written: {e}", out.display()))?;
-    let (peak, _) = cantrips::meter::peak_and_mean_square(&left);
+    let (peak, _) = cantrips::meter::peak_and_mean_square(&sound.left);
     println!(
         "{}: {:.1} s, {}.",
         out.display(),
@@ -337,8 +347,8 @@ fn play(found: &Found, program: PathBuf, sound: Option<Vec<u8>>) -> Result<(), S
                     "Closing its window.".into()
                 }
             })),
-            "save" if !rest.is_empty() => say(save(&mut host, file)),
-            "load" if !rest.is_empty() => say(read(file).and_then(|bytes| {
+            "save" if !rest.is_empty() => say(save(&mut host, &found.plugin, file)),
+            "load" if !rest.is_empty() => say(read(file, &found.plugin).and_then(|bytes| {
                 host.set_sound(&bytes, WAIT)?;
                 Ok(format!("{} is loaded.", file.display()))
             })),
@@ -364,8 +374,8 @@ fn say(answer: Result<String, String>) {
 }
 
 /// Writes the plug-in's sound to a new file. A file that is there already is left as it is.
-fn save(host: &mut Host, path: &Path) -> Result<String, String> {
-    let sound = host.sound(WAIT)?;
+fn save(host: &mut Host, plugin: &PluginRef, path: &Path) -> Result<String, String> {
+    let sound = sound_file::pack(plugin, &host.sound(WAIT)?);
     let write = || -> std::io::Result<()> {
         let mut file = std::fs::File::create_new(path)?;
         std::io::Write::write_all(&mut file, &sound)?;
