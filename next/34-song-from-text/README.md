@@ -123,9 +123,9 @@ comes after that is its ringing.
 listener can go from any scene to any other, so there is one for each pair, also for those that the order does not have. If
 a scene rings longer than another one lasts, the two cannot be joined. The app says which, before it writes anything.
 
-**No limiter.** A limiter would turn the loud places down and nobody would know. So the voices are kept far below the one in
-the synth kit, and the app looks for the loudest sample itself. If that does not fit into the file, it says where it is and
-by how much.
+**No limiter.** A limiter would turn the loud places down and nobody would know. So the app leaves out the
+one in the synth kit, and looks for the loudest sample itself. If that does not fit into the file, it says where it is and by
+how much.
 
 **The passage to stay in.** A song has one passage that a listener can hear once more. The app takes 32, 16, 8, 4, 2 bars or
 1 of the first scene that has room for them, or else a beat or two. Its two ends have to be silent, so it is moved to where
@@ -166,7 +166,6 @@ What this app needed and does not have. The first part is for the crates' owners
 | --- | --- |
 | `cantrips-synth`, `runepact-writer`, `runepact-reader` and `minstrel-engine` are not on crates.io. | The app is in `next/` and names them by a commit. |
 | `minstrel-engine` names `aethergate` by a commit, so its player does not fit the released `aethergate-cpal`: to Rust, they are two crates. | Two lines under `[patch]` in [`next/Cargo.toml`](../Cargo.toml) give it the released one. |
-| The limiter of `cantrips-synth`'s `Instrument` cannot be switched off. | The voices are made 32 times quieter and their sum 32 times louder: [`src/band.rs`](src/band.rs). |
 | With `cantrips-synth`'s feature `portable-math` every platform would make the same bits. But a feature that one app switches on is switched on for every app that is built together with it. | The app takes the system's maths. The same text gives the same file on one computer. On another system some samples can be a step apart. |
 
 | Limit | Why |

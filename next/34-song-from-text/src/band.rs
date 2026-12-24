@@ -8,7 +8,7 @@
 
 use std::sync::Arc;
 
-use cantrips_synth::{Instrument, NoteId, Param, Unit, ratio};
+use cantrips_synth::{Instrument, NoteId, ratio};
 use leyline::{
     Config, Description, Env, EventPorts, Incoming, Io, Node, NodeId, Offline, ParamIndex, Ports,
     Process, Time, When,
@@ -28,12 +28,6 @@ pub const RATE: u32 = runepact_writer::RATE;
 const BLOCK: usize = 128;
 /// The most notes of one track at once.
 const VOICES: usize = 16;
-/// An instrument of the synth kit ends in a limiter, and this app must not use it: a song that is too loud is refused,
-/// not turned down in silence. So each voice is made this much quieter, sixteen of them stay far below the limiter, and
-/// the track makes their sum louder again. It is a power of two, so the sound loses nothing.
-const ROOM: f32 = 1.0 / 32.0;
-/// An instrument has a table of controls. The voice multiplies with this one.
-const TABLE: [Param; 1] = [Param::linear("room", "Room", 0.0, 1.0, ROOM, Unit::None)];
 /// Decibels as semitones, for [`ratio`]: a factor of two is 12 semitones, and it is 6.0206 dB.
 const SEMITONES_PER_DB: f32 = 12.0 / 6.020_6;
 
@@ -77,7 +71,7 @@ impl Node for Desk {
     }
 
     fn param_default(&self, _: ParamIndex) -> f64 {
-        f64::from(ratio(self.0.level * SEMITONES_PER_DB) / ROOM)
+        f64::from(ratio(self.0.level * SEMITONES_PER_DB))
     }
 
     fn compatible_with(&self, _: &Self) -> bool {
@@ -86,7 +80,8 @@ impl Node for Desk {
 
     fn make_state(&self, env: &Env) -> Self::State {
         let (rate, sound) = (env.sample_rate, self.0.sound);
-        Instrument::new(rate, &TABLE, VOICES, |_| Player::new(rate, sound))
+        // A song that is too loud is refused, not turned down in silence.
+        Instrument::new(rate, &[], VOICES, |_| Player::new(rate, sound)).without_limiter()
     }
 
     fn process(&self, instrument: &mut Self::State, cx: &mut Process<'_, What>) {

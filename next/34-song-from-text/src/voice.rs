@@ -156,7 +156,7 @@ impl Voice for Player {
         self.envelope.gate(false);
     }
 
-    fn tick(&mut self, note: &Playing, controls: &[f32]) -> [f32; 2] {
+    fn tick(&mut self, note: &Playing, _: &[f32]) -> [f32; 2] {
         let recipe = &self.recipe;
         let up = self.envelope.tick();
         let fourth = up * up * up * up;
@@ -167,7 +167,7 @@ impl Voice for Player {
         };
         let cutoff = cutoff * ratio(recipe.sweep * up);
         let hiss = recipe.mix[1] * self.noise.tick();
-        let level = up * recipe.level * note.velocity * controls[0];
+        let level = up * recipe.level * note.velocity;
         let mut out = self.apart;
         for ((side, wave), filter) in (out.iter_mut()).zip(&mut self.waves).zip(&mut self.filters) {
             filter.set(cutoff, 0.7);
