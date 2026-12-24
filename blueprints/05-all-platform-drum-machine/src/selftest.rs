@@ -372,7 +372,7 @@ const FINGERPRINTS: [(&str, u64); 4] = [
     ("4/4 straight", 0xaf8f_2daf_325b_861f),
     ("4/4 straight, acoustic kit", 0xa9ed_2f45_0c75_c379),
     ("4/4 straight, electronic kit", 0xb372_f1dc_8942_f0ac),
-    ("4/4 straight, hiphop kit", 0x7024_5335_67ce_93a7),
+    ("4/4 straight, trap kit", 0x7024_5335_67ce_93a7),
 ];
 
 fn prove_fingerprint(report: &mut Report, name: &str, rig: &Rig) {

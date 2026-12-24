@@ -15,15 +15,18 @@ const METERS = {
 const row = (text = '') => Array.from({ length: STEPS }, (_, i) => '.xX'.indexOf(text[i] ?? '.'));
 const beat = (meter, tempo, swing, rows) => ({ meter, tempo, swing, steps: PADS.map((_, pad) => row(rows[pad])) });
 
-const BEATS = {
-  Rock: beat('4/4', 112, 50, [
-    'X...x..x..x.x...', '....X.......X..x', 'x.x.x.x.x.x.x...', '..............x.']),
-  House: beat('4/4', 124, 54, [
-    'X...X...X...X...', '', 'x..xx..xx..xx..x', '..X...X...X...X.', '....X.......X...', '', '', '.......x..x.....']),
-  Swing: beat('4/4', 90, 64, [
-    'X..x...x..X.....', '....X..x.x..X...', 'x.xxx.x.x.xxx.x.', '......x.........', '', '', '', '...........x...x']),
-  Seven: beat('7/8', 132, 50, [
-    'X.....x.X.....', '....X.......X.', 'x.x.x.x.x.x.x.', '', '', '..........x..x', '...........x..', '......x.......']),
+// A style is a beat and the kit that suits it. `src/style.rs` has the same ones for the terminal.
+const STYLES = {
+  Rock: { kit: 'Acoustic', beat: beat('4/4', 112, 50, [
+    'X...x..x..x.x...', '....X.......X..x', 'x.x.x.x.x.x.x...', '..............x.']) },
+  House: { kit: 'Electronic', beat: beat('4/4', 124, 54, [
+    'X...X...X...X...', '', 'x..xx..xx..xx..x', '..X...X...X...X.', '....X.......X...', '', '', '.......x..x.....']) },
+  'Hip hop': { kit: 'Trap', beat: beat('4/4', 82, 62, [
+    'X.x....x..X..x..', '....X....x..X...', 'xxx.x.x.xxx.x.x.', '.......x........', '....x.......x...', '', '', '.....x........x.']) },
+  Swing: { kit: 'Acoustic', beat: beat('4/4', 90, 64, [
+    'X..x...x..X.....', '....X..x.x..X...', 'x.xxx.x.x.xxx.x.', '......x.........', '', '', '', '...........x...x']) },
+  Seven: { kit: 'Synth', beat: beat('7/8', 132, 50, [
+    'X.....x.X.....', '....X.......X.', 'x.x.x.x.x.x.x.', '', '', '..........x..x', '...........x..', '......x.......']) },
 };
 const EMPTY_STEPS = () => PADS.map(() => row());
 
@@ -58,13 +61,14 @@ function read(text) {
 // Each drum has eight samples, numbered from 1, and a synthesized sound, 0. A kit is a named choice for all drums.
 const SAMPLES = 8;
 const kit = (number) => PADS.map(() => number);
-const KITS = { Acoustic: kit(1), Electronic: kit(2), 'Hip hop': kit(3), Synth: kit(0) };
+const KITS = { Acoustic: kit(1), Electronic: kit(2), Trap: kit(3), Synth: kit(0) };
 const RECENT = 4; // a sound does not come back until this many others have been on its drum
-const UNDO = 50;
+const UNDO = 200;
 
 let sounds = KITS.Acoustic;
 let recent = sounds.map((number) => [number]); // for each drum the sounds heard last, the one that is on at the end
-let before = []; // the sounds that can be gone back to
+let before = []; // what Undo goes back to: the beat and the sounds before each change of either
+let dragged; // the slider that is being moved: all of one move is one change
 
 function another(pad) {
   const fresh = Array.from({ length: SAMPLES }, (_, i) => i + 1).filter((number) => !recent[pad].includes(number));
@@ -95,7 +99,7 @@ const store = {
 };
 
 const kept = [location.hash.slice(1), store.get('pattern')].find(read);
-let pattern = read(kept) ?? copy(BEATS.Rock);
+let pattern = read(kept) ?? copy(STYLES.Rock.beat);
 putOn(readSounds(kept));
 
 let saving;
@@ -157,14 +161,14 @@ function build() {
       make('div', 'steps', { role: 'presentation' }, ...line.map(({ box }) => box))));
   });
 
-  for (const name of Object.keys(BEATS)) {
+  for (const [name, style] of Object.entries(STYLES)) {
     const button = make('button', '', {}, name);
-    button.onclick = () => change(() => { pattern = copy(BEATS[name]); });
+    button.onclick = () => choose({ pattern: style.beat, sounds: KITS[style.kit] }, leaving());
     $('beats').append(button);
   }
   for (const [name, numbers] of Object.entries(KITS)) {
     const button = make('button', '', {}, name);
-    button.onclick = () => choose(numbers, `${name} kit`);
+    button.onclick = () => choose({ pattern, sounds: numbers }, `${name} drums`);
     $('kits').append(button);
   }
   $('shuffleAll').prepend($('crossed').content.cloneNode(true));
@@ -200,7 +204,7 @@ function show() {
   dial('tempo', pattern.tempo, 'bpm');
   dial('swing', pattern.swing, '%');
   for (const button of $('meter').children) button.ariaPressed = button.dataset.meter === pattern.meter;
-  for (const button of $('beats').children) button.ariaPressed = same(BEATS[button.textContent], pattern);
+  for (const button of $('beats').children) button.ariaPressed = same(STYLES[button.textContent].beat, pattern);
   for (const button of $('kits').children) button.ariaPressed = `${KITS[button.textContent]}` === `${sounds}`;
   $('undo').disabled = !before.length;
 }
@@ -213,39 +217,64 @@ function dial(id, value, unit) {
   input.setAttribute('aria-valuetext', `${value} ${unit}`);
 }
 
-function change(edit) {
+// Before the beat or the sounds change.
+function remember(was = { pattern: copy(pattern), sounds }) {
+  before = [...before, was].slice(-UNDO);
+}
+
+// A change of the beat. `dial` is the slider it comes from.
+function change(edit, dial) {
+  const was = { pattern: copy(pattern), sounds };
   edit();
+  if (!same(was.pattern, pattern) && !(dial && dial === dragged)) remember(was);
+  dragged = dial;
   say('');
   show();
   save();
   tell(() => ({ pattern }));
 }
 
-// Another choice of sounds. The drums that changed are heard at once: while it plays at their next step, and otherwise, or
-// if they have no step, as a hit.
+// A style takes the place of the beat. Whoever drew that beat is told where it went.
+function leaving() {
+  const drawn = pattern.steps.flat().some(Boolean) && !Object.values(STYLES).some(({ beat }) => same(beat, pattern));
+  return drawn ? 'Undo brings back your own beat.' : '';
+}
+
+// Another beat, other sounds, or both.
 function choose(next, message) {
-  if (`${next}` === `${sounds}`) return;
-  before = [...before, sounds].slice(-UNDO);
+  if (same(next.pattern, pattern) && `${next.sounds}` === `${sounds}`) return;
+  remember();
   hear(next, message);
 }
 
 function undo() {
-  if (before.length) hear(before.pop(), 'Back to the sounds before');
+  if (before.length) hear(before.pop(), 'Back to how it was before');
 }
 
+// Another beat is heard from where the bar is now. If only sounds change, the drums that have others are heard at once:
+// while it plays at their next step, and otherwise, or if they have no step, as a hit.
 const waiting = new Set();
 function hear(next, message) {
-  const changed = PADS.map((_, pad) => pad).filter((pad) => next[pad] !== sounds[pad]);
-  putOn(next);
+  const changed = PADS.map((_, pad) => pad).filter((pad) => next.sounds[pad] !== sounds[pad]);
+  const beatToo = !same(next.pattern, pattern);
+  pattern = copy(next.pattern);
+  putOn(next.sounds);
+  dragged = undefined;
   say(message);
   show();
   save();
-  if (playing) send({ tap: { sounds } });
+  if (beatToo) {
+    // At once and not with the next picture, so that the beat and its sounds come together.
+    tell(() => ({ pattern }));
+    sendLast();
+  }
+  if (playing || live) send({ tap: { sounds } });
   const { steps } = METERS[pattern.meter];
   const silent = changed.filter((pad) => !playing || !pattern.steps[pad].slice(0, steps).some(Boolean));
   // Several drums one after another, so that each is heard. A new choice cuts the last one's short.
   waiting.forEach(clearTimeout);
   waiting.clear();
+  if (beatToo) return;
   (playing ? silent.slice(0, 1) : silent).forEach((pad, n) => {
     if (n === 0) hit(pad);
     else waiting.add(setTimeout(() => { if (!playing) hit(pad); }, n * 110));
@@ -254,7 +283,7 @@ function hear(next, message) {
 
 function shuffleOne(pad) {
   const next = sounds.with(pad, another(pad));
-  choose(next, `${PADS[pad][0]}: sound ${next[pad]} of ${SAMPLES}`);
+  choose({ pattern, sounds: next }, `${PADS[pad][0]}: sound ${next[pad]} of ${SAMPLES}`);
 }
 
 // What the shared part asks a page for.
@@ -342,8 +371,10 @@ $('volume').value = store.get('volume') ?? 80;
 dial('volume', $('volume').value, '%');
 
 $('play').onclick = toggle;
-$('tempo').oninput = () => change(() => { pattern.tempo = +$('tempo').value; });
-$('swing').oninput = () => change(() => { pattern.swing = +$('swing').value; });
+for (const id of ['tempo', 'swing']) {
+  $(id).oninput = () => change(() => { pattern[id] = +$(id).value; }, id);
+  $(id).onchange = () => { dragged = undefined; }; // let go
+}
 $('volume').oninput = () => {
   dial('volume', $('volume').value, '%');
   store.set('volume', $('volume').value);
@@ -354,7 +385,7 @@ for (const button of $('meter').children) {
 }
 $('clear').onclick = () => change(() => { pattern.steps = EMPTY_STEPS(); });
 $('share').onclick = share;
-$('shuffleAll').onclick = () => choose(PADS.map((_, pad) => another(pad)), 'Another sound for every drum');
+$('shuffleAll').onclick = () => choose({ pattern, sounds: PADS.map((_, pad) => another(pad)) }, 'Another sound for every drum');
 $('undo').onclick = undo;
 document.addEventListener('keydown', key);
 document.addEventListener('keyup', key);
@@ -362,7 +393,5 @@ document.addEventListener('keyup', key);
 addEventListener('hashchange', () => {
   const text = location.hash.slice(1);
   const linked = read(text);
-  if (!linked) return;
-  change(() => { pattern = linked; });
-  if (`${readSounds(text)}` !== `${sounds}`) choose(readSounds(text), '');
+  if (linked) choose({ pattern: linked, sounds: readSounds(text) }, '');
 });
