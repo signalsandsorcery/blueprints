@@ -50,7 +50,9 @@ impl Performance {
                 let frame = report.frame - self.origin;
                 self.steps.push(Step { frame, act });
             }
-            What::Rest => self.frames = Some(report.frame - self.origin),
+            What::Rest if !self.steps.is_empty() => {
+                self.frames.get_or_insert(report.frame - self.origin);
+            }
             _ => {}
         }
     }

@@ -273,7 +273,7 @@ fn by_hand(playing: &mut Playing, line: &str) -> bool {
         .split_whitespace()
     {
         let done = match press(&word.to_lowercase()) {
-            Some(act) => playing.control.press(act),
+            Some(act) => playing.control.press(act).map_err(Into::into),
             None => Err(format!("{word} is not a press")),
         };
         if let Err(error) = done {

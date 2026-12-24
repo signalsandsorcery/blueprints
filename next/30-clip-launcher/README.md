@@ -1,7 +1,7 @@
 # Blueprint 30: the clip launcher
 
 A grid of loops. Press one while the others play: it waits, and begins on the next bar. So you build a song out of pieces,
-live. It is built only from Signals & Sorcery crates.
+live, in a browser or in a terminal. It is built only from Signals & Sorcery crates.
 
 - **Twenty loops** on five tracks come with it. They all use the same five notes, so every one fits every other one.
 - **A scene** is a whole row: one press starts it everywhere on the same bar.
@@ -24,6 +24,7 @@ launcher. Every component is a Rust crate that you can use in your own app.
 | [`cantrips`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/01dbb434a370497dfe85cf21da0e8c8bc9e92e11/crates/cantrips) at `01dbb43` | Clips | Adds each round of a loop to what plays, and fades out the one that goes. | [`src/engine.rs`](src/engine.rs) |
 | [`aethergate`](https://crates.io/crates/aethergate) 0.1.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | The audio callback | Is the one interface the engine is written for. It also runs the engine with no device, for tests and for saving. | [`src/engine.rs`](src/engine.rs) |
 | [`aethergate-cpal`](https://crates.io/crates/aethergate-cpal) 0.1.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | Loudspeakers on a computer | Plays the engine on Windows, macOS and Linux. | [`src/main.rs`](src/main.rs) |
+| [`aethergate-web`](https://crates.io/crates/aethergate-web) 0.1.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | Loudspeakers in a browser | Plays the same engine in a web page. | [`web/src/lib.rs`](web/src/lib.rs) |
 | [`runecraft-core`](https://crates.io/crates/runecraft-core) 0.4.1 ([source](https://github.com/signalsandsorcery/runecraft-audio-core)) | A queue with no lock | Carries what you press to the audio thread, and back what waits, begins and ends. | [`src/engine.rs`](src/engine.rs) |
 | [`runecraft-rt`](https://crates.io/crates/runecraft-rt) 0.4.1 ([source](https://github.com/signalsandsorcery/runecraft-audio-core)) | A guard for the audio thread | Stops the program if the audio callback ever asks for memory. | [`src/main.rs`](src/main.rs) |
 | [`scriptorium-codec`](https://crates.io/crates/scriptorium-codec) 0.1.0 ([source](https://github.com/signalsandsorcery/scriptorium-audio-media)) | Audio files | Writes what you have played. | [`src/performance.rs`](src/performance.rs) |
@@ -61,6 +62,21 @@ It plays on Windows, macOS and Linux through the system's default output device.
 | `save song.wav` | Writes what you have played since the first clip. |
 
 `--play` takes the same presses, each with the bar that it happens on.
+
+## Run it in a browser
+
+[`web/`](web/) is the same engine in a web page: the grid, a tempo, and Save. Press a clip that waits to take it back, and one
+that plays to end it.
+
+```sh
+cargo run --release -p clip-launcher-web         # writes 30-clip-launcher/web/dist/clip-launcher.html
+```
+
+The result is one HTML file with everything in it. Put it on any web host that serves `https`, or double-click it. The
+build also writes `web/dist/test.html`, the same page with one more button, which works the real controls and reports.
+
+`cargo test --release -p clip-launcher-web` calls the engine's functions in the order the page does, and counts that a
+minute of playing asks for no memory.
 
 ## How it works
 
@@ -133,6 +149,7 @@ What this app needed and does not have. The first part is for the crates' owners
 | --- | --- |
 | The loops are its own. Your files cannot be put in the grid. | A file has its own tempo, and changing that needs a time-stretch. |
 | A press happens on the next bar, never on the next beat or in four bars. | One rule is enough to learn it, and it is one line to change. |
+| In the page, Save writes what you played since it was last silent. | A performance begins with the first clip and ends with the last. |
 | Another tempo means another set, and everything halts for it. | The loops are made for the tempo, note by note. |
 | Four beats in a bar. | The loops are written in sixteenths, sixteen to a bar. |
 
