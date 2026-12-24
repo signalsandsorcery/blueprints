@@ -80,14 +80,26 @@ The page has no table of controls and no arithmetic of its own. It starts the en
 which controls there are, which value a knob position means, and the numbers of both drawings. So the page cannot
 disagree with the sound.
 
-**The widgets are [Glyphwork](https://github.com/signalsandsorcery/glyphwork-audio-ui)'s:** its slider for every
-control and its piano keys, which also play from the computer's letters. The build puts Glyphwork's one file into the
-page. Glyphwork has no knob and no line view yet. So a control is a slider, and the two drawings are made by twenty
-lines in [`web/page/app.js`](web/page/app.js) that have the call a line view would have. The page takes a knob and a
-line view by itself when Glyphwork's file has them: `Glyphwork.bindKnob ?? Glyphwork.bindSlider`.
+**The widgets are [Glyphwork](https://github.com/signalsandsorcery/glyphwork-audio-ui)'s:** a knob for every
+control, piano keys that also play from the computer's letters, and a line view for each of the two drawings. The build
+puts Glyphwork's one file into the page. A knob and a slider have the same call, so a page that wants sliders changes
+one word in [`web/page/app.js`](web/page/app.js).
 
 The build also writes `web/dist/test.html`, the same page with one more button. It works the real controls and
-measures what the engine put out, with the loudspeaker silent.
+measures what the engine put out, with the loudspeaker silent:
+
+| Check | What it proves |
+| --- | --- |
+| The controls | Every control of the engine's table is on the page, and a knob shows the value the engine gives its position. |
+| The drawings | The wave drawn is the oscillator's: a sine at its top after a quarter of a cycle, a pulse at +1 or -1 but on its jumps. The curve drawn is the filter's: 3 dB down at its cutoff. |
+| A key | It sounds under the ceiling, the cutoff knob is heard, the same keys give the same samples twice, and no key is silence. |
+| A hundred moves of a knob | Sent before the engine's first block, as when a browser holds the sound back: the result is the same sample for sample as with the last move alone. |
+| The tune | Under the ceiling by itself, and each of its steps is told to the page on its exact frame. |
+| The keys | A letter of the computer's keyboard holds a key down, and the engine refuses nothing. |
+| Speed | Sixteen voices with notes taken away all the time: 20 seconds in about 0.6 s in Chrome and 1.1 s in WebKit on an Apple M1 that was busy with other work. |
+| After a lock | When the browser stops the sound, the page shows it, and one press starts it again. |
+
+All of them pass in Chrome 159 and in WebKit 26 on macOS, at 1000 and at 390 pixels wide.
 
 ## The controls
 
@@ -174,7 +186,6 @@ What this app needed and does not have. The first part is for the crates' owners
 | Gap | What the app does instead |
 | --- | --- |
 | `cantrips-synth` is not on crates.io. | The app is in `next/` and names it by a commit. |
-| Glyphwork has a slider and piano keys. It has no knob and no line view yet. | A control is a slider. The two drawings are twenty lines of the page's own, with the call a line view would have. |
 | Glyphwork is not published as a package. | [`crates/blueprint-web`](../../crates/blueprint-web/) keeps an unchanged copy of its built file, with the commit it is from, and a test of its hash. |
 | The voice count and the glide time are settings of the kit's frame, not controls of its table. | `Audio::block` reads the two controls at the start of each block and tells the frame. |
 | The kit's `Instrument` does not say how far its limiter turned the sound down. | The app shows no such figure. |
@@ -188,7 +199,8 @@ What this app needed and does not have. The first part is for the crates' owners
 | One oscillator, and one envelope for both the level and the filter. | It is the smallest synth that has every classic part. A second oscillator is four lines in `voice.rs`. |
 | The same sound left and right, and no effects. | A chorus or a delay belongs after the instrument, and `cantrips` has no chorus. |
 | The LFO starts again with each note that begins from silence. | So the notes of a chord sway together without a shared LFO. |
-| The page has not been opened in a browser yet. Its checks are written and not run. | Browsers were not available when it was written. The engine behind the page is tested natively, with the allocation count. |
+| The page was checked in Chrome and in WebKit on a Mac only: not in Firefox, not on Windows or Linux, and not on a real phone, where only the layout at 390 pixels was looked at. | Those were the browsers at hand. |
+| Nobody has heard the page: the checks ran with the loudspeaker silent. | They measure samples. |
 | The page keeps no sound: a reload starts from the first values. | A saved sound needs a format, and this app has none. |
 | What one voice costs has not been measured on a quiet machine. | It is planned. |
 

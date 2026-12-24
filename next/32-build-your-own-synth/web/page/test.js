@@ -55,15 +55,33 @@ async function aKey() {
   check('and no key is silence', loudest(quiet.samples) === 0, `peak ${loudest(quiet.samples)}`);
 }
 
+// A knob dragged while the browser holds the sound back: its messages wait, and the engine has room for 1024.
+async function manyMoves() {
+  const move = (n) => ({ values: values.map((value, control) => (control === numberOf.cutoff ? 200 + 78 * n : value)) });
+  const moves = Array.from({ length: 100 }, (_, n) => move(n + 1));
+  const piled = await render(48000, 1, [...moves, note]);
+  const last = await render(48000, 1, [move(100), note]);
+  const same = piled.samples.every((x, i) => x === last.samples[i]);
+  check('after a hundred moves of a knob before one block, the last one sounds', same && loudest(piled.samples) > 0.05, `${moves.length * values.length} values sent, the sound is ${same ? 'the same as' : 'not the same as'} with the last move alone`);
+}
+
 async function tune() {
-  const { samples, lights, ms } = await render(48000, 20, [...first(), { play: true }]);
+  const { samples, lights } = await render(48000, 20, [...first(), { play: true }]);
   const peak = loudest(samples);
   check('the tune stays under the limiter’s ceiling by itself', peak > 0.1 && peak < 0.6, `peak ${peak.toFixed(3)}`);
   // 104 beats a minute: a step is half a beat.
   const step = (48000 * 60) / 104 / 2;
   const even = lights.every(({ frame, step: n }, at) => n === at % 32 && Math.abs(frame - lights[0].frame - at * step) <= 1);
   check('its steps are told on their frames', lights.length >= 68 && even, `${lights.length} steps in 20 s`);
-  check('it is far faster than it needs to be', ms / 200 < 25, `20 s took ${ms.toFixed(0)} ms, ${(ms / 200).toFixed(2)} % of one core`);
+}
+
+// The most the page can ask for: twelve keys held under the tune, so that all sixteen voices sound and notes are taken
+// away all the time.
+async function speed() {
+  const held = Array.from({ length: 12 }, (_, n) => ({ tap: { id: n, key: 36 + 3 * n, velocity: 0.3 } }));
+  const { samples, ms } = await render(48000, 20, [...first(), ...held, { play: true }]);
+  const peak = loudest(samples);
+  check('sixteen voices are far faster than they need to be', peak > 0.1 && peak <= 0.708 && ms / 200 < 25, `20 s took ${ms.toFixed(0)} ms, ${(ms / 200).toFixed(2)} % of one core; peak ${peak.toFixed(3)}`);
 }
 
 async function keys() {
@@ -90,7 +108,9 @@ async function checks() {
   controls();
   drawings();
   await aKey();
+  await manyMoves();
   restore();
   await tune();
   await keys();
+  await speed();
 }

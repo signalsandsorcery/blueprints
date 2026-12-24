@@ -186,11 +186,15 @@ pub extern "C" fn note_off(id: u32) -> bool {
 /// A control gets a new value, by its place in the table. It glides there in 20 ms.
 #[unsafe(no_mangle)]
 pub extern "C" fn set(control: usize, value: f32) -> bool {
-    with(|m| {
-        m.take_back();
-        m.control.set(control, value, 0)
-    })
-    .unwrap_or(false)
+    with(|m| m.control.set(control, value, 0)).unwrap_or(false)
+}
+
+/// The page was told to forget the steps from [`light_frame`] on, as the shared worklet does after every change. This
+/// makes that frame the present one, so that every step from now on is told again and none is lost. A knob does not
+/// move the steps.
+#[unsafe(no_mangle)]
+pub extern "C" fn steps_again() -> bool {
+    with(Machine::take_back).is_some()
 }
 
 /// Play the four bars of the demo round and round, from a twentieth of a second ahead. Its notes have numbers of their

@@ -21,21 +21,21 @@
   </header>
 
   <div class="panels">
-    <section id="oscillator" aria-labelledby="oscillatorName">
+    <section data-panel="oscillator" aria-labelledby="oscillatorName">
       <h2 id="oscillatorName">Oscillator</h2>
       <canvas id="wave" role="img" aria-label="Two cycles of the oscillator's wave"></canvas>
     </section>
-    <section id="filter" aria-labelledby="filterName">
+    <section data-panel="filter" aria-labelledby="filterName">
       <h2 id="filterName">Filter</h2>
       <canvas id="curve" role="img" aria-label="What the filter lets through, from 20 Hz to 20 kHz"></canvas>
     </section>
-    <section id="envelope" aria-labelledby="envelopeName">
+    <section data-panel="envelope" aria-labelledby="envelopeName">
       <h2 id="envelopeName">Envelope</h2>
     </section>
-    <section id="modulation" aria-labelledby="modulationName">
+    <section data-panel="modulation" aria-labelledby="modulationName">
       <h2 id="modulationName">Modulation</h2>
     </section>
-    <section id="voices" aria-labelledby="voicesName">
+    <section data-panel="voices" aria-labelledby="voicesName">
       <h2 id="voicesName">Voices</h2>
     </section>
   </div>
@@ -46,7 +46,7 @@
     <p id="status" role="status"></p>
   </footer>
 </main>
-<p class="hints"><span><kbd>A</kbd> <kbd>W</kbd> <kbd>S</kbd> <kbd>E</kbd> <kbd>D</kbd> … play</span> <span><kbd>Z</kbd> <kbd>X</kbd> an octave down or up</span> <span><kbd>Space</kbd> the tune</span> <span>Press a control twice to put it back</span></p>
+<p class="hints"><span><kbd>A</kbd> <kbd>W</kbd> <kbd>S</kbd> <kbd>E</kbd> <kbd>D</kbd> … play</span> <span><kbd>Z</kbd> <kbd>X</kbd> an octave down or up</span> <span><kbd>Space</kbd> the tune</span> <span>Drag a knob up or down, with <kbd>Shift</kbd> for small steps. Press it twice to put it back</span></p>
 <details class="made">
 <summary>How it is made</summary>
 <!-- the formula -->

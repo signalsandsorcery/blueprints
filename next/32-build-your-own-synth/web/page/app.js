@@ -26,14 +26,12 @@ const KEYS = { low: 48, high: 84 }; // three octaves around middle C
 
 // The widgets are Glyphwork's. The build puts its file before this script, and it defines `Glyphwork`.
 //
-// - A control is a slider today, and a knob as soon as Glyphwork has one: both take
-//   (element, output, { unit, home, format, onInput }) and give { show(value) }.
-// - The keyboard takes (element, { low, high, onDown(key, velocity), onUp(key) }) and gives { show(key, on) }. It
-//   also plays from the computer's letters.
-// - The two drawings want a line view: (canvas, { low, high, zero, marks }) that gives { show(values) }. Glyphwork has
-//   none yet, so the plainest thing with that call stands in below. It can go when the widget is there.
-const bindDial = Glyphwork.bindKnob ?? Glyphwork.bindSlider;
-const bindLine = Glyphwork.bindLine ?? plainLine;
+// - bindKnob(input, output, { unit, home, format, onInput }) gives { show(value) }. bindSlider has the same call, so a
+//   page that wants sliders changes one word.
+// - bindKeyboard(element, { low, high, onDown(key, velocity), onUp(key) }) gives { show(key, on) }. It also plays from
+//   the computer's letters.
+// - bindLine(canvas, { low, high, zero, marks }) gives { show(values) }: one line from left to right.
+const { bindKnob, bindKeyboard, bindLine } = Glyphwork;
 
 function make(tag, className, attributes = {}, ...children) {
   const element = document.createElement(tag);
@@ -41,34 +39,6 @@ function make(tag, className, attributes = {}, ...children) {
   for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
   element.append(...children);
   return element;
-}
-
-// One line from left to right between `low` and `high`, a base line at `zero`, and an upright line at each of `marks`,
-// which are places from 0 to 1.
-function plainLine(canvas, { low, high, zero, marks = [] }) {
-  const pen = canvas.getContext('2d');
-  return {
-    show(line) {
-      const dense = window.devicePixelRatio || 1;
-      const [width, height] = [canvas.clientWidth * dense, canvas.clientHeight * dense];
-      if (canvas.width !== width || canvas.height !== height) Object.assign(canvas, { width, height });
-      const y = (value) => height * (1 - (Math.min(high, Math.max(low, value)) - low) / (high - low));
-      const style = getComputedStyle(canvas);
-      pen.clearRect(0, 0, width, height);
-      pen.lineWidth = dense;
-      pen.strokeStyle = style.getPropertyValue('--grid').trim();
-      pen.beginPath();
-      pen.moveTo(0, y(zero));
-      pen.lineTo(width, y(zero));
-      for (const mark of marks) { pen.moveTo(mark * width, 0); pen.lineTo(mark * width, height); }
-      pen.stroke();
-      pen.lineWidth = 2 * dense;
-      pen.strokeStyle = style.color;
-      pen.beginPath();
-      line.forEach((value, n) => pen.lineTo((n / (line.length - 1)) * width, y(value)));
-      pen.stroke();
-    },
-  };
 }
 
 // ───────────────────────── the page ─────────────────────────
@@ -92,8 +62,10 @@ const lines = {
 };
 
 function build() {
-  for (const [panel, ids] of Object.entries(PANELS)) {
-    const before = $(panel).querySelector('canvas');
+  for (const [place, ids] of Object.entries(PANELS)) {
+    // Not found by an id: a control's id may be a panel's name, as `voices` is.
+    const panel = document.querySelector(`[data-panel=${place}]`);
+    const before = panel.querySelector('canvas');
     for (const id of ids) {
       const number = numberOf[id];
       const { name, start, unit, choices } = table[number];
@@ -110,14 +82,14 @@ function build() {
         const input = make('input', '', { id, type: 'range', min: 0, max: 1, step: 0.001, value: kit.position_of(number, start) });
         const output = make('output', '', { for: id });
         control = make('div', 'dial', {}, make('label', '', { for: id }, name), output, input);
-        dials.set(number, bindDial(input, output, {
+        dials.set(number, bindKnob(input, output, {
           unit: UNITS[unit],
           home: kit.position_of(number, start),
           format: (way) => words(kit.value_at(number, way), unit),
           onInput: (way) => set(number, kit.value_at(number, way)),
         }));
       }
-      $(panel).insertBefore(control, before);
+      panel.insertBefore(control, before);
     }
   }
 }
@@ -135,6 +107,11 @@ function show() {
   shown.curve = line(kit.curve(context?.sampleRate ?? 48000));
   lines.wave.show(shown.wave);
   lines.curve.show(shown.curve);
+  // A drawing is for the eye. Its label says the same in words.
+  const chosen = (id) => table[numberOf[id]].choices[values[numberOf[id]]].toLowerCase();
+  $('wave').setAttribute('aria-label', `Two cycles of the oscillator's wave: ${chosen('shape')}`);
+  const cutoff = words(values[numberOf.cutoff], 'Hertz');
+  $('curve').setAttribute('aria-label', `What the filter lets through from 20 Hz to 20 kHz: ${chosen('kind')} pass at ${cutoff} Hz`);
 }
 
 function set(number, value) {
@@ -147,7 +124,7 @@ function set(number, value) {
 
 // A key is its own note: the key's number names the note for the engine. The widget says how hard a key was struck
 // from 1 to 127, and the engine wants 0 to 1.
-const keyboard = Glyphwork.bindKeyboard($('keyboard'), {
+const keyboard = bindKeyboard($('keyboard'), {
   ...KEYS,
   onDown: (key, velocity) => send({ tap: { id: key, key, velocity: velocity / 127 } }),
   onUp: (key) => send({ tap: { id: key } }),
@@ -191,4 +168,3 @@ function say(text) {
 build();
 show();
 showPlaying();
-window.addEventListener('resize', show);
