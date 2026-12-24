@@ -29,9 +29,10 @@ type Scenario = fn(&mut Report) -> Result<(), String>;
 
 /// Run every scenario and return the report.
 pub fn run() -> Report {
-    let scenarios: [(&str, Scenario); 9] = [
+    let scenarios: [(&str, Scenario); 10] = [
         ("by hand", by_hand),
         ("the other half", other_half),
+        ("the first cable", first_cable),
         ("a thousand moves", thousand_moves),
         ("turned round", turned_round),
         ("knobs", knobs),
@@ -291,7 +292,7 @@ fn thousand_moves(report: &mut Report) -> Result<(), String> {
     // What the tone itself steps by, and what a fade of 5 ms over the whole of it can add.
     let loudest = peak(&still.left);
     let limit = largest_step(&still.left[SECOND..]).0 + loudest * std::f32::consts::PI / 480.0;
-    let step = largest_step(&rig.left[SECOND..]);
+    let step = largest_step(&rig.left[SECOND - 1..]);
     report.check(
         "a thousand moves: no click",
         expect(
@@ -335,6 +336,33 @@ fn thousand_moves(report: &mut Report) -> Result<(), String> {
 }
 
 /// Two modules in a row change places, again and again: the old cables fade while the new ones would make a circle of it.
+/// The cables of the first patch came in without a fade. They must not go like that.
+fn first_cable(report: &mut Report) -> Result<(), String> {
+    let mut still = Rig::new(TWO_WAYS)?;
+    still.to(2 * SECOND)?;
+    let sound = &still.left[SECOND..];
+    let loudest = peak(sound);
+    let limit = largest_step(sound).0 + loudest * std::f32::consts::PI / 480.0;
+    // Where a cut would be loudest: on the top of the wave.
+    let top = sound.iter().position(|x| *x > 0.95 * loudest).unwrap_or(0);
+    let mut rig = Rig::new(TWO_WAYS)?;
+    rig.to(SECOND + top)?;
+    rig.tell("osc1 x filter1")?;
+    rig.to(2 * SECOND)?;
+    let (step, at) = largest_step(&rig.left[SECOND..]);
+    let end = peak(&rig.left[2 * SECOND - 4_800..]);
+    report.check(
+        "the first cable: pulled out of the first patch it fades like any other",
+        expect(
+            step <= limit * 1.01 && end < 1e-3 * loudest,
+            format!(
+                "largest step {step:.4} at frame {at}, allowed {limit:.4}; then a peak of {end:.6}"
+            ),
+        ),
+    );
+    Ok(())
+}
+
 fn turned_round(report: &mut Report) -> Result<(), String> {
     const ROW: &str = "\
 osc1 pitch=200 shape=sine level=0.5
@@ -369,7 +397,7 @@ filter2 > out
     still.to(rig.left.len())?;
     let loudest = peak(&still.left);
     let limit = largest_step(&still.left[SECOND..]).0 + loudest * std::f32::consts::PI / 480.0;
-    let (step, at) = largest_step(&rig.left[SECOND..]);
+    let (step, at) = largest_step(&rig.left[SECOND - 1..]);
     report.check(
         "turned round: two filters change places 100 times without a click",
         expect(

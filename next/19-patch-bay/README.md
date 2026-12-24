@@ -124,6 +124,7 @@ back, and the comparison has to notice.
 | --- | --- |
 | By hand | The built-in patch gives, sample for sample, what the same chain gives when it is written out from the kit's oscillator, filter and delay, with no graph. |
 | The other half | One half of the bay plays on the left, the other on the right. The left is rewired 60 times, with modules added and taken away. The right is bit for bit as if nobody had touched anything. |
+| The first cable | The first change of all pulls out a cable of the patch the bay began with, on the top of the wave. It fades like any other. |
 | A thousand moves | A cable goes between two filters 1000 times, 900 of them inside the fade of the move before. No step is larger than the tone's own and a fade's together, nothing is louder than the tone at rest, and half a second later the sound equals that of a bay which was built that way at once. Memory asked for in the callback would have ended the program. A cable cut without a fade is seen. |
 | Turned round | Two filters in a row change places 100 times, with no click, though the old cables and the new ones together would be a circle. |
 | Knobs | Eight knobs jump, each while a tone sounds. Each is heard, and none clicks, the echo's time included. |
