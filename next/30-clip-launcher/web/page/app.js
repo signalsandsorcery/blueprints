@@ -171,11 +171,18 @@ function matchDesk() {
 }
 
 let retuning; // a promise, while the engine gets another tempo
+let stops = 0;
 async function press(kind, track = 0, scene = 0) {
   const tuned = retuning;
+  if (kind === HALT) {
+    setPlaying(false);
+    // Nothing may be heard after Stop: a press that has not reached the engine yet never will.
+    stops += 1;
+    if (!live || tuned) return;
+  }
+  const before = stops;
   asked += 1;
-  if (kind === HALT) setPlaying(false);
-  else if (!playing) {
+  if (kind !== HALT && !playing) {
     setPlaying(true);
     requestAnimationFrame(follow);
   }
@@ -184,6 +191,10 @@ async function press(kind, track = 0, scene = 0) {
   try { await opened; } catch { return; } // the shared part has said why
   await tuned;
   if (!live) return;
+  if (stops !== before) {
+    asked = Math.max(0, asked - 1);
+    return;
+  }
   matchDesk();
   send({ press: [kind, track, scene] });
 }

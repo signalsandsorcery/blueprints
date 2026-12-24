@@ -168,6 +168,57 @@ async function aChangeBeforeHiding(change, is) {
   check('a change made just before another tab comes to the front is heard', told, `${sent.length} messages`);
 }
 
+// Play and then Stop while the sound is still starting. Between two messages of a page the engine can render, and here it
+// always does: each message waits 25 ms after the one before.
+async function stopWhileItStarts(play = () => $('play').click(), stop = play) {
+  const real = engineIn;
+  let ear;
+  let loaded;
+  engineIn = async (sound, messages) => {
+    const node = await real(sound, messages);
+    ear = new AnalyserNode(sound, { fftSize: 32768 });
+    node.connect(ear).connect(new GainNode(sound, { gain: 0 })).connect(sound.destination);
+    let free = 0;
+    node.port.postMessage = (...message) => {
+      const now = performance.now();
+      free = Math.max(now, free + (message[1]?.length ? 0 : 25));
+      setTimeout(() => MessagePort.prototype.postMessage.apply(node.port, message), free - now);
+    };
+    loaded?.();
+    return node;
+  };
+  const wave = new Float32Array(32768);
+  const loudest = async (ms, enough = Infinity) => {
+    let most = 0;
+    for (const end = performance.now() + ms; performance.now() < end && most < enough; await sleep(50)) {
+      ear.getFloatTimeDomainData(wave);
+      most = wave.reduce((so, x) => Math.max(so, Math.abs(x)), most);
+    }
+    return most;
+  };
+  const found = [];
+  for (const when of ['at once', 'when the engine is loaded']) {
+    if (live) letGo();
+    loaded = when === 'at once' ? undefined : stop;
+    play();
+    if (!loaded) stop();
+    (await open()).volume.disconnect();
+    found.push({ when, level: await loudest(1000), playing });
+  }
+  check('Stop while the sound still starts: nothing is heard', found.every((one) => one.level === 0 && !one.playing),
+    found.map((one) => `${one.when}: level ${one.level.toFixed(4)}${one.playing ? ', and it plays' : ''}`).join('; '));
+  loaded = undefined;
+  if (live) letGo();
+  play();
+  (await open()).volume.disconnect();
+  const without = await loudest(6000, 0.001);
+  check('and without the Stop it is heard', without >= 0.001, `level ${without.toFixed(4)}`);
+  stop();
+  engineIn = real;
+  await sleep(700);
+  if (live) letGo();
+}
+
 // What a locked phone leaves behind: a context that stands still and will not go on.
 async function afterALock() {
   const { context: stuck } = await open();
