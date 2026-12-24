@@ -90,7 +90,7 @@ picture the screen shows.
 
 **Everything is at 48 000 Hz.** A file with another rate is brought to it when it is read.
 
-**The sliders are [Glyphwork](https://github.com/signalsandsorcery/glyphwork-audio-ui)'s,** our component for audio controls.
+**The sliders, and the display of bar, beat and time, are [Glyphwork](https://github.com/signalsandsorcery/glyphwork-audio-ui)'s,** our component for audio controls.
 A double press sets one back, and a screen reader speaks its value with the unit.
 
 ### The page's proof

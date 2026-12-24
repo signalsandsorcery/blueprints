@@ -1,4 +1,4 @@
-/* Glyphwork 0.1.0, MIT, https://github.com/signalsandsorcery/glyphwork-audio-ui. Built by scripts/build.mjs from sources c0cf324c4e4e64efa08f89e60fed35e317f2bda886eb6514f9eab0f32053447d */
+/* Glyphwork 0.1.0, MIT, https://github.com/signalsandsorcery/glyphwork-audio-ui. Built by scripts/build.mjs from sources 238e633f808d261c0fd8b0e8f974d1ead2b160319c8cf6cb32fa723b85d4a6de */
 var Glyphwork = Object.assign(Glyphwork || {}, (() => {
 "use strict";
 const scale = (() => {
@@ -10,7 +10,7 @@ function ratioScale(low, high) {
 return { ratioScale };
 })();
 const pull = (() => {
-/** What a knob and a fader share: a range input that is drawn by its own background and pulled up and down. Not for applications. */
+/** What a knob, a fader and a pan control share: a range input that is drawn by its own background and pulled. Not for applications. */
 /** With Shift the hand moves the value a tenth as far. */
 const FINE = 0.1;
 /** Puts a widget's own style into the page, once. */
@@ -31,28 +31,30 @@ ${one}::-moz-range-track, ${one}::-moz-range-progress { background: none; border
 ${one}::-moz-range-thumb { width: 0; height: 0; opacity: 0; }
 `;
 /**
- * Up is more, and `way()` pixels are the whole way from one end to the other. Nothing jumps to where it is pressed. The input says
- * "input" and "change" as if the browser had moved it.
+ * Up is more, or `sideways` right is, and `way()` pixels are the whole way from one end to the other. Nothing jumps to where it is
+ * pressed. `settle` may hold a value at a place that is easy to hit; with Shift it is not asked. The input says "input" and "change" as
+ * if the browser had moved it.
  */
-function pullUpright(input, way, signal) {
+function pullAlong(input, way, signal, { sideways = false, settle = (at) => at } = {}) {
     /** The finger that pulls, where it was last, and where it has pulled the input to, between the steps too. */
     let hand = null;
+    const along = (event) => (sideways ? event.clientX : -event.clientY);
     const say = (what) => { input.dispatchEvent(new Event(what, { bubbles: true })); };
     input.addEventListener("pointerdown", (event) => {
         if (event.button || hand || input.disabled)
             return;
         input.focus({ preventScroll: true });
         input.setPointerCapture(event.pointerId);
-        hand = { id: event.pointerId, y: event.clientY, at: Number(input.value), pulled: false };
+        hand = { id: event.pointerId, from: along(event), at: Number(input.value), pulled: false };
     }, { signal });
     input.addEventListener("pointermove", (event) => {
         if (hand?.id !== event.pointerId)
             return;
         const [min, max, was] = [Number(input.min || 0), Number(input.max || 100), input.value];
-        const up = ((hand.y - event.clientY) / Math.max(1, way())) * (event.shiftKey ? FINE : 1);
-        hand.y = event.clientY;
-        hand.at = Math.min(max, Math.max(min, hand.at + up * (max - min)));
-        input.value = String(hand.at);
+        const more = ((along(event) - hand.from) / Math.max(1, way())) * (event.shiftKey ? FINE : 1);
+        hand.from = along(event);
+        hand.at = Math.min(max, Math.max(min, hand.at + more * (max - min)));
+        input.value = String(event.shiftKey ? hand.at : settle(hand.at));
         if (input.value === was)
             return;
         hand.pulled = true;
@@ -74,7 +76,7 @@ function pullUpright(input, way, signal) {
         input.addEventListener(type, (event) => { if (event.cancelable)
             event.preventDefault(); }, { passive: false, signal });
 }
-return { oneStyle, bareRange, pullUpright };
+return { oneStyle, bareRange, pullAlong };
 })();
 const slider = (() => {
 /** Two presses this close in time are one double press. */
@@ -193,7 +195,7 @@ return { bindSlider };
 })();
 const fader = (() => {
 /** A fader: the slider's range input standing upright, as on a mixing desk. All but its look and its drag is the slider's. */
-const { bareRange, oneStyle, pullUpright } = pull;
+const { bareRange, oneStyle, pullAlong } = pull;
 const { bindSlider } = slider;
 /** The cap's height in pixels. Its middle goes from half of that above the lower edge to half of that below the upper one. */
 const FADER_CAP = 28;
@@ -228,7 +230,7 @@ function bindFader(input, output, options) {
     const slider = bindSlider(input, output, options);
     const stop = new AbortController();
     // The cap stays under the hand.
-    pullUpright(input, () => input.clientHeight - FADER_CAP, stop.signal);
+    pullAlong(input, () => input.clientHeight - FADER_CAP, stop.signal);
     return {
         show: slider.show,
         remove() {
