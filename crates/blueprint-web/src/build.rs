@@ -228,7 +228,68 @@ fn compile(web: &Path, library: &str) -> Result<Vec<u8>, String> {
             ));
         }
     }
+    let exports = exports(&wasm).ok_or("the engine's list of exports cannot be read")?;
+    if let Some(name) = exports.iter().find(|name| is_from_c(name)) {
+        return Err(format!(
+            "the engine exports a function called {name}. Rust's own code calls the C function of that name, and would get \
+             this one: give it another name"
+        ));
+    }
     Ok(wasm)
+}
+
+/// The names of what a module exports, or `None` if its bytes do not hold together.
+fn exports(wasm: &[u8]) -> Option<Vec<&str>> {
+    // Every number in a module has seven bits in each byte, the lowest first, and the eighth says that more follow.
+    fn number(bytes: &mut &[u8]) -> Option<usize> {
+        let mut value = 0;
+        for shift in (0..32).step_by(7) {
+            let (byte, rest) = bytes.split_first()?;
+            *bytes = rest;
+            value |= usize::from(byte & 0x7f) << shift;
+            if byte & 0x80 == 0 {
+                return Some(value);
+            }
+        }
+        None
+    }
+    const EXPORTS: u8 = 7;
+    // "\0asm" and the version, then one section after the other: what it is, how long, and its bytes.
+    let mut rest = wasm.strip_prefix(b"\0asm")?.get(4..)?;
+    while let Some((kind, after)) = rest.split_first() {
+        rest = after;
+        let length = number(&mut rest)?;
+        let (mut section, next) = rest.split_at_checked(length)?;
+        rest = next;
+        if *kind != EXPORTS {
+            continue;
+        }
+        let count = number(&mut section)?;
+        let mut names = Vec::new();
+        for _ in 0..count {
+            let length = number(&mut section)?;
+            let (name, after) = section.split_at_checked(length)?;
+            names.push(std::str::from_utf8(name).ok()?);
+            // What it is, a function or a memory, and its number.
+            section = after.get(1..)?;
+            number(&mut section)?;
+        }
+        return Some(names);
+    }
+    Some(Vec::new())
+}
+
+/// Whether this is the name of a C function that compiled Rust calls. Such a function that a page exports takes the other
+/// one's place without a word, and the browser refuses the module or gets wrong numbers from it.
+fn is_from_c(name: &str) -> bool {
+    const MEMORY: [&str; 6] = ["memcpy", "memmove", "memset", "memcmp", "bcmp", "strlen"];
+    const MATHS: &str = "acos acosh asin asinh atan atan2 atanh cbrt ceil copysign cos cosh erf erfc exp exp10 exp2 expm1 \
+                         fabs fdim floor fma fmax fmin fmod frexp hypot ilogb ldexp lgamma lgamma_r log log10 log1p log2 \
+                         logb modf nextafter pow remainder remquo rint round roundeven scalbn sin sincos sinh sqrt tan \
+                         tanh tgamma trunc";
+    // With an f at the end it is the one for 32 bits.
+    let wide = name.strip_suffix('f').unwrap_or(name);
+    MEMORY.contains(&name) || MATHS.split(' ').any(|maths| maths == name || maths == wide)
 }
 
 /// The folders of this computer that a module would name, each with the word that stands for it on the page. A module has
@@ -462,6 +523,25 @@ mod tests {
             assert!(!names(format!("\0{word}/a.rs\0").as_bytes(), &folder));
         }
         assert!(!names(b"short", "longer than the module"));
+    }
+
+    #[test]
+    fn what_a_module_exports_must_not_have_the_name_of_a_c_function() {
+        // A section to be passed over, one of 130 bytes, and the exports: a memory and two functions.
+        let mut wasm = b"\0asm\x01\0\0\0\x01\x01\0".to_vec();
+        wasm.extend([&[0, 0x82, 0x01][..], &[9; 130]].concat());
+        wasm.extend(b"\x07\x1a\x03\x06memory\x02\0\x05round\0\x81\x01\x04play\0\x02");
+        assert_eq!(exports(&wasm), Some(vec!["memory", "round", "play"]));
+        assert_eq!(exports(&wasm[..11]), Some(Vec::new()));
+        for cut in [0, 7, 12, 60, wasm.len() - 1] {
+            assert_eq!(exports(&wasm[..cut]), None, "{cut} bytes");
+        }
+        for name in ["round", "roundf", "erf", "fmodf", "memcpy", "log2"] {
+            assert!(is_from_c(name), "{name}");
+        }
+        for name in ["rounds", "play", "rate", "f", "ef", "memory", "set_speed"] {
+            assert!(!is_from_c(name), "{name}");
+        }
     }
 
     #[test]
