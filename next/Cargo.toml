@@ -16,6 +16,7 @@ members = [
     "29-arranger",
     "29-arranger/web",
     "30-clip-launcher",
+    "30-clip-launcher/web",
     "32-build-your-own-synth",
     "32-build-your-own-synth/web",
 ]
