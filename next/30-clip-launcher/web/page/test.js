@@ -145,12 +145,58 @@ async function whileItPlays() {
   node.connect(volume).connect(now.destination);
 }
 
+// Hands that are faster than the bars, and a loudspeaker that is far behind them, as wireless ones are.
+async function fastAndLate() {
+  const { context: now, node, volume } = await open();
+  volume.disconnect();
+  const silent = new GainNode(now, { gain: 0 });
+  node.connect(silent).connect(now.destination);
+  const real = light;
+  const beats = [];
+  let marks; // whether one cell waits, each time that changes
+  light = (step, report) => {
+    real(step, report);
+    if (report?.what === BEAT) beats.push(report.number);
+    if (marks && marks.at(-1) !== has(BASS, 2, 'waits')) marks.push(!marks.at(-1));
+  };
+  const late = 0.2;
+  now.getOutputTimestamp = () => ({ contextTime: now.currentTime - late, performanceTime: performance.now() });
+  readings = [];
+
+  cell(DRUMS, 1).click();
+  await wait(() => beats.length > 0);
+  const since = performance.now();
+  const bars = (2 * 240000) / tempo;
+  let presses = 0;
+  while (performance.now() - since < bars) {
+    cell(MELODY, presses++ % 2 ? 1 : 3).click();
+    await sleep(15);
+  }
+  await wait(() => asked === 0, 2000);
+  const holes = beats.filter((number, n) => number !== beats[0] + n).length;
+  check('presses every 15 ms leave no hole in the beats', holes === 0 && beats.length >= 8, `${presses} presses, ${beats.length} beats, ${holes} holes`);
+
+  cell(BASS, 1).click();
+  await wait(() => has(BASS, 1, 'plays'));
+  marks = [false];
+  cell(BASS, 2).click();
+  await wait(() => has(BASS, 2, 'plays'));
+  await sleep(300);
+  check(`a clip that waits is marked once, ${1000 * late} ms late`, marks.join() === 'false,true,false', marks.join(' '));
+  light = real;
+  $('play').click();
+  await wait(() => lit === -1);
+}
+
 async function checks() {
   await theFile();
   for (const [rate, bpm] of [[44100, 97], [48000, 112], [48000, 173]]) await onItsBar(rate, bpm);
   const unnamed = [...document.querySelectorAll('.machine button, .machine input')].filter((one) => !(one.ariaLabel || one.textContent || one.labels?.length));
   check('every control has a name', unnamed.length === 0, `${unnamed.length} without`);
   await whileItPlays();
+  await fastAndLate();
+  await stopWhileItStarts(() => cell(DRUMS, 1).click(), () => $('play').click());
+  check('and no press is left without an answer', asked === 0, `${asked} open`);
 }
 
 function restore() {

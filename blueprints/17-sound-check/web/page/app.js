@@ -18,6 +18,7 @@ let clocks = []; // { at, ahead }: how far the sound's clock is ahead of the pag
 let hiddenSince;
 let hidden = 0;
 let run = 0; // counts the checks, so that one that was stopped ends
+let stopped; // the last one that was
 
 // The shared part calls this when a report is heard.
 function light(step, report) {
@@ -65,6 +66,10 @@ async function measure() {
     running = await open(); // still inside the press, which is when a browser allows sound
   } catch {
     return show('before'); // The shared part has said why.
+  }
+  if (!going()) {
+    if (stopped === run && live === running) letGo(); // Stop was pressed while the sound was starting
+    return;
   }
   const { context } = running;
   setPlaying(true);
@@ -120,7 +125,7 @@ async function close() {
 }
 
 function stop() {
-  run += 1;
+  stopped = run += 1;
   close();
   show('before');
 }

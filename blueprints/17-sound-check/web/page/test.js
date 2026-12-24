@@ -41,4 +41,8 @@ async function checks() {
   await theTone(48000);
   await theTone(44100);
   await thePage();
+  // With the tone: its output goes to the check alone, and not to the loudspeaker.
+  $('silent').checked = false;
+  await stopWhileItStarts(undefined, () => $('stop').click());
+  $('silent').checked = true;
 }

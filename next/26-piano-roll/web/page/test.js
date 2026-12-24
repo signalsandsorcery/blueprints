@@ -129,6 +129,7 @@ async function checks() {
   await speed();
   await hands();
   await whileItPlays();
+  await stopWhileItStarts();
 }
 
 function restore() {

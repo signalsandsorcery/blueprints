@@ -126,6 +126,7 @@ async function checks() {
   setLevel();
   await theSound();
   await thePage();
+  await stopWhileItStarts();
 }
 
 const restore = () => {};
