@@ -124,6 +124,7 @@ fn compile(web: &Path, library: &str) -> Result<Vec<u8>, String> {
     let cargo = env::var_os("CARGO").unwrap_or_else(|| "cargo".into());
     let built = Command::new(cargo)
         .current_dir(web)
+        .env("CARGO_ENCODED_RUSTFLAGS", flags()?)
         .args(["rustc", "--release", "--locked", "--lib"])
         .args(["--target", TARGET, "--crate-type", "cdylib"])
         .args(["--config", "profile.release.lto=true"])
@@ -138,12 +139,67 @@ fn compile(web: &Path, library: &str) -> Result<Vec<u8>, String> {
             "the engine did not compile. If the target is missing: rustup target add {TARGET}"
         ));
     }
-    read(
+    let wasm = read(
         &target
             .join(TARGET)
             .join("release")
             .join(format!("{library}.wasm")),
-    )
+    )?;
+    for (folder, _) in own_folders()? {
+        if names(&wasm, &folder) {
+            return Err(format!(
+                "the engine names a folder of this computer: {folder}"
+            ));
+        }
+    }
+    Ok(wasm)
+}
+
+/// The folders of this computer that a module would name, each with the word that stands for it on the page. A module has
+/// the file of every place where it could stop with an error in it, and by default that is the whole path, with the name
+/// of the person who built it. Everybody who opens the page can read it.
+fn own_folders() -> Result<Vec<(String, &'static str)>, String> {
+    let home = env::home_dir().ok_or("cannot find the home folder")?;
+    let cargo = env::var_os("CARGO_HOME").map_or_else(|| home.join(".cargo"), Into::into);
+    let here = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let here = here
+        .ancestors()
+        .nth(2)
+        .ok_or("cannot find the repository")?;
+    // The last one that fits is the one the compiler takes, so the widest comes first.
+    let folders = [
+        (home.as_path(), "/home"),
+        (&cargo, "/cargo"),
+        (here, "/blueprints"),
+    ];
+    Ok(folders
+        .into_iter()
+        // In some containers the home folder is the root, which every path begins with.
+        .filter(|(path, _)| path.parent().is_some())
+        .map(|(path, word)| (path.display().to_string(), word))
+        .collect())
+}
+
+/// The compiler's flags that are set already, and one more for each of [`own_folders`].
+fn flags() -> Result<String, String> {
+    let set = env::var("CARGO_ENCODED_RUSTFLAGS").or_else(|_| {
+        env::var("RUSTFLAGS").map(|flags| flags.split_whitespace().collect::<Vec<_>>().join("\x1f"))
+    });
+    let own = own_folders()?;
+    let own = own
+        .iter()
+        .map(|(folder, word)| format!("--remap-path-prefix={folder}={word}"));
+    let all: Vec<String> = set
+        .into_iter()
+        .filter(|flags| !flags.is_empty())
+        .chain(own)
+        .collect();
+    Ok(all.join("\x1f"))
+}
+
+fn names(wasm: &[u8], folder: &str) -> bool {
+    wasm.windows(folder.len())
+        .any(|bytes| bytes == folder.as_bytes())
 }
 
 /// The section "The formula" of the blueprint's README as HTML, so that it is written once. It has paragraphs, `###`
@@ -279,6 +335,18 @@ mod tests {
         ] {
             assert_eq!(base64(plain.as_bytes()), coded);
         }
+    }
+
+    #[test]
+    fn a_module_does_not_name_a_folder_of_this_computer() {
+        let flags = flags().unwrap();
+        for (folder, word) in own_folders().unwrap() {
+            let flag = format!("--remap-path-prefix={folder}={word}");
+            assert!(flags.split('\x1f').any(|one| one == flag), "{flag}");
+            assert!(names(format!("\0{folder}/a.rs\0").as_bytes(), &folder));
+            assert!(!names(format!("\0{word}/a.rs\0").as_bytes(), &folder));
+        }
+        assert!(!names(b"short", "longer than the module"));
     }
 
     /// SHA-256, as `shasum -a 256` gives it.
