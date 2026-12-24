@@ -1090,7 +1090,7 @@ fn saved_is_heard(report: &mut Report) -> Result<(), String> {
     let both: Vec<f32> = saved.left.iter().chain(&saved.right).copied().collect();
     report.check(
         "saved is heard: fingerprint of the beat and the melody",
-        check_fingerprint(&both, 0x3755_03c6_a0b5_98a9),
+        check_fingerprint(&both, 0xfac5_2a50_1e10_2585),
     );
     let take = page.tape.take(0).ok_or("there is no take")?;
     report.check(

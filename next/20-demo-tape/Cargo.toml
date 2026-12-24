@@ -23,6 +23,10 @@ name = "selftest"
 path = "tests/selftest.rs"
 harness = false
 
+[features]
+# The same maths on every computer, as in the browser, so that a tape saved from one is the tape saved from another.
+default = ["cantrips/portable-math"]
+
 [dependencies]
 # Aethergate by a commit: its `align` and the input of its web runner are not in a release yet. The version is
 # named beside it, because the workspace gives the released 0.1.0 to whatever asks this repository for any version.
