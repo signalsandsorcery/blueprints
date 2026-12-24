@@ -163,7 +163,7 @@ cargo run --release -p song-inspector -- night-drive.sasplay
 
 ## Step 6: the player
 
-Component: [`minstrel-engine`](https://github.com/signalsandsorcery/minstrel-audio-player/tree/214a7995d22f23e9ef83e1f2dcd114c62751b250/crates/minstrel-engine), a song player.
+Component: [`minstrel-engine`](https://github.com/signalsandsorcery/minstrel-audio-player/tree/1b517dc656171a64648a786ec097a81efca71285/crates/minstrel-engine), a song player.
 
 The app does not play the tune from memory. It plays the file it has made, as anybody's player would.
 
@@ -262,6 +262,29 @@ self-test names the frame where the two part:
 ```sh
 cargo run --release -p song-from-text -- --self-test
 ```
+
+## Step 11: a page with the same player
+
+Component: [`aethergate-web`](https://crates.io/crates/aethergate-web), loudspeakers in a browser.
+
+A browser asks for 128 frames at a time, on a thread that may not wait. So the module for the page keeps the player of
+step 9 in a `WebRunner`, copies what it plays, and says on which frame a scene began. What is over is not let go there
+but at the next press, because letting go is work for the memory too.
+
+From [`web/src/deck.rs`](web/src/deck.rs):
+
+```rust
+now.runner.render_quantum(frames);
+```
+
+This writes the page:
+
+```sh
+cargo run --release -p song-from-text-web
+```
+
+**Break it.** In `render`, write `self.now = None;` in place of `self.over.extend(self.now.take());`. Then
+`cargo test --release -p song-from-text-web` stops at once and says that something was freed in the callback.
 
 ## What to change first
 

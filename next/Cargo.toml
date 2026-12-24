@@ -31,6 +31,7 @@ members = [
     "33-play-it-in",
     "33-play-it-in/web",
     "34-song-from-text",
+    "34-song-from-text/web",
 ]
 
 [workspace.package]
@@ -63,7 +64,7 @@ blueprint-web = { path = "../crates/blueprint-web" }
 # New crates that are not on crates.io yet, each by a commit on its public main branch:
 # name = { git = "https://github.com/signalsandsorcery/<repository>", rev = "<commit>" }
 cantrips-synth = { git = "https://github.com/signalsandsorcery/cantrips-audio-dsp", rev = "b5a6abf9b870975451c5b6f2e52d2167bf1e9650" }
-minstrel-engine = { git = "https://github.com/signalsandsorcery/minstrel-audio-player", rev = "214a7995d22f23e9ef83e1f2dcd114c62751b250" }
+minstrel-engine = { git = "https://github.com/signalsandsorcery/minstrel-audio-player", rev = "1b517dc656171a64648a786ec097a81efca71285" }
 runepact-reader = { git = "https://github.com/signalsandsorcery/runepact-contract", rev = "28198f2483c5ac39b9c1cf2af73cc41d5f59641f" }
 runepact-writer = { git = "https://github.com/signalsandsorcery/runepact-contract", rev = "28198f2483c5ac39b9c1cf2af73cc41d5f59641f" }
 scriptorium-midi = { git = "https://github.com/signalsandsorcery/scriptorium-audio-media", rev = "406ef72d53baaa439127a758f9b4979cf03eef91" }

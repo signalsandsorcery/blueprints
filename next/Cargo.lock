@@ -626,7 +626,7 @@ checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
 [[package]]
 name = "minstrel-engine"
 version = "0.1.0"
-source = "git+https://github.com/signalsandsorcery/minstrel-audio-player?rev=214a7995d22f23e9ef83e1f2dcd114c62751b250#214a7995d22f23e9ef83e1f2dcd114c62751b250"
+source = "git+https://github.com/signalsandsorcery/minstrel-audio-player?rev=1b517dc656171a64648a786ec097a81efca71285#1b517dc656171a64648a786ec097a81efca71285"
 dependencies = [
  "aethergate 0.1.0",
  "cantrips 0.5.0",
@@ -1329,6 +1329,18 @@ dependencies = [
  "runecraft-rt",
  "runepact-reader 0.1.0 (git+https://github.com/signalsandsorcery/runepact-contract?rev=28198f2483c5ac39b9c1cf2af73cc41d5f59641f)",
  "runepact-writer",
+]
+
+[[package]]
+name = "song-from-text-web"
+version = "0.1.0"
+dependencies = [
+ "aethergate-web 0.1.0",
+ "blueprint-testkit",
+ "blueprint-web",
+ "minstrel-engine",
+ "runecraft-rt",
+ "song-from-text",
 ]
 
 [[package]]

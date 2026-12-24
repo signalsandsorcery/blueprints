@@ -84,6 +84,17 @@ pub struct Note {
     pub key: u8,
 }
 
+/// Where a step stands in the text, for a page that shows what sounds.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Step {
+    /// Where it starts, in ticks from the start of its line's sound.
+    pub start: i64,
+    /// Its first letter in the line, from 1.
+    pub column: usize,
+    /// How many letters it has.
+    pub letters: usize,
+}
+
 /// What one track plays in a scene, again and again until the scene is over.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Part {
@@ -93,6 +104,10 @@ pub struct Part {
     pub notes: Vec<Note>,
     /// After how many ticks it begins again.
     pub length: i64,
+    /// Its line in the text, from 1.
+    pub line: usize,
+    /// All its steps, rests too.
+    pub steps: Vec<Step>,
 }
 
 /// One scene.
@@ -102,6 +117,8 @@ pub struct Scene {
     pub name: String,
     /// Its length in bars.
     pub bars: i64,
+    /// Its line in the text, from 1.
+    pub line: usize,
     /// What the tracks play.
     pub parts: Vec<Part>,
 }
@@ -126,6 +143,8 @@ pub struct Mistake {
     pub line: usize,
     /// The letter in that line, from 1.
     pub column: usize,
+    /// How many letters are wrong. 0 if something is missing there.
+    pub letters: usize,
     /// What was expected.
     pub what: String,
 }
@@ -161,10 +180,15 @@ impl Word<'_> {
         format!("{start:?}{more}")
     }
 
+    fn letters(self) -> usize {
+        self.text.chars().count()
+    }
+
     fn wrong<T>(self, what: impl Into<String>) -> Result<T, Mistake> {
         Err(Mistake {
             line: self.line,
             column: self.column,
+            letters: self.letters(),
             what: what.into(),
         })
     }
@@ -267,12 +291,8 @@ pub fn read(text: &str) -> Result<Tune, Mistake> {
                 if scene.parts.iter().any(|part| part.track == track) {
                     return first.wrong(format!("{name} has a line in {} already", scene.name));
                 }
-                let (notes, length) = read_notes(&line, tracks[track].sound, scene.bars)?;
-                scene.parts.push(Part {
-                    track,
-                    notes,
-                    length,
-                });
+                let part = read_part(&line, track, tracks[track].sound, scene.bars)?;
+                scene.parts.push(part);
             }
         }
     }
@@ -394,6 +414,7 @@ fn read_scene(line: &Line<'_>, scenes: &[Scene]) -> Result<Scene, Mistake> {
     Ok(Scene {
         name,
         bars,
+        line: line.end.line,
         parts: Vec::new(),
     })
 }
@@ -426,9 +447,10 @@ fn read_order(line: &Line<'_>, scenes: &[Scene]) -> Result<Vec<usize>, Mistake> 
     }
 }
 
-/// The notes of a line, and its length in ticks.
-fn read_notes(line: &Line<'_>, sound: Sound, most: i64) -> Result<(Vec<Note>, i64), Mistake> {
+/// The notes of a line, for a scene of `most` bars.
+fn read_part(line: &Line<'_>, track: usize, sound: Sound, most: i64) -> Result<Part, Mistake> {
     let mut notes: Vec<Note> = Vec::new();
+    let mut all = Vec::new();
     // How many of the last notes a `-` holds: those of the step before.
     let mut held = 0;
     let mut bar = 0;
@@ -452,6 +474,11 @@ fn read_notes(line: &Line<'_>, sound: Sound, most: i64) -> Result<(Vec<Note>, i6
         let tick = |step: usize| bar * BAR + step as i64 * BAR / count as i64;
         for (step, word) in steps.iter().enumerate() {
             let (start, length) = (tick(step), tick(step + 1) - tick(step));
+            all.push(Step {
+                start,
+                column: word.column,
+                letters: word.letters(),
+            });
             match word.text {
                 "." => held = 0,
                 "-" if held == 0 => return word.wrong("`-` holds a note, and none sounds here"),
@@ -471,7 +498,13 @@ fn read_notes(line: &Line<'_>, sound: Sound, most: i64) -> Result<(Vec<Note>, i6
         bar += 1;
         from += count + 1;
         if from > line.words.len() {
-            return Ok((notes, bar * BAR));
+            return Ok(Part {
+                track,
+                notes,
+                length: bar * BAR,
+                line: line.end.line,
+                steps: all,
+            });
         }
     }
 }
@@ -481,7 +514,11 @@ fn read_keys(word: Word<'_>, sound: Sound) -> Result<Vec<u8>, Mistake> {
     let mut keys = Vec::new();
     let mut column = word.column;
     for name in word.text.split('+') {
-        let here = Word { column, ..word };
+        let here = Word {
+            text: name,
+            column,
+            ..word
+        };
         let found = match sound {
             Sound::Kit => DRUMS.iter().find(|(letter, ..)| *letter == name),
             _ => None,

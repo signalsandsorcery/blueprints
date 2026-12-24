@@ -1,7 +1,7 @@
 # Blueprint 34: a song from text
 
 Write a tune as a few lines of text. You get a song, a `.sasplay` file that Signals & Sorcery players play: its scenes, its
-order, and a transition for every way from one scene to another. It is built only from Signals & Sorcery crates. Some of
+order, and a transition for every way from one scene to another. In a terminal or in a web page. It is built only from Signals & Sorcery crates. Some of
 them are not on crates.io yet, so the build takes them from their public repositories.
 
 - **Nothing is cut off.** What still rings when a scene ends goes on into the next one, whichever that is.
@@ -38,9 +38,10 @@ from text. The components are Rust crates that you can use in your own app.
 | [`leyline-audio-graph`](https://crates.io/crates/leyline-audio-graph) 0.2.0 ([source](https://github.com/signalsandsorcery/leyline-audio-graph)) | An audio graph | Plays all tracks together, each key on its own frame. | [`src/band.rs`](src/band.rs) |
 | [`runepact-writer`](https://github.com/signalsandsorcery/runepact-contract/tree/28198f2483c5ac39b9c1cf2af73cc41d5f59641f/crates/runepact-writer) at `28198f2` | A song writer | Writes the scenes, the transitions and the order as one file, and reads it again before the app gets it. | [`src/song.rs`](src/song.rs) |
 | [`runepact-reader`](https://github.com/signalsandsorcery/runepact-contract/tree/28198f2483c5ac39b9c1cf2af73cc41d5f59641f/crates/runepact-reader) at `28198f2` | A whole song, or one reason | Gives the self-test every transition of the file. | [`src/selftest.rs`](src/selftest.rs) |
-| [`minstrel-engine`](https://github.com/signalsandsorcery/minstrel-audio-player/tree/214a7995d22f23e9ef83e1f2dcd114c62751b250/crates/minstrel-engine) at `214a799` | A song player | Plays the file, for you and for the self-test. | [`src/main.rs`](src/main.rs) |
+| [`minstrel-engine`](https://github.com/signalsandsorcery/minstrel-audio-player/tree/1b517dc656171a64648a786ec097a81efca71285/crates/minstrel-engine) at `1b517dc` | A song player | Plays the file, for you and for the self-test. | [`src/main.rs`](src/main.rs) |
 | [`aethergate`](https://crates.io/crates/aethergate) 0.1.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | The audio callback | Asks the sound device for the song's own rate. In the self-test it runs the player with no device. | [`src/main.rs`](src/main.rs) |
 | [`aethergate-cpal`](https://crates.io/crates/aethergate-cpal) 0.1.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | Loudspeakers on a computer | Plays the song on Windows, macOS and Linux. | [`src/main.rs`](src/main.rs) |
+| [`aethergate-web`](https://crates.io/crates/aethergate-web) 0.1.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | Loudspeakers in a browser | Runs the player in a web page. | [`web/src/deck.rs`](web/src/deck.rs) |
 | [`runecraft-rt`](https://crates.io/crates/runecraft-rt) 0.4.1 ([source](https://github.com/signalsandsorcery/runecraft-audio-core)) | A guard for the audio thread | Stops the program if the audio callback ever asks for memory. | [`src/main.rs`](src/main.rs) |
 
 ### The app's own part
@@ -49,6 +50,8 @@ from text. The components are Rust crates that you can use in your own app.
 - **Five sounds:** [`src/voice.rs`](src/voice.rs).
 - **The clock, the sequencer and the tracks:** [`src/band.rs`](src/band.rs).
 - **The transitions, the loudest place, the passage to stay in:** [`src/song.rs`](src/song.rs).
+- **Where each step stands in the text, for a page:** [`src/json.rs`](src/json.rs).
+- **Play, stop and go to a scene in a page:** [`web/src/deck.rs`](web/src/deck.rs).
 - **The headless checks:** [`src/selftest.rs`](src/selftest.rs).
 - **The command line, the file, the real device:** [`src/main.rs`](src/main.rs).
 
@@ -72,6 +75,22 @@ The [song inspector](../21-song-inspector/) shows what is in the file.
 | 0 | The song is written, or nothing is wrong. |
 | 1 | The text or the song it makes has something wrong, which is named. |
 | 2 | A file or the sound device did not work, or the command was not understood. |
+
+## Run it in a browser
+
+[`web/`](web/) is the same app in a web page: write, press Play, and press a scene to go there when the one that plays is
+over.
+
+```sh
+cargo run --release -p song-from-text-web        # writes 34-song-from-text/web/dist/song-from-text.html
+```
+
+The result is one HTML file with everything in it. Put it on any web host that serves `https`, or double-click it. The
+module in it runs twice: a worker reads the text and makes the song, and the browser's audio thread plays it.
+
+`cargo test --release -p song-from-text-web` calls the module's functions in the order a page does. It compares what is
+heard with the scenes in the file, sample for sample, and checks that the frame on which each scene is said to begin is the
+right one and that playing asks for no memory.
 
 ## The text
 
@@ -158,7 +177,7 @@ What this app needed and does not have. The first part is for the crates' owners
 | A pair of scenes that cannot be joined refuses the whole song, also when the order never has that pair. | A listener could still choose it. |
 | `--play` needs a sound device that takes 48,000 frames a second. If it does not, the app says so and plays nothing. The song can still be written. | A song has that rate and no other. |
 | `--play` was run on Windows only, with a tune that is almost silent. Nobody has judged the sounds by ear. | That was the computer at hand. |
-| No MIDI files, no recorded sounds, no web page. | Left out on purpose. |
+| No MIDI files, no recorded sounds. | Left out on purpose. |
 
 ## License
 
