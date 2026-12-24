@@ -67,6 +67,8 @@ double-click it. It loads nothing from anywhere and sends nothing.
 - Drag the marks in the wave: blue for what is played, green for what repeats. Or type the places in seconds.
 - **Closer** shows the loop large.
 - If your sound is out of tune, set **its own key**: the note that was recorded.
+- Each sound keeps its loop, fades and tuning while another one is played, a file of yours too: open it again and they are there.
+  When the page is loaded again, all sounds begin as they came.
 - A to K play the white keys and the row above them the black ones. Z and X go an octave down and up. Space plays the tune.
 
 | Browser | Checked |

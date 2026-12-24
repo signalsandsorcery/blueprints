@@ -24,14 +24,24 @@ let version = 0; // counts the sounds, for what is drawn
 let busy = false; // a file is being read
 let looped = false; // whether this sound has been looped before
 
+// How each sound was played when another one took its place. Its settings are there again when it comes back, a file's too.
+const played = new Map();
+const thisSound = () => `${name}/${rate}/${frames}`;
+
 function takeSound(title) {
+  if (frames) played.set(thisSound(), { patch, looped });
   [name, rate, frames] = [title, desk.rate(), desk.frames()];
-  patch = new Float64Array(desk.memory.buffer, desk.numbers(), 10).slice();
+  const numbers = new Float64Array(desk.memory.buffer, desk.numbers(), 10);
+  const own = numbers.slice();
+  const before = played.get(thisSound());
+  if (before) numbers.set(before.patch);
+  patch = numbers.slice();
   version += 1;
-  looped = patch[LOOPING] > 0;
+  looped = before?.looped ?? patch[LOOPING] > 0;
   close = false;
   if (live && given === live) hand(live);
   showSound();
+  return patch.some((value, at) => value !== own[at]); // whether it comes back with settings of yours
 }
 
 // Change some of the numbers. The engine's own rules bring them to where the sound has something.
@@ -61,8 +71,7 @@ async function openFile(file) {
     for (let since = performance.now(); desk.read_piece();) {
       if (performance.now() - since > 12) { await breathe(); since = performance.now(); }
     }
-    takeSound(file.name);
-    say('Play the keys. If it is out of tune, set its own key.');
+    say(takeSound(file.name) ? 'With the settings you left it with.' : 'Play the keys. If it is out of tune, set its own key.');
   } catch (error) {
     say(`Not opened: ${file.name}: ${error.message}.`);
   } finally {
@@ -73,7 +82,7 @@ async function openFile(file) {
 function takeDemo(number) {
   if (busy) return;
   desk.demo_sound(number);
-  takeSound(deskText());
+  say(takeSound(deskText()) ? 'With the settings you left it with.' : '');
 }
 
 // ───────────────────────── playing ─────────────────────────

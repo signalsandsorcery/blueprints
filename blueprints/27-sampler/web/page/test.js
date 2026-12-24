@@ -121,11 +121,40 @@ async function thePage() {
   check('and stops', await until(() => lights() === ''), 'no key is down');
 }
 
+// Another sound does not cost anybody the settings of this one.
+async function itsOwnSettings() {
+  const press = (title) => [...$('sounds').children].find((button) => button.textContent === title).click();
+  const seen = () => [...['start', 'end', 'loopStart', 'loopEnd', 'crossfade', 'attack', 'release', 'tune', 'root'].map((id) => $(id).value), $('loop').ariaPressed].join(' ');
+  const heard = async () => (await render(RATE, 3, messagesFor(press1(64)))).samples;
+  const same = (a, b) => a.every((x, n) => x === b[n]);
+  const file = wavOf('mine.wav', 330, 1);
+  const lost = [];
+  for (const [title, take] of [['Reed', () => press('Reed')], ['mine.wav', () => openFile(file)]]) {
+    await take();
+    const [fresh, freshHeard] = [seen(), await heard()];
+    setDial('attack', 90);
+    setDial('tune', 40);
+    $('start').value = '0.2';
+    $('start').dispatchEvent(new Event('change'));
+    $('loop').click();
+    const [own, ownHeard] = [seen(), await heard()];
+    press('Bell');
+    const between = seen();
+    await take();
+    const [back, backHeard] = [seen(), await heard()];
+    if (own === fresh || same(freshHeard, ownHeard) || between === own || back !== own || !same(ownHeard, backHeard) || name !== title) {
+      lost.push(`${title}: ${back}, and it was ${own}`);
+    }
+  }
+  check('a sound that comes back has the settings you gave it, a file too', !lost.length, lost.join('; ') || `${seen()}; ${$('status').textContent}`);
+}
+
 async function checks() {
   $('volume').value = 0;
   setLevel();
   await theSound();
   await thePage();
+  await itsOwnSettings();
   await stopWhileItStarts();
 }
 
