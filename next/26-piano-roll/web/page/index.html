@@ -25,6 +25,10 @@
     <div class="switches">
       <button id="undo">Undo</button><button id="redo">Redo</button>
     </div>
+    <div class="switches">
+      <button id="openFile">Open</button><button id="saveFile">Save</button>
+      <input id="file" type="file" accept=".mid,.midi,audio/midi,audio/x-midi" aria-label="A MIDI file" hidden>
+    </div>
     <div class="switches" role="group" aria-label="Chosen notes">
       <button id="remove">Delete</button><button id="duplicate">Duplicate</button><button id="quantize">Quantize</button>
     </div>
@@ -57,7 +61,7 @@
     </div>
   </section>
 </main>
-<p class="hints"><span><kbd>Space</kbd> play</span> <span><kbd>Shift</kbd> drag to select</span> <span><kbd>Alt</kbd> scroll for taller keys</span> <span><kbd>Delete</kbd></span> <span><kbd>⌘</kbd>/<kbd>Ctrl</kbd> <kbd>A</kbd> <kbd>C</kbd> <kbd>V</kbd> <kbd>D</kbd> <kbd>Z</kbd></span></p>
+<p class="hints"><span><kbd>Space</kbd> play</span> <span><kbd>Shift</kbd> drag to select</span> <span><kbd>Alt</kbd> scroll for taller keys</span> <span><kbd>Delete</kbd></span> <span><kbd>⌘</kbd>/<kbd>Ctrl</kbd> <kbd>A</kbd> <kbd>C</kbd> <kbd>V</kbd> <kbd>D</kbd> <kbd>Z</kbd> <kbd>O</kbd> <kbd>S</kbd></span> <span>or drop a MIDI file here</span></p>
 <details class="made">
 <summary>How it is made</summary>
 <!-- the formula -->

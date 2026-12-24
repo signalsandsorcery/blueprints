@@ -38,6 +38,7 @@ header h1 { flex: none; }
   height: clamp(320px, 58vh, 620px); border-radius: 10px; overflow: hidden; background: var(--well); box-shadow: 0 0 0 1px #ffffff0b;
   -webkit-touch-callout: none;
 }
+.dropping .roll { box-shadow: 0 0 0 2px var(--lamp); }
 .fields { display: flex; gap: 14px; color: var(--quiet); font-size: .9rem; }
 .fields label { display: grid; gap: 4px; }
 select { font: inherit; color: var(--text); background: var(--well); border: 1px solid #343b45; border-radius: 8px; padding: 6px 8px; min-height: 36px; }
@@ -74,7 +75,7 @@ select { font: inherit; color: var(--text); background: var(--well); border: 1px
 .switches button:hover { background: #262c34; }
 .switches [aria-pressed=true] { color: var(--text); border-color: #5a6572; background: #262c34; }
 
-.hints { display: flex; gap: 18px; margin: 0; justify-content: center; color: var(--quiet); font-size: .8rem; }
+.hints { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; justify-content: center; color: var(--quiet); font-size: .8rem; }
 kbd { font: inherit; color: var(--text); padding: 1px 6px; border-radius: 4px; background: #262c34; }
 
 .made { color: var(--quiet); font-size: .93rem; line-height: 1.55; }
