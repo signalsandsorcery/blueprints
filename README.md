@@ -26,6 +26,7 @@ Each of these is one web page in one file, and works in a terminal too.
 | --- | --- | --- |
 | [06: count-in recorder](blueprints/06-count-in-recorder/) | A metronome counts in, the input is recorded from the downbeat and lined up with what was heard; every missing frame counted and named. [Tutorial](blueprints/06-count-in-recorder/TUTORIAL.md) | `orrery-time`, `aethergate`, `aethergate-cpal`, `runecraft-core`, `runecraft-rt`, `cantrips`, `scriptorium-codec` |
 | [15: mastering command line](blueprints/15-mastering-command-line/) | A folder of songs in, the same songs out at one loudness and under one peak level, with a page that switches between before and after while it plays. [Tutorial](blueprints/15-mastering-command-line/TUTORIAL.md) | `scriptorium-codec`, `cantrips` |
+| [18: unbreakable sketchpad](blueprints/18-unbreakable-sketchpad/) | Tap in a tune, pull the plug in the middle of a save, open it again: the tune is there, and so is every step of Undo. [Tutorial](blueprints/18-unbreakable-sketchpad/TUTORIAL.md) | `tapestry-store`, `aethergate`, `aethergate-cpal`, `runecraft-core`, `runecraft-rt`, `cantrips`, `scriptorium-codec` |
 
 More blueprints will be added here, each in its own folder under `blueprints/`.
 
@@ -115,6 +116,7 @@ blueprints/
   13-adaptive-soundtrack/         the same shape, and a web page
   15-mastering-command-line/      a library, a command line and its self-test
   17-sound-check/                 the same shape, and a web page
+  18-unbreakable-sketchpad/       a library, a command line and its self-test
   27-sampler/                     a library, a command line and its self-test, and a web page
 next/                             blueprints on a component at a named commit, a workspace of its own
 crates/

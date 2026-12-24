@@ -153,6 +153,7 @@ function hand({ node: { port } }) {
 async function press() {
   if (busy) return;
   setPlaying(!playing);
+  const mine = presses;
   if (playing) requestAnimationFrame(follow);
   try {
     const running = await open(); // still inside the press, which is when a browser allows sound
@@ -160,7 +161,8 @@ async function press() {
       hand(running);
       given = running;
     }
-    send({ play: playing }); // what is wanted now: Stop may have been pressed while the sound was starting
+    if (mine !== presses) return; // another press came while the sound was starting
+    send({ play: playing });
     tend({ tend: true });
   } catch { /* the shared part has said why */ }
 }

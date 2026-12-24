@@ -180,8 +180,9 @@ const span = () => (selection[0] < selection[1] ? [...selection, looping] : [0, 
 
 async function play(at) {
   setPlaying(true);
+  const mine = presses;
   await open();
-  if (!playing) return;
+  if (mine !== presses) return; // another press came while the sound was starting
   if (shownIn !== live) show();
   send({ span: span() });
   send({ play: at });

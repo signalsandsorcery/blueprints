@@ -78,7 +78,7 @@ From [`src/module.rs`](src/module.rs):
 
 ```rust
 fn compatible_with(&self, older: &Self) -> bool {
-    self.0 == older.0
+    self.kind == older.kind
 }
 ```
 
@@ -88,7 +88,7 @@ From [`src/bay.rs`](src/bay.rs):
 
 ```rust
 for (from, to) in patch.cables() {
-    graph.connect_with(node(*from).port(0), node(*to).port(0), options);
+    graph.connect(node(*from).port(0), node(*to).port(0));
 }
 ```
 
@@ -109,7 +109,7 @@ fades that, and the audio side takes it over between two blocks.
 From [`src/bay.rs`](src/bay.rs):
 
 ```rust
-let graph = describe(&next, self.told.is_some());
+let graph = describe(&next, self.told.is_none());
 match self.engine.publish(graph, When::Asap).map_err(|e| e.error) {
     Ok(_) => {}
     Err(CompileError::FadeCapacity { .. } | CompileError::PlanPoolExhausted) => {

@@ -176,13 +176,14 @@ async function press() {
   if (playing) return halt();
   if (!desk.length()) return say('Place a sound first.');
   setPlaying(true);
+  const mine = presses;
   let running;
   try {
     running = await open(); // still inside the press, which is when a browser allows sound
   } catch {
     return; // The shared part has said why.
   }
-  if (!playing || live !== running) return;
+  if (mine !== presses || live !== running) return;
   if (given !== running) {
     handed = 0;
     handSounds(running);
