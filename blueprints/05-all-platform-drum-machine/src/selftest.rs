@@ -20,8 +20,8 @@ use std::time::Instant;
 
 use aethergate::Offline;
 use blueprint_testkit::{
-    AllocWatch, Outcome, Report, check_ceiling, check_identical, check_no_clicks, check_null,
-    check_same, check_silent, from_db, peak,
+    AllocWatch, Outcome, Report, check_ceiling, check_fingerprint, check_identical,
+    check_no_clicks, check_null, check_same, check_silent, from_db, peak,
 };
 use orrery_time::TempoMap;
 use procession::Ticks;
@@ -317,19 +317,6 @@ fn whole(pattern: &Pattern, rig: &Rig, origin: u64) -> Vec<Hit> {
     })
 }
 
-/// A 64-bit FNV-1a hash of the samples' bits, to compare one platform's render with another's.
-fn fingerprint(samples: &[f32]) -> u64 {
-    let mut hash = 0xcbf2_9ce4_8422_2325u64;
-    for sample in samples {
-        // −0.0 and 0.0 are the same sound.
-        let bits = if *sample == 0.0 { 0 } else { sample.to_bits() };
-        for byte in bits.to_le_bytes() {
-            hash = (hash ^ u64::from(byte)).wrapping_mul(0x0000_0100_0000_01b3);
-        }
-    }
-    hash
-}
-
 /// Four bars of the demo beat at 120 beats per minute.
 fn straight(report: &mut Report) -> Result<(), String> {
     let name = "4/4 straight";
@@ -367,18 +354,26 @@ fn straight(report: &mut Report) -> Result<(), String> {
             seconds / took.max(1e-9)
         ),
     );
-    note_fingerprint(report, name, &rig);
+    prove_fingerprint(report, name, &rig);
     Ok(())
 }
 
-fn note_fingerprint(report: &mut Report, name: &str, rig: &Rig) {
-    report.note(
+/// The first bars of each kit as every platform renders them: the synth, then the kits made of samples.
+const FINGERPRINTS: [(&str, u64); 4] = [
+    ("4/4 straight", 0xaf8f_2daf_325b_861f),
+    ("4/4 straight, acoustic kit", 0xa9ed_2f45_0c75_c379),
+    ("4/4 straight, electronic kit", 0xb372_f1dc_8942_f0ac),
+    ("4/4 straight, hiphop kit", 0x7024_5335_67ce_93a7),
+];
+
+fn prove_fingerprint(report: &mut Report, name: &str, rig: &Rig) {
+    let expected = FINGERPRINTS.iter().find(|(n, _)| *n == name);
+    report.check(
         format!("{name}: fingerprint"),
-        format!(
-            "{:016x} over {} frames (the same on every platform if the render is)",
-            fingerprint(&rig.left),
-            rig.left.len()
-        ),
+        match expected {
+            Some((_, expected)) => check_fingerprint(&rig.left, *expected),
+            None => Err("none is written down".into()),
+        },
     );
 }
 
@@ -389,7 +384,7 @@ fn sampled_kits(report: &mut Report) -> Result<(), String> {
         let pattern = Pattern::demo();
         let (rig, origin) = play_with(*sounds, &pattern, 4, &[BLOCK])?;
         prove(report, &name, &rig, &whole(&pattern, &rig, origin));
-        note_fingerprint(report, &name, &rig);
+        prove_fingerprint(report, &name, &rig);
     }
     Ok(())
 }
@@ -1000,11 +995,5 @@ mod tests {
             .map(|i| (i, if i < 20 { 1.0 } else { 0.0 }))
             .collect();
         assert!(check_fade(&sudden).is_err());
-    }
-
-    #[test]
-    fn the_fingerprint_ignores_the_sign_of_zero() {
-        assert_eq!(fingerprint(&[0.0, 0.5]), fingerprint(&[-0.0, 0.5]));
-        assert_ne!(fingerprint(&[0.0, 0.5]), fingerprint(&[0.0, 0.25]));
     }
 }

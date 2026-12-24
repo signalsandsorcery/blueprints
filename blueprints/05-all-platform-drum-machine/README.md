@@ -232,17 +232,17 @@ The reference in these checks is made the simplest way there is: paste each soun
 frame, times its gain. The engine's output minus that reference is the *null test*. A hit one frame out, a wrong
 gain or a click leaves a residual far above the limit.
 
-The 4/4 scenarios also print a fingerprint of the rendered audio. The synthesized sounds are made with `+ − × ÷` only, so the
-fingerprint is meant to be the same on every platform. Compare yours with another machine's.
+The 4/4 scenarios also compare a fingerprint of the rendered audio with the one written down here, bit for bit. It is the
+same on Windows 11 and Windows Server (x86_64), Ubuntu (x86_64) and macOS (Apple silicon), all with Rust 1.99.1.
 
-| Kit | Fingerprint over 389568 frames | Measured on |
-| --- | --- | --- |
-| Synth | `af8f2daf325b861f` | Windows 11 (x86_64) and macOS 14 (Apple silicon) |
-| Acoustic | `a9ed2f450c75c379` | macOS 14 (Apple silicon) |
-| Electronic | `b372f1dc8942f0ac` | macOS 14 (Apple silicon) |
-| Hip hop | `7024533567ce93a7` | macOS 14 (Apple silicon) |
+| Kit | Fingerprint over 389568 frames |
+| --- | --- |
+| Synth | `af8f2daf325b861f` |
+| Acoustic | `a9ed2f450c75c379` |
+| Electronic | `b372f1dc8942f0ac` |
+| Hip hop | `7024533567ce93a7` |
 
-All with Rust 1.99.1. A different value on your machine is worth an issue, with your platform in it.
+If this check fails on your machine, that is worth an issue, with your platform in it.
 
 ## Ideas
 
