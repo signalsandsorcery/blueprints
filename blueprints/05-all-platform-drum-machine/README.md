@@ -3,14 +3,15 @@
 A drum machine small enough to read in one sitting, built only from Signals & Sorcery crates on crates.io.
 
 - Eight pads: kick, snare, closed hat, open hat, clap, two toms, rim.
-- Five styles: rock, house, hip hop, swing and seven. A style brings its beat, tempo and swing, and the kit that suits it.
+- Six styles: rock, house, hip hop, swing, a waltz and a ballad. A style brings its beat, tempo and swing, and the kit that suits it.
 - Eight samples for each pad. Three kits are made of them (acoustic, electronic, trap), and a fourth is synthesized. A kit
   changes the sounds alone.
 - Shuffle gives one drum, or all of them, another sound while the steps stay.
 - Undo takes back every change of the beat and of the sounds, so that a style never costs you a beat of your own.
 - One bar of sixteenth-note steps, each off, a hit or an accent.
 - Swing from 50 % (straight) to 75 %.
-- 4/4 or 7/8.
+- 4/4, 3/4 or 6/8. A bar of 3/4 and one of 6/8 have twelve steps each: the first has three beats of four steps, the second two of
+  six. The tempo counts quarter notes in every meter.
 - Tempo, swing, steps and sounds can change while it plays. A change of the steps is heard three blocks later (16 ms at blocks of 256
   frames), and nothing before it is disturbed.
 - Every hit starts on its exact output frame, at any block size.
@@ -30,7 +31,7 @@ Sampler + musical time + sequencer + audio callback + loudspeakers + lock-free q
 | Component | It gives | What it does here | Where |
 | --- | --- | --- | --- |
 | [`cantrips`](https://crates.io/crates/cantrips) 0.5.0 ([source](https://github.com/signalsandsorcery/cantrips-audio-dsp)) | Sampler, limiter | Plays every hit from its exact sample on, lets the closed hat fade the open one, and keeps the mix under −3 dBFS. | [`src/engine.rs`](src/engine.rs) |
-| [`orrery-time`](https://crates.io/crates/orrery-time) 0.4.0 ([source](https://github.com/signalsandsorcery/orrery-musical-time)) | Musical time | Says on which sample a sixteenth note falls, at any tempo and in 7/8 as well. | [`src/pattern.rs`](src/pattern.rs) |
+| [`orrery-time`](https://crates.io/crates/orrery-time) 0.4.0 ([source](https://github.com/signalsandsorcery/orrery-musical-time)) | Musical time | Says on which sample a sixteenth note falls, at any tempo and in each of the three meters. | [`src/pattern.rs`](src/pattern.rs) |
 | [`procession`](https://crates.io/crates/procession) 0.1.0 ([source](https://github.com/signalsandsorcery/procession-timeline-engine)) | Sequencer | Plays the steps as a loop one bar long, and takes back what it had already sent when you change them. | [`src/engine.rs`](src/engine.rs) |
 | [`aethergate`](https://crates.io/crates/aethergate) 0.1.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | The audio callback | Is the one interface the engine is written for. It also runs the engine with no device, for WAV files and tests. | [`src/engine.rs`](src/engine.rs) |
 | [`aethergate-cpal`](https://crates.io/crates/aethergate-cpal) 0.1.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | Loudspeakers on a computer | Plays the engine on Windows, macOS and Linux. | [`src/main.rs`](src/main.rs) |
@@ -65,7 +66,7 @@ From the repository root (see the [root README](../../README.md) for what to ins
 cargo run --release -p all-platform-drum-machine                       # play; type commands
 cargo run --release -p all-platform-drum-machine -- --style hiphop
 cargo run --release -p all-platform-drum-machine -- --tempo 96 --swing 62
-cargo run --release -p all-platform-drum-machine -- --meter 7/8 --kit electronic
+cargo run --release -p all-platform-drum-machine -- --meter 3/4 --kit electronic
 cargo run --release -p all-platform-drum-machine -- --seconds 10       # play ten seconds, report, exit
 cargo run --release -p all-platform-drum-machine -- --render beat.wav  # no audio device needed
 cargo run --release -p all-platform-drum-machine -- --self-test        # no audio device needed
@@ -84,14 +85,14 @@ hat     x . x . x . x . x . x . x . x .
 > clap 7            toggle step 7 of the clap: off, hit, accent, off
 > kick 3 X          set step 3 of the kick to an accent (X accent, x hit, . off)
 > hat xxxxxxxxxxxxxxxx
-> style house       rock, house, hiphop, swing or seven: beat, tempo, swing and kit
+> style house       rock, house, hiphop, swing, waltz or ballad: beat, tempo, swing and kit
 > kit trap          acoustic, electronic, trap or synth: only the sounds
 > shuffle snare     another sound for the snare
 > shuffle           another sound for every drum
 > undo              back to the beat and the sounds before
 > tempo 96.5
 > swing 62
-> meter 7/8
+> meter 6/8
 > stop
 > play
 > status
@@ -114,7 +115,8 @@ double-click it. It loads nothing from anywhere and sends nothing.
 
 - **Style** changes the beat with its tempo and swing, and the kit with it. While it plays, the new beat goes on from where the
   bar is. **Drum sounds** changes the kit alone, and the beat stays.
-- Press a step once for a hit, again for an accent, a third time for off. A phone shows a bar as two lines of eight.
+- Press a step once for a hit, again for an accent, a third time for off. A phone shows a bar in two lines, and one of
+  3/4 in three, a line for each beat.
 - The crossed arrows beside a drum are Shuffle: another sound for it. You hear it at the drum's next step, or at once if
   nothing plays. It is never one of the last four.
 - **Undo** takes back the last change of the beat or of the sounds, up to 200 of them: a step, a slider, Clear, a style, a
@@ -160,7 +162,8 @@ works the real controls and measures what the worklet put out; the loudspeaker s
 | Exact frames | Steps clicked into the grid, rendered with each kit in its own tempo, swing, meter and sample rate. The output minus each sound pasted at its frame, worked out in the test from the tempo alone, leaves nothing (6e-8). One hit moved by one frame leaves 0.13 or more, so the check can see it. |
 | Styles and kits | While it plays, every style and every kit is pressed. After a style the grid differs, its kit is lit, one bar taken at the last point before the loudspeaker differs from the bar before, step by step in the lows and the highs, and is the same as that style made alone. The light leaves no step out. After a kit the sound differs in the same way and the grid stays. |
 | Undo | A beat drawn by hand comes back after a style, on the page and in the sound. Steps, sliders, meter, Clear, styles and kits are taken back one by one. |
-| Old links | Links from the time when Hip hop was the name of a kit open the same beat with the same sounds. |
+| Old links | Links from the time when Hip hop was the name of a kit open the same beat with the same sounds. The page had 7/8 once: a link with it opens in 4/4 with all its steps. |
+| Meters | The numbers and the gaps over the steps are where the beats of 4/4, 3/4 and 6/8 start. |
 | Shuffle | 48 presses never bring back one of a drum's last four sounds and never touch another drum. Undo goes back through all of them. The link holds the sounds. |
 | The light's frames | The frame sent with each step is that same frame. |
 | Light and sound | While it plays, a second worklet notes the frame each sound starts on. In every picture drawn the light is on the step that is heard. It is never ahead, and behind by at most one picture and 10 ms (measured: 18 to 24 ms in all, at 60 pictures a second). It takes the browser's word for the loudspeaker's delay. |
@@ -239,7 +242,7 @@ tempo and the sounds. What was already sent has to be taken back, and nothing ma
 | Sampled kits | The same four bars with each of the three kits made of samples, held to the same reference. |
 | Shuffle while playing | 200 presses, one about every 40 ms, over a busy pattern. Every hit is on its frame with the sound that was chosen then, and 70 of the 99 hits were still ringing when their drum got another sound. The audio equals the reference, so none was cut, and nothing clicked. |
 | Block sizes | The same four bars in blocks of 64, of 256 and of ragged sizes give the same samples and the same hits. |
-| 7/8 with swing | 133.7 beats per minute, 62 % swing: nothing lands on a round number, and every hit is still exact. A bar is three and a half beats, to the frame, every time. |
+| 3/4 and 6/8 with swing | 133.7 beats per minute, 62 % swing: nothing lands on a round number, and every hit is still exact. A bar of either is three quarter notes, to the frame, with a kick on each of its three beats, or two. |
 | Pads and step light | A pad struck by hand sounds on the first frame of the next block. The step the engine names for a frame changes on exactly the frames the steps sound on, at a fast and a slow tempo. |
 | Hi-hat choke | The closed hat fades the open hat to silence within 10 ms: a fade, not a cut. |
 | Changes while playing | A tempo change mid-bar, then an edit of the steps. Hits before each change are untouched, hits after are exact, and the audio still equals the reference. |

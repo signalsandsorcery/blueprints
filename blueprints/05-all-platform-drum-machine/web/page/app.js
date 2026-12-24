@@ -7,10 +7,14 @@ const PADS = [
 ];
 const STEPS = 16;
 const VALUES = ['off', 'hit', 'accent'];
+// A bar of 3/4 is as long as one of 6/8. The first has three beats, the second has two. `beats` are the steps they start on.
 const METERS = {
-  '4/4': { steps: 16, groups: [0, 4, 8, 12] },
-  '7/8': { steps: 14, groups: [0, 4, 8] }, // two, two and three eighth notes
+  '4/4': { steps: 16, beats: [0, 4, 8, 12] },
+  '3/4': { steps: 12, beats: [0, 4, 8] },
+  '6/8': { steps: 12, beats: [0, 6] },
 };
+// How the address says it. 78 was 7/8, which the page had before: such a beat opens in 4/4 with all its steps.
+const IN_THE_ADDRESS = { 44: '4/4', 34: '3/4', 68: '6/8', 78: '4/4' };
 
 const row = (text = '') => Array.from({ length: STEPS }, (_, i) => '.xX'.indexOf(text[i] ?? '.'));
 const beat = (meter, tempo, swing, rows) => ({ meter, tempo, swing, steps: PADS.map((_, pad) => row(rows[pad])) });
@@ -25,8 +29,10 @@ const STYLES = {
     'X.x....x..X..x..', '....X....x..X...', 'xxx.x.x.xxx.x.x.', '.......x........', '....x.......x...', '', '', '.....x........x.']) },
   Swing: { kit: 'Acoustic', beat: beat('4/4', 90, 64, [
     'X..x...x..X.....', '....X..x.x..X...', 'x.xxx.x.x.xxx.x.', '......x.........', '', '', '', '...........x...x']) },
-  Seven: { kit: 'Synth', beat: beat('7/8', 132, 50, [
-    'X.....x.X.....', '....X.......X.', 'x.x.x.x.x.x.x.', '', '', '..........x..x', '...........x..', '......x.......']) },
+  Waltz: { kit: 'Acoustic', beat: beat('3/4', 132, 50, [
+    'X.........x.', '....x...x..x', 'x...X.x.X.x.', '', '', '', '', '......x.....']) },
+  Ballad: { kit: 'Synth', beat: beat('6/8', 87, 50, [
+    'X...x.....x.', '......X....x', 'X.x.x.X.x.x.', '', '......x.....']) },
 };
 const EMPTY_STEPS = () => PADS.map(() => row());
 
@@ -38,18 +44,18 @@ const between = (x, low, high) => Math.min(high, Math.max(low, Math.round(x)));
 // with a digit from 0 to 2 for each step, written in base 36.
 function write({ meter, tempo, swing, steps }) {
   const rows = steps.map((r) => r.reduce((n, value) => n * 3 + value, 0).toString(36));
-  return ['1', meter === '7/8' ? '78' : '44', tempo, swing, rows.join('.')].join('-');
+  return ['1', meter.replace('/', ''), tempo, swing, rows.join('.')].join('-');
 }
 
 // The other way. Null for anything that is not a pattern: an address is typed, cut off and edited by people.
 function read(text) {
   const [version, meter, tempo, swing, rows] = (text ?? '').split('-');
   const numbers = (rows ?? '').split('.').map((r) => (/^[0-9a-z]{1,6}$/.test(r) ? parseInt(r, 36) : NaN));
-  const good = version === '1' && ['44', '78'].includes(meter) && /^\d+$/.test(tempo) && /^\d+$/.test(swing)
+  const good = version === '1' && Object.hasOwn(IN_THE_ADDRESS, meter) && /^\d+$/.test(tempo) && /^\d+$/.test(swing)
     && numbers.length === PADS.length && numbers.every((n) => n < 3 ** STEPS);
   if (!good) return null;
   return {
-    meter: meter === '78' ? '7/8' : '4/4',
+    meter: IN_THE_ADDRESS[meter],
     tempo: between(+tempo, 30, 300),
     swing: between(+swing, 50, 75),
     steps: numbers.map((n) => Array.from({ length: STEPS }, (_, i) => Math.floor(n / 3 ** (STEPS - 1 - i)) % 3)),
@@ -182,7 +188,8 @@ function rove() {
 }
 
 function show() {
-  const { steps, groups } = METERS[pattern.meter];
+  const { steps, beats } = METERS[pattern.meter];
+  $('grid').dataset.meter = pattern.meter;
   cells.forEach((line, pad) => line.forEach(({ box, button }, step) => {
     const value = pattern.steps[pad][step];
     button.dataset.value = value;
@@ -191,13 +198,12 @@ function show() {
   }));
   lamps.forEach((lamp, step) => {
     place(lamp, step);
-    const beatStarts = step % 4 === 0;
-    lamp.replaceChildren(beatStarts ? make('b', '', {}, `${step / 4 + 1}`) : make('i', ''));
+    lamp.replaceChildren(beats.includes(step) ? make('b', '', {}, `${beats.indexOf(step) + 1}`) : make('i', ''));
   });
   function place(box, step) {
     box.hidden = step >= steps;
-    box.classList.toggle('first', groups.includes(step));
-    box.classList.toggle('strong', groups.filter((g) => g <= step).length % 2 === 1);
+    box.classList.toggle('first', beats.includes(step));
+    box.classList.toggle('strong', beats.filter((from) => from <= step).length % 2 === 1);
   }
   if (cursor.step >= steps) { cursor.step = steps - 1; rove(); }
 

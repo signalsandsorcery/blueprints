@@ -8,6 +8,6 @@ registerProcessor('engine', class extends EngineProcessor {
   change(engine, { pattern, play }) {
     if (play !== undefined) return play ? engine.play() : engine.stop();
     pattern.steps.forEach((row, pad) => row.forEach((value, step) => engine.set_step(pad, step, value)));
-    return engine.apply(pattern.meter === '7/8', pattern.tempo * 1000, pattern.swing);
+    return engine.apply(...pattern.meter.split('/').map(Number), pattern.tempo * 1000, pattern.swing);
   }
 });

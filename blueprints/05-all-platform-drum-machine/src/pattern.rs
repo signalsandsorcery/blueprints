@@ -39,16 +39,30 @@ const REGION: RegionId = RegionId(1);
 pub enum Meter {
     /// Four quarter notes: sixteen steps.
     FourFour,
-    /// Seven eighth notes: fourteen steps.
-    SevenEight,
+    /// Three quarter notes: twelve steps in three groups of four.
+    ThreeFour,
+    /// Six eighth notes: twelve steps in two groups of six. A bar is as long as one of 3/4, and has two beats, not three.
+    SixEight,
 }
 
 impl Meter {
+    /// Every meter. The first is the one the machine starts with.
+    pub const ALL: [Meter; 3] = [Meter::FourFour, Meter::ThreeFour, Meter::SixEight];
+
     /// Sixteenth-note steps in a bar.
     pub fn steps(self) -> usize {
         match self {
             Meter::FourFour => 16,
-            Meter::SevenEight => 14,
+            Meter::ThreeFour | Meter::SixEight => 12,
+        }
+    }
+
+    /// The steps that beats start on.
+    pub fn beats(self) -> &'static [usize] {
+        match self {
+            Meter::FourFour => &[0, 4, 8, 12],
+            Meter::ThreeFour => &[0, 4, 8],
+            Meter::SixEight => &[0, 6],
         }
     }
 
@@ -61,17 +75,22 @@ impl Meter {
     pub fn signature(self) -> (u16, u16) {
         match self {
             Meter::FourFour => (4, 4),
-            Meter::SevenEight => (7, 8),
+            Meter::ThreeFour => (3, 4),
+            Meter::SixEight => (6, 8),
         }
     }
 
-    /// Read "4/4" or "7/8".
-    pub fn parse(text: &str) -> Option<Meter> {
-        match text.trim() {
-            "4/4" => Some(Meter::FourFour),
-            "7/8" => Some(Meter::SevenEight),
-            _ => None,
-        }
+    /// The meter with this (numerator, denominator).
+    pub fn with_signature(signature: (u16, u16)) -> Option<Meter> {
+        Meter::ALL.into_iter().find(|m| m.signature() == signature)
+    }
+
+    /// Read "4/4", "3/4" or "6/8". The error says so.
+    pub fn parse(text: &str) -> Result<Meter, String> {
+        let meter = Meter::ALL
+            .into_iter()
+            .find(|m| m.to_string() == text.trim());
+        meter.ok_or_else(|| format!("unknown meter {text}; use 4/4, 3/4 or 6/8"))
     }
 }
 
@@ -120,7 +139,7 @@ impl Step {
 pub struct Pattern {
     /// The meter. Steps past [`Meter::steps`] are kept but not played.
     pub meter: Meter,
-    /// The tempo in thousandths of a beat per minute (a beat is a quarter note).
+    /// The tempo in thousandths of a beat per minute (a beat is a quarter note, in every meter).
     pub milli_bpm: u32,
     /// Swing in percent: where the second sixteenth of each eighth note falls. 50 is the middle.
     pub swing: u8,
@@ -316,11 +335,9 @@ impl Pattern {
         );
         text.push_str("        ");
         for step in 0..steps {
-            text.push(if step.is_multiple_of(4) {
-                char::from_digit((step / 4 + 1) as u32, 10).unwrap_or('+')
-            } else {
-                '.'
-            });
+            let beat = self.meter.beats().iter().position(|start| *start == step);
+            let number = beat.and_then(|beat| char::from_digit(beat as u32 + 1, 10));
+            text.push(number.unwrap_or('.'));
             text.push(' ');
         }
         text.push('\n');
@@ -345,12 +362,30 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_bar_of_four_four_is_sixteen_steps_and_seven_eight_is_fourteen() {
+    fn three_four_and_six_eight_have_one_length_and_different_beats() {
         assert_eq!(Meter::FourFour.bar_ticks(), 4 * PPQ);
-        assert_eq!(Meter::SevenEight.bar_ticks(), 7 * PPQ / 2);
-        assert_eq!(Meter::parse("7/8"), Some(Meter::SevenEight));
-        assert_eq!(Meter::parse("3/4"), None);
-        assert_eq!(Meter::SevenEight.to_string(), "7/8");
+        assert_eq!(Meter::ThreeFour.bar_ticks(), 3 * PPQ);
+        assert_eq!(Meter::SixEight.bar_ticks(), 3 * PPQ);
+        for (text, beat, beats) in [("4/4", 4, 4), ("3/4", 4, 3), ("6/8", 6, 2)] {
+            let meter = Meter::parse(text).unwrap();
+            assert_eq!(meter.to_string(), text);
+            assert_eq!(Meter::with_signature(meter.signature()), Some(meter));
+            let starts: Vec<usize> = (0..beats).map(|n| n * beat).collect();
+            assert_eq!(meter.beats(), starts);
+            assert_eq!(beats * beat, meter.steps());
+        }
+        assert!(Meter::parse("7/8").is_err());
+        assert_eq!(Meter::with_signature((7, 8)), None);
+    }
+
+    #[test]
+    fn the_grid_counts_the_beats_of_the_meter() {
+        let counts = |meter| {
+            let grid = Pattern::empty().with_meter(meter).grid();
+            grid.lines().nth(1).unwrap().trim().to_string()
+        };
+        assert_eq!(counts(Meter::ThreeFour), "1 . . . 2 . . . 3 . . .");
+        assert_eq!(counts(Meter::SixEight), "1 . . . . . 2 . . . . .");
     }
 
     #[test]
@@ -385,7 +420,7 @@ mod tests {
             }
         }
         assert_eq!(p.step_of(4 * PPQ - 1), 15);
-        assert_eq!(p.with_meter(Meter::SevenEight).step_of(4 * PPQ), 13);
+        assert_eq!(p.with_meter(Meter::ThreeFour).step_of(4 * PPQ), 11);
     }
 
     #[test]
@@ -414,14 +449,12 @@ mod tests {
     }
 
     #[test]
-    fn seven_eight_plays_fourteen_steps() {
-        let p = Pattern::full().with_meter(Meter::SevenEight);
-        assert_eq!(p.hits().len(), 14 * PADS);
-        assert!(
-            p.hits()
-                .iter()
-                .all(|h| h.tick < Meter::SevenEight.bar_ticks())
-        );
+    fn a_bar_of_twelve_steps_plays_twelve() {
+        for meter in [Meter::ThreeFour, Meter::SixEight] {
+            let p = Pattern::full().with_meter(meter);
+            assert_eq!(p.hits().len(), 12 * PADS);
+            assert!(p.hits().iter().all(|h| h.tick < meter.bar_ticks()));
+        }
     }
 
     #[test]

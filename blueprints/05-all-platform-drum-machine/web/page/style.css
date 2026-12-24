@@ -139,7 +139,7 @@ kbd { font: inherit; color: var(--text); padding: 1px 6px; border-radius: 4px; b
 
 @media (max-width: 720px), (pointer: coarse) { .keys { display: none; } }
 
-/* On a phone a bar is two lines of eight, so that a step is still wide enough for a finger. */
+/* On a phone a bar is two or three lines, so that a step is still wide enough for a finger. */
 @media (max-width: 720px) {
   body { padding: 0; display: block; background: var(--panel); }
   .machine { border: 0; border-radius: 0; box-shadow: none; padding: 14px 12px max(14px, env(safe-area-inset-bottom)); }
@@ -162,6 +162,10 @@ kbd { font: inherit; color: var(--text); padding: 1px 6px; border-radius: 4px; b
   .row { grid-template-columns: 88px 1fr; gap: 6px; }
   .drum { grid-template-columns: 30px 1fr; gap: 0; }
   .steps { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
+  /* A line for each beat, where the beats do not go in pairs into eight. */
+  [data-meter="3/4"] .steps { grid-template-columns: repeat(4, 1fr); }
+  [data-meter="3/4"] .step { min-height: 26px; }
+  [data-meter="6/8"] .steps { grid-template-columns: repeat(6, 1fr); }
   .first:not(:first-child) { margin-left: 0; }
   .step { min-height: 32px; border-radius: 5px; }
   .step[data-value="1"]::after { inset: 50% 2px 2px; }
@@ -182,6 +186,7 @@ kbd { font: inherit; color: var(--text); padding: 1px 6px; border-radius: 4px; b
 /* Higher for a finger, in the same room. */
 @media (pointer: coarse) { .dial input { height: 44px; margin: -8px 0; } }
 @media (max-width: 380px) { .dial output small { display: none; } }
+@media (max-width: 350px) { .beats { flex-wrap: wrap; } }
 /* An enlarged page is this narrow. */
 @media (max-width: 300px) {
   .kits, .beats { flex-wrap: wrap; }

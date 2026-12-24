@@ -17,8 +17,9 @@ pub struct Style {
     rows: [&'static str; PADS],
 }
 
-/// Every style. They differ in where the kick and the hats fall, in tempo and in swing.
-pub const STYLES: [Style; 5] = [
+/// Every style. They differ in where the kick and the hats fall, in tempo and in swing. The last two are in the other meters:
+/// the waltz has its weight on the first of three beats, the ballad on both of two.
+pub const STYLES: [Style; 6] = [
     Style {
         name: "rock",
         kit: "acoustic",
@@ -88,20 +89,37 @@ pub const STYLES: [Style; 5] = [
         ],
     },
     Style {
-        name: "seven",
-        kit: "synth",
-        meter: Meter::SevenEight,
+        name: "waltz",
+        kit: "acoustic",
+        meter: Meter::ThreeFour,
         bpm: 132,
         swing: 50,
         rows: [
-            "X.....x.X.....",
-            "....X.......X.",
-            "x.x.x.x.x.x.x.",
+            "X.........x.",
+            "....x...x..x",
+            "x...X.x.X.x.",
             "",
             "",
-            "..........x..x",
-            "...........x..",
-            "......x.......",
+            "",
+            "",
+            "......x.....",
+        ],
+    },
+    Style {
+        name: "ballad",
+        kit: "synth",
+        meter: Meter::SixEight,
+        bpm: 87,
+        swing: 50,
+        rows: [
+            "X...x.....x.",
+            "......X....x",
+            "X.x.x.X.x.x.",
+            "",
+            "......x.....",
+            "",
+            "",
+            "",
         ],
     },
 ];
@@ -139,11 +157,34 @@ mod tests {
             assert!(kit_named(style.kit).is_some(), "{}", style.name);
             let hits = style.pattern().steps.as_flattened().to_vec();
             assert!(hits.iter().filter(|s| **s != Step::Off).count() > 10);
+            // A step behind the end of the bar would never be heard.
+            assert!(
+                style
+                    .rows
+                    .iter()
+                    .all(|row| row.len() <= style.meter.steps())
+            );
             for other in &STYLES[..n] {
                 assert_ne!(style.pattern().steps, other.pattern().steps);
             }
         }
         assert!(style_named("polka").is_none());
+        for meter in Meter::ALL {
+            assert!(STYLES.iter().any(|style| style.meter == meter), "{meter}");
+        }
+    }
+
+    /// 3/4 and 6/8 are equally long. What tells them apart by ear is where the accents are.
+    #[test]
+    fn the_accents_are_on_the_beats_of_the_meter() {
+        for (name, wanted) in [("waltz", vec![0, 4, 8]), ("ballad", vec![0, 6])] {
+            let style = style_named(name).unwrap();
+            let steps = style.pattern().steps;
+            let accent = |step: &usize| steps.iter().any(|row| row[*step] == Step::Accent);
+            let accents: Vec<usize> = (0..12).filter(accent).collect();
+            assert_eq!(accents, wanted, "{name}");
+            assert_eq!(accents, style.meter.beats(), "{name}");
+        }
     }
 
     #[test]
