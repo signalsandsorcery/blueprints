@@ -20,7 +20,7 @@ Then it gives back a song, or a refusal. There is nothing in between: a song tha
 From [`src/main.rs`](src/main.rs):
 
 ```rust
-let bytes = std::fs::read(&path).map_err(|e| format!("could not read {path}: {e}"))?;
+let bytes = std::fs::read(&path).map_err(|e| format!("could not read {name}: {e}"))?;
 let opened = open(&bytes);
 ```
 

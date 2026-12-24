@@ -2,6 +2,8 @@
 
 #![forbid(unsafe_code)]
 
+use std::ffi::OsString;
+
 use song_inspector::{json, open, report, selftest};
 
 const HELP: &str = "\
@@ -20,10 +22,11 @@ EXIT STATUS
 The same in a page: cargo run --release -p song-inspector-web
 ";
 
-fn run(args: impl Iterator<Item = String>) -> Result<i32, String> {
+fn run(args: impl Iterator<Item = OsString>) -> Result<i32, String> {
     let (mut path, mut as_json) = (None, false);
     for arg in args {
-        match arg.as_str() {
+        // A file's name need not be text that can be read.
+        match arg.to_string_lossy().as_ref() {
             "-h" | "--help" => {
                 print!("{HELP}");
                 return Ok(0);
@@ -40,17 +43,18 @@ fn run(args: impl Iterator<Item = String>) -> Result<i32, String> {
         }
     }
     let path = path.ok_or("which song? song-inspector <song.sasplay>, or --help")?;
-    let bytes = std::fs::read(&path).map_err(|e| format!("could not read {path}: {e}"))?;
+    let name = path.to_string_lossy();
+    let bytes = std::fs::read(&path).map_err(|e| format!("could not read {name}: {e}"))?;
     let opened = open(&bytes);
     match as_json {
         true => println!("{}", json::answer(&opened)),
-        false => print!("{}", report::text(&path, &opened)),
+        false => print!("{}", report::text(&name, &opened)),
     }
     Ok(i32::from(opened.is_err()))
 }
 
 fn main() {
-    std::process::exit(run(std::env::args().skip(1)).unwrap_or_else(|error| {
+    std::process::exit(run(std::env::args_os().skip(1)).unwrap_or_else(|error| {
         eprintln!("{error}");
         2
     }));
