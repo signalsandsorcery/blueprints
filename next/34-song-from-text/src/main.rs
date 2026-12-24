@@ -172,13 +172,13 @@ fn play(song: &PlayableSong) -> Result<(), String> {
 }
 
 fn main() {
-    let args: Vec<String> = std::env::args().skip(1).collect();
-    if args == ["--self-test"] {
+    let args = blueprint_testkit::args().map(Vec::from_iter);
+    if args.as_deref() == Ok(&["--self-test".to_string()]) {
         let report = selftest::run();
         print!("{}", report.render());
         std::process::exit(report.exit_code());
     }
-    let status = match read_args(args) {
+    let status = match args.and_then(read_args) {
         Ok(None) => Ok(0),
         Ok(Some(asked)) => run(&asked),
         Err(why) => Err(why),
