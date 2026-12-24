@@ -32,6 +32,7 @@ header h1 { flex: none; }
 
 .sounds { display: flex; flex-wrap: wrap; gap: 6px; margin: 18px 0 10px; }
 .sounds button { display: flex; align-items: center; gap: 7px; max-width: 220px; padding: 7px 12px 7px 9px; border-radius: 8px; border: 1px solid #343b45; touch-action: none; user-select: none; -webkit-user-select: none; }
+.sounds::before { content: "Add at the line"; align-self: center; color: var(--quiet); font-size: .9rem; white-space: nowrap; flex: none; margin-right: 4px; }
 .sounds button:hover { background: #262c34; }
 .sounds i { flex: none; width: 10px; height: 10px; border-radius: 3px; background: var(--own); }
 .sounds span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

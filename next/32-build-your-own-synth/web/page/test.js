@@ -59,6 +59,33 @@ async function aKey() {
   check('and no key is silence', loudest(quiet.samples) === 0, `peak ${loudest(quiet.samples)}`);
 }
 
+// A knob is dim exactly when it changes nothing: turned from one end to the other, it leaves every sample as it was.
+async function dimKnobs() {
+  const second = { tap: { id: 64, key: 64, velocity: 0.8 } };
+  const wakes = {
+    width: () => $('shape').children[3].click(),
+    glide: () => $('voices').children[1].click(),
+    lfo: () => setKnob('vibrato', 1),
+  };
+  const ends = async (id) => {
+    const sounds = [];
+    for (const end of [0.02, 0.98]) {
+      setDial(id, end);
+      sounds.push((await render(48000, 1, [...first(), note, second])).samples);
+    }
+    return { dim: $(id).parentElement.classList.contains('idle'), same: sounds[0].every((x, i) => x === sounds[1][i]) };
+  };
+  const found = [];
+  for (const [id, wake] of Object.entries(wakes)) {
+    restore();
+    const asleep = await ends(id);
+    wake();
+    found.push({ id, asleep, awake: await ends(id) });
+  }
+  check('a knob is dim when it changes nothing, and only then', found.every(({ asleep, awake }) => asleep.dim && asleep.same && !awake.dim && !awake.same),
+    found.map(({ id, asleep, awake }) => `${id}: ${asleep.dim ? 'dim' : 'bright'} and ${asleep.same ? 'the same' : 'heard'}, then ${awake.dim ? 'dim' : 'bright'} and ${awake.same ? 'the same' : 'heard'}`).join('; '));
+}
+
 // A knob dragged while the browser holds the sound back: its messages wait, and the engine has room for 1024.
 async function manyMoves() {
   const move = (n) => ({ values: values.map((value, control) => (control === numberOf.cutoff ? 200 + 78 * n : value)) });
@@ -113,6 +140,7 @@ async function checks() {
   drawings();
   await aKey();
   await manyMoves();
+  await dimKnobs();
   restore();
   await tune();
   await keys();

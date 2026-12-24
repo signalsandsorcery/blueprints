@@ -33,7 +33,7 @@ const barsOf = (text) => text.split(' ').map(([degree, meter]) => ({ degree: deg
 const EXAMPLES = {
   Pop: { scale: 0, sevenths: false, tempo: 100, bars: barsOf('10 50 60 40') },
   Jazz: { scale: 0, sevenths: true, tempo: 132, bars: barsOf('20 50 10 60') },
-  Minor: { scale: 2, sevenths: false, tempo: 92, bars: barsOf('10 60 40 50') },
+  Ballad: { scale: 2, sevenths: false, tempo: 92, bars: barsOf('10 60 40 50') },
   Odd: { scale: 3, sevenths: false, tempo: 150, bars: barsOf('14 44 14 72') },
 };
 

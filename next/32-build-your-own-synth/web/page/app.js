@@ -19,6 +19,13 @@ const PANELS = {
   modulation: ['lfo', 'vibrato', 'wobble'],
   voices: ['voices', 'glide', 'volume'],
 };
+// Knobs that some settings leave without work: they are drawn dim, so that nobody turns one and wonders. They still turn.
+const IDLE = {
+  width: () => choiceOf('shape') !== 'Pulse',
+  glide: () => choiceOf('voices') !== 'One',
+  lfo: () => values[numberOf.vibrato] === 0 && values[numberOf.wobble] === 0,
+};
+const choiceOf = (id) => table[numberOf[id]].choices[values[numberOf[id]]];
 const UNITS = { None: '', Hertz: 'Hz', Seconds: 's', Semitones: 'st', Percent: '%', Decibels: 'dB' };
 const KEYS = { low: 48, high: 84 }; // three octaves around middle C
 
@@ -101,6 +108,7 @@ function show() {
     if (choices.length) [...$(id).children].forEach((button, value) => { button.ariaPressed = value === values[number]; });
     else dials.get(number).show(kit.position_of(number, values[number]));
   });
+  for (const [id, idle] of Object.entries(IDLE)) $(id).parentElement.classList.toggle('idle', idle());
   // Taken out of the engine's memory at once: a later call may move it.
   const line = (at) => Float32Array.from(new Float32Array(kit.memory.buffer, at, kit.points()));
   shown.wave = line(kit.wave());
@@ -108,7 +116,7 @@ function show() {
   lines.wave.show(shown.wave);
   lines.curve.show(shown.curve);
   // A drawing is for the eye. Its label says the same in words.
-  const chosen = (id) => table[numberOf[id]].choices[values[numberOf[id]]].toLowerCase();
+  const chosen = (id) => choiceOf(id).toLowerCase();
   $('wave').setAttribute('aria-label', `Two cycles of the oscillator's wave: ${chosen('shape')}`);
   const cutoff = words(values[numberOf.cutoff], 'Hertz');
   $('curve').setAttribute('aria-label', `What the filter lets through from 20 Hz to 20 kHz: ${chosen('kind')} pass at ${cutoff} Hz`);
