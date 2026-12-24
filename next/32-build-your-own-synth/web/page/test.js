@@ -51,6 +51,10 @@ async function aKey() {
   const again = await render(48000, 1, [...first(), note]);
   const same = bright.samples.every((x, i) => x === again.samples[i]);
   check('the same keys give the same samples', same, `${bright.samples.length} frames`);
+  // A press and its release in the same block, as from a page that was busy for a moment.
+  const tapped = await render(48000, 1, [...first(), note, { tap: { id: note.tap.id } }]);
+  const [early, late] = [loudest(tapped.samples.slice(0, 9600)), loudest(tapped.samples.slice(-9600))];
+  check('a key let go at once still sounds, and then is silent', early > 0.05 && late === 0, `peak ${early.toFixed(3)}, and ${late} in the last fifth of a second`);
   const quiet = await render(48000, 1, first());
   check('and no key is silence', loudest(quiet.samples) === 0, `peak ${loudest(quiet.samples)}`);
 }

@@ -90,11 +90,18 @@ struct Shared {
     trouble: AtomicU64,
 }
 
+/// How many keys played by hand the control side remembers: the ones that went down last.
+const KEYS: usize = 32;
+
 /// The control side. Use it from one thread at a time.
 pub struct Control {
     rate: u32,
     to_audio: Producer<Message>,
     shared: Arc<Shared>,
+    /// The number of each key played by hand, and the frame it went down on.
+    down: [(u64, Frame); KEYS],
+    /// Where the next one is written.
+    next: usize,
 }
 
 impl std::fmt::Debug for Control {
@@ -134,6 +141,27 @@ impl Control {
     /// A key goes up on frame `at`. 0 means now.
     pub fn note_off(&mut self, id: u64, at: Frame) -> bool {
         self.send(Message::NoteOff { id, at })
+    }
+
+    /// A key played by hand goes down now.
+    pub fn key_down(&mut self, id: u64, key: f32, velocity: f32) -> bool {
+        self.down[self.next] = (id, self.now());
+        self.next = (self.next + 1) % KEYS;
+        self.note_on(id, key, velocity, 0)
+    }
+
+    /// A key played by hand goes up: now, or 20 ms after it went down if that is later.
+    ///
+    /// A press and its release can reach the audio side in the same block: a page that was busy for a moment sends
+    /// both at once, and a phone does that often. A note with no length makes no sound. Notes with frames of their
+    /// own, as a tune's, go through [`Control::note_on`] and [`Control::note_off`] and keep their exact lengths.
+    pub fn key_up(&mut self, id: u64) -> bool {
+        let shortest = Frame::from(self.rate) / 50;
+        // The press made last is the one before `next`.
+        let mut newest_first = (1..=KEYS).map(|back| self.down[(self.next + KEYS - back) % KEYS]);
+        let went_down = newest_first.find(|(key, _)| *key == id);
+        let earliest = went_down.map_or(0, |(_, frame)| frame + shortest);
+        self.note_off(id, if earliest > self.now() { earliest } else { 0 })
     }
 
     /// A control of [`TABLE`] gets a new value from frame `at` on. 0 means now.
@@ -307,6 +335,8 @@ fn build(rate: u32, max_frames: u32) -> (Control, Audio) {
         rate: synth.rate(),
         to_audio,
         shared: Arc::clone(&shared),
+        down: [(u64::MAX, 0); KEYS],
+        next: 0,
     };
     let audio = Audio {
         synth,
@@ -352,5 +382,71 @@ mod tests {
                 trouble: 0
             }
         );
+    }
+
+    #[test]
+    fn a_key_let_go_at_once_sounds_for_20_ms_and_a_longer_one_as_played() {
+        let rate = 48_000;
+        // How long the key is held, and how many frames sound at full length before the release begins.
+        for (held, expected) in [(0, 960), (256, 960), (4_096, 4_096)] {
+            let (mut renderer, mut control) = offline(rate, 256).unwrap();
+            let mut out = Vec::new();
+            let mut render = |frames: usize, out: &mut Vec<f32>| {
+                let mut block = [0.0f32; 512];
+                for _ in 0..frames / 256 {
+                    renderer.render(&mut block);
+                    out.extend(block.iter().step_by(2));
+                }
+            };
+            assert!(control.key_down(60, 60.0, 0.8));
+            render(held, &mut out);
+            assert!(control.key_up(60));
+            render(48_000, &mut out);
+            // The same key held by frames of its own for the expected time is the same sound, sample for sample.
+            let (mut renderer, mut exact) = offline(rate, 256).unwrap();
+            assert!(exact.note_on(60, 60.0, 0.8, 0) && exact.note_off(60, expected));
+            let mut reference = Vec::new();
+            let mut block = [0.0f32; 512];
+            while reference.len() < out.len() {
+                renderer.render(&mut block);
+                reference.extend(block.iter().step_by(2));
+            }
+            assert!(out == reference, "held for {held} frames");
+            let loudest = out.iter().fold(0.0f32, |most, x| most.max(x.abs()));
+            assert!(loudest > 0.05, "held for {held} frames: {loudest}");
+            assert!(out[36_000..].iter().all(|x| *x == 0.0));
+            assert_eq!(control.stats().sounding, 0);
+        }
+        // The same key twice: the second press counts, not the first, which is long past.
+        let (mut renderer, mut control) = offline(rate, 256).unwrap();
+        let (mut twice, mut block) = (Vec::new(), [0.0f32; 512]);
+        let mut render = |blocks: usize, out: &mut Vec<f32>| {
+            for _ in 0..blocks {
+                renderer.render(&mut block);
+                out.extend(block.iter().step_by(2));
+            }
+        };
+        assert!(control.key_down(60, 60.0, 0.8));
+        render(16, &mut twice);
+        assert!(control.key_up(60));
+        render(84, &mut twice);
+        assert!(control.key_down(60, 60.0, 0.8) && control.key_up(60));
+        render(100, &mut twice);
+        let (mut renderer, mut exact) = offline(rate, 256).unwrap();
+        assert!(exact.note_on(60, 60.0, 0.8, 0) && exact.note_off(60, 4_096));
+        assert!(exact.note_on(60, 60.0, 0.8, 25_600) && exact.note_off(60, 25_600 + 960));
+        let (mut reference, mut block) = (Vec::new(), [0.0f32; 512]);
+        for _ in 0..200 {
+            renderer.render(&mut block);
+            reference.extend(block.iter().step_by(2));
+        }
+        assert!(twice == reference);
+        let second = twice[25_600..]
+            .iter()
+            .fold(0.0f32, |most, x| most.max(x.abs()));
+        assert!(second > 0.05, "{second}");
+        // A key that never went down is let go at once, and nothing is refused.
+        let (_, mut control) = offline(rate, 256).unwrap();
+        assert!(control.key_up(7));
     }
 }

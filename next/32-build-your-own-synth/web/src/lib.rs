@@ -174,13 +174,14 @@ pub extern "C" fn tune_key(step: i32) -> i32 {
 /// A key goes down in the next block. `id` is a number of the page's choice; the same number lets the key go.
 #[unsafe(no_mangle)]
 pub extern "C" fn note_on(id: u32, key: f32, velocity: f32) -> bool {
-    with(|m| m.control.note_on(u64::from(id), key, velocity, 0)).unwrap_or(false)
+    with(|m| m.control.key_down(u64::from(id), key, velocity)).unwrap_or(false)
 }
 
-/// A key goes up in the next block.
+/// A key goes up in the next block, or 20 ms after it went down if that is later: a press and its release that
+/// arrive together still make a sound.
 #[unsafe(no_mangle)]
 pub extern "C" fn note_off(id: u32) -> bool {
-    with(|m| m.control.note_off(u64::from(id), 0)).unwrap_or(false)
+    with(|m| m.control.key_up(u64::from(id))).unwrap_or(false)
 }
 
 /// A control gets a new value, by its place in the table. It glides there in 20 ms.
@@ -417,5 +418,26 @@ mod tests {
         }
         assert_eq!(sounding(), 0);
         assert!(!next_light());
+    }
+
+    #[test]
+    fn a_key_let_go_before_the_next_block_still_sounds_and_then_is_silent() {
+        assert!(start(48_000));
+        // Both reach the engine in the same block, as from a page that was busy for a moment.
+        assert!(note_on(57, 57.0, 0.8) && note_off(57));
+        let mut loudest = (0.0f32, 0.0f32);
+        for block in 0..375 {
+            render(128);
+            let left = with(|m| m.runner.planar_out_channel(0, 128).map(<[f32]>::to_vec));
+            let out = left.flatten().unwrap_or_default();
+            let peak = out.iter().fold(0.0f32, |most, x| most.max(x.abs()));
+            if block < 188 {
+                loudest.0 = loudest.0.max(peak);
+            } else {
+                loudest.1 = loudest.1.max(peak);
+            }
+        }
+        assert!(loudest.0 > 0.05, "the key made no sound: {}", loudest.0);
+        assert_eq!((loudest.1, sounding(), trouble()), (0.0, 0, 0.0));
     }
 }
