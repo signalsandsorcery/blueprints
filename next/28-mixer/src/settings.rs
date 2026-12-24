@@ -21,16 +21,19 @@ pub enum Insert {
     Squeeze,
     /// One short echo, close behind the sound.
     Slap,
+    /// A compressor that listens to the kick: with each beat of it the sound steps aside.
+    Duck,
 }
 
 impl Insert {
     /// All of them, with their names.
-    pub const ALL: [(Insert, &'static str); 5] = [
+    pub const ALL: [(Insert, &'static str); 6] = [
         (Insert::Nothing, "Nothing"),
         (Insert::Dark, "Dark"),
         (Insert::Thin, "Thin"),
         (Insert::Squeeze, "Squeeze"),
         (Insert::Slap, "Slap"),
+        (Insert::Duck, "Duck"),
     ];
 
     /// Its name.
@@ -111,7 +114,7 @@ impl Settings {
                 strip(-4.0, 0.0, OFF, OFF, Insert::Squeeze),
                 strip(-7.0, 0.05, -26.0, -10.0, Insert::Nothing),
                 strip(-17.0, 0.45, OFF, -18.0, Insert::Thin),
-                strip(-6.0, 0.0, OFF, OFF, Insert::Squeeze),
+                strip(-10.0, 0.0, OFF, OFF, Insert::Duck),
                 strip(-12.0, -0.35, -20.0, -10.0, Insert::Nothing),
                 strip(-15.0, 0.3, OFF, -4.0, Insert::Dark),
                 strip(-14.0, -0.65, -9.0, -12.0, Insert::Nothing),

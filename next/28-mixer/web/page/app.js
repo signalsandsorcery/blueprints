@@ -13,7 +13,7 @@ const nameOf = (insert, number) => {
   return new TextDecoder().decode(new Uint8Array(desk.memory.buffer, desk.name(), bytes));
 };
 const names = Array.from({ length: TRACKS }, (_, track) => nameOf(false, track));
-const effects = Array.from({ length: 5 }, (_, number) => nameOf(true, number));
+const effects = Array.from({ length: 6 }, (_, number) => nameOf(true, number));
 
 const written = (ours) => {
   const number = (track, which) => Math.round(desk.mix(ours, track, which) * 100) / 100;

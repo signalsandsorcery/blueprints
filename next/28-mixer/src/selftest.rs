@@ -16,12 +16,13 @@ use blueprint_testkit::{
     AllocWatch, Report, check_ceiling, check_fingerprint, check_identical, check_noticed,
     check_null, check_silent, db, from_db, largest_step, peak,
 };
+use cantrips::compressor::Compressor;
 use cantrips::delay::{DelayConfig, StereoDelay};
 use cantrips::gain::{DEFAULT_GLIDE_MS, db_to_gain};
 use cantrips::reverb::Reverb;
 
 use crate::engine::{self, Control};
-use crate::graph::{CEILING_DB, HALL, MAKE_UP_DB};
+use crate::graph::{self, CEILING_DB, HALL, MAKE_UP_DB};
 use crate::music;
 use crate::settings::{Insert, OFF, Settings, Strip, TOP, TRACKS};
 
@@ -40,10 +41,11 @@ type Sounds = [Arc<[f32]>];
 
 /// Run every scenario and return the report.
 pub fn run() -> Report {
-    let scenarios: [(&str, Scenario); 8] = [
+    let scenarios: [(&str, Scenario); 9] = [
         ("the sum", the_sum),
         ("changed while it plays", exchanged),
         ("the sends", the_sends),
+        ("the kick and the bass", ducked),
         ("solo and mute", solo_and_mute),
         ("a moving fader", moving),
         ("meters", meters),
@@ -349,6 +351,62 @@ fn the_sends(report: &mut Report, sounds: &Sounds) -> Result<(), String> {
             );
         }
     }
+    Ok(())
+}
+
+/// The bass alone with Duck in it, against the same compressor called by hand: it hears the kick, which nobody else does here.
+fn ducked(report: &mut Report, sounds: &Sounds) -> Result<(), String> {
+    let mut settings = quiet();
+    settings.strips[BASS].solo = true;
+    settings.strips[BASS].insert = Insert::Duck;
+    let rig = rendered(sounds, &settings, music::frames(RATE))?;
+    // The graph fades in as it begins, so the first kick is a little softer than by hand, and the compressor remembers it
+    // for a while. After two seconds nothing is left of that.
+    let from = 2 * RATE as usize;
+    let heard = &rig.heard()[0][from..];
+    let gain = sides(&settings.strips[BASS], settings.strips[BASS].level_db)[0]
+        * from_db(f64::from(settings.master_db));
+    let long = |track: usize| -> Vec<f32> {
+        let sound = sounds[track].iter().cycle();
+        sound.take(SETTLED + from + heard.len()).copied().collect()
+    };
+    let by_hand = |key: &[f32]| -> Result<Vec<f32>, String> {
+        let mut bass = long(BASS);
+        let mut duck = Compressor::new(RATE, 1, graph::duck()).map_err(|e| e.to_string())?;
+        duck.process_with_sidechain(&mut [&mut bass], &[key])
+            .map_err(|e| e.to_string())?;
+        let bass = bass[SETTLED + from..].iter();
+        Ok(bass.map(|x| (f64::from(*x) * gain) as f32).collect())
+    };
+    report.check(
+        "the kick and the bass: a kick that nobody hears turns the bass down, as by hand",
+        check_null(heard, &by_hand(&long(graph::KICK))?, NULL_DB),
+    );
+    report.check(
+        "the kick and the bass: a bass that listens to itself is noticed",
+        check_noticed(check_null(heard, &by_hand(&long(BASS))?, NULL_DB)),
+    );
+
+    // How far down: a steady 1 in place of the bass is the compressor's gain, frame by frame.
+    let mut down = vec![1.0f32; sounds[graph::KICK].len()];
+    let mut duck = Compressor::new(RATE, 1, graph::duck()).map_err(|e| e.to_string())?;
+    duck.process_with_sidechain(&mut [&mut down], &[&sounds[graph::KICK][..]])
+        .map_err(|e| e.to_string())?;
+    // The first beat of the second bar has a kick that is alone for a beat and three quarters.
+    let beat = RATE as usize * 60 / music::BEATS_A_MINUTE as usize;
+    let kick = 4 * beat;
+    let level = |at: usize| 20.0 * f64::from(down[at]).log10();
+    let lowest = (kick..kick + beat).map(level).fold(0.0, f64::min);
+    let back = level(kick + beat);
+    let outcome = format!("{lowest:.1} dB at the lowest, and {back:.1} dB a beat later");
+    report.check(
+        "the kick and the bass: far enough down, and back before the next kick",
+        if (-14.0..-9.0).contains(&lowest) && back > -0.5 {
+            Ok(outcome)
+        } else {
+            Err(outcome)
+        },
+    );
     Ok(())
 }
 

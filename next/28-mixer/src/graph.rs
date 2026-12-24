@@ -10,6 +10,9 @@
 //! graph again with one node changed. `leyline-audio-graph` sees what stayed: those nodes play on with all they
 //! remember, tails of the echo and the room among them. The old insert fades out while the new one fades in, and the two
 //! fades always add up to one.
+//!
+//! **One insert has a second wire.** Duck is a compressor that turns its track down and listens to the kick. The wire comes
+//! from the kick's sound in front of its fader, so the bass still makes room when the kick itself is muted.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -32,6 +35,8 @@ pub const STRIP: u32 = TRACKS as u32;
 pub const INSERT: u32 = 2 * STRIP;
 /// The echo's node.
 pub const ECHO: u32 = 3 * STRIP;
+/// The track that Duck listens to, by its place in [`crate::music::NAMES`].
+pub const KICK: usize = 0;
 /// The room's node.
 pub const ROOM: u32 = ECHO + 1;
 /// The master's node.
@@ -129,6 +134,18 @@ pub enum Effect {
     Squeeze(Box<Compressor>),
     /// A short echo.
     Slap(Box<StereoDelay>),
+    /// A compressor that listens to another sound than the one it turns down.
+    Duck(Box<Compressor>),
+}
+
+/// How Duck is set: 12 dB down at the most a few thousandths of a second after the kick, and back before the next one.
+pub fn duck() -> CompressorConfig {
+    let mut config = CompressorConfig::new();
+    config.threshold_db = -24.0;
+    config.ratio = 3.0;
+    config.attack_ms = 2.0;
+    config.release_ms = 110.0;
+    config
 }
 
 impl Effect {
@@ -162,10 +179,15 @@ impl Effect {
                 };
                 Effect::Slap(Box::new(StereoDelay::new(delay_samples, config)))
             }
+            Insert::Duck => {
+                let duck = Compressor::new(rate, 1, duck()).expect("one channel is allowed");
+                Effect::Duck(Box::new(duck))
+            }
         }
     }
 
-    fn pass(&mut self, sound: &mut [f32]) {
+    /// `key` is what Duck listens to. The others have none.
+    fn pass(&mut self, sound: &mut [f32], key: &[f32]) {
         match self {
             Effect::Filter(filters) => filters.iter_mut().for_each(|f| f.process_block(sound)),
             Effect::Squeeze(squeeze) => {
@@ -175,6 +197,9 @@ impl Effect {
                 for x in sound {
                     *x = slap.process_sample(*x, *x).0;
                 }
+            }
+            Effect::Duck(duck) => {
+                let _ = duck.process_with_sidechain(&mut [sound], &[key]);
             }
         }
     }
@@ -258,6 +283,8 @@ impl Node for Part {
     fn ports(&self) -> Ports<'_> {
         match self {
             Part::Track(_) => Ports::new(&[], &[1]),
+            // The sound, and the kick.
+            Part::Insert(Insert::Duck) => Ports::new(&[1, 1], &[1]),
             Part::Insert(_) => Ports::new(&[1], &[1]),
             // The track itself, what goes to the echo, and what goes to the room.
             Part::Strip(..) => Ports::new(&[1], &[2, 2, 2]),
@@ -327,12 +354,16 @@ impl Node for Part {
                 let at = (cx.frame() % sound.len() as u64) as usize;
                 go_round(sound, at, cx.outputs().port(0).channel(0));
             }
-            (Part::Insert(_), Memory::Insert(effect)) => {
+            (Part::Insert(insert), Memory::Insert(effect)) => {
                 let (inputs, mut outputs) = cx.split();
                 let mut out = outputs.port(0);
                 let sound = out.channel(0);
                 sound.copy_from_slice(inputs.port(0).channel(0));
-                effect.pass(sound);
+                let key = match insert {
+                    Insert::Duck => inputs.port(1).channel(0),
+                    _ => &[],
+                };
+                effect.pass(sound, key);
             }
             (Part::Strip(number, meters), Memory::Strip(strip)) => {
                 // Where the knobs stand at first. A gain or a pan that has processed nothing yet goes there at once.
@@ -425,6 +456,9 @@ pub fn describe(
                 let insert = id(INSERT + number as u32);
                 graph.add(insert, Part::Insert(effect));
                 graph.connect(track.port(0), insert.port(0));
+                if effect == Insert::Duck {
+                    graph.connect(id(KICK as u32).port(0), insert.port(1));
+                }
                 graph.connect(insert.port(0), strip.port(0))
             }
         };
@@ -477,10 +511,10 @@ pub fn new(
     config.input_channels = 0;
     config.fade_frames = fade;
     config.max_nodes = MASTER + 1;
-    config.max_connections = 5 * tracks + 3;
+    config.max_connections = 6 * tracks + 3;
     // Every insert can be exchanged twice within one fade. A third time waits for the fade to end.
     config.max_fading_nodes = 2 * tracks;
-    config.max_fading_connections = 4 * tracks;
-    config.max_delay_lines = 9 * tracks + 3;
+    config.max_fading_connections = 6 * tracks;
+    config.max_delay_lines = 12 * tracks + 3;
     leyline::new(config).map_err(|e| e.to_string())
 }
