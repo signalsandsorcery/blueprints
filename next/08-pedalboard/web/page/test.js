@@ -162,6 +162,7 @@ async function checks() {
   await theOrder();
   await movingWhileItSounds();
   await byHand();
+  await stopWhileItStarts();
 }
 
 function restore() {

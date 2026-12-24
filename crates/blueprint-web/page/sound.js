@@ -141,10 +141,13 @@ function setPlaying(on) {
   showPlaying();
 }
 
-function toggle() {
+async function toggle() {
   setPlaying(!playing);
-  send({ play: playing });
   if (playing) requestAnimationFrame(follow);
+  // The engine is told what is wanted when it is there. Play and then Stop as two messages would be heard, if a block of
+  // sound came between them.
+  try { await open(); } catch { return; } // open() has said why
+  send({ play: playing });
 }
 
 function move(step, message) {

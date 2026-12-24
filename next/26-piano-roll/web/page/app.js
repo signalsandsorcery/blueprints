@@ -96,7 +96,9 @@ let begun = false; // whether what Play asked for last is heard yet
 async function play(at) {
   begun = false;
   setPlaying(true);
-  await send({ play: at });
+  try { await open(); } catch { return; } // the shared part has said why
+  if (!playing) return; // Stop was pressed while the sound was starting
+  send({ play: at });
   requestAnimationFrame(follow);
   requestAnimationFrame(animate);
 }

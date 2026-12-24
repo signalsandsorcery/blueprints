@@ -104,7 +104,7 @@ async function order(message) {
       hand(running);
       given = running;
     }
-    send(message);
+    send(message.play === undefined ? message : { play: playing }); // Stop may have been pressed while the sound was starting
   } catch { /* the shared part has said why */ }
 }
 

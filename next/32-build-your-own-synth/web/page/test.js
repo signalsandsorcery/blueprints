@@ -117,4 +117,5 @@ async function checks() {
   await tune();
   await keys();
   await speed();
+  await stopWhileItStarts();
 }
