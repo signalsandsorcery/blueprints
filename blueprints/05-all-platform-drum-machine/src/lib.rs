@@ -24,4 +24,6 @@
 pub mod engine;
 pub mod kit;
 pub mod pattern;
+// The self-test counts allocations with `runecraft-rt`, which does not build for the browser.
+#[cfg(not(target_family = "wasm"))]
 pub mod selftest;

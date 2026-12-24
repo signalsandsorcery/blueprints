@@ -25,12 +25,15 @@ harness = false
 
 [dependencies]
 aethergate.workspace = true
-aethergate-cpal.workspace = true
-blueprint-testkit.workspace = true
 cantrips.workspace = true
 orrery-time.workspace = true
 procession.workspace = true
 runecraft-core.workspace = true
+
+# What the command line and the self-test need. The browser version (web/) uses the library alone.
+[target.'cfg(not(target_family = "wasm"))'.dependencies]
+aethergate-cpal.workspace = true
+blueprint-testkit.workspace = true
 runecraft-rt.workspace = true
 scriptorium-codec.workspace = true
 

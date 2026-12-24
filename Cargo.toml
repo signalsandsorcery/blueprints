@@ -3,6 +3,7 @@ resolver = "3"
 members = [
     "crates/blueprint-testkit",
     "blueprints/05-all-platform-drum-machine",
+    "blueprints/05-all-platform-drum-machine/web",
     "blueprints/06-count-in-recorder",
 ]
 
@@ -21,6 +22,7 @@ publish = false
 [workspace.dependencies]
 aethergate = "0.1.0"
 aethergate-cpal = "0.1.0"
+aethergate-web = "0.1.0"
 cantrips = "0.5.0"
 orrery-time = "0.4.0"
 procession = "0.1.0"
