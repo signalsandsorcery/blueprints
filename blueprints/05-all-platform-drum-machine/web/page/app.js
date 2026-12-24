@@ -1,5 +1,3 @@
-const $ = (id) => document.getElementById(id);
-
 // ───────────────────────── the pattern ─────────────────────────
 
 // The pads in the engine's order, with the hue each is drawn in.
@@ -72,108 +70,6 @@ function save() {
   store.set('pattern', text);
   // Browsers limit how often a page may change its address, and a slider changes the pattern sixty times a second.
   saving = setTimeout(() => history.replaceState(null, '', `#${text}`), 250);
-}
-
-// ───────────────────────── the sound ─────────────────────────
-
-const text = (id) => $(id).textContent;
-const wasm = Uint8Array.from(atob(text('engine').trim()), (c) => c.charCodeAt(0)).buffer;
-
-// The engine as a node in `context`. `first` are messages it takes before its first block.
-async function drumMachine(context, first) {
-  // A data: address and not a blob: one, which browsers refuse to a page opened from a file.
-  await context.audioWorklet.addModule(`data:text/javascript,${encodeURIComponent(text('worklet'))}`);
-  return new AudioWorkletNode(context, 'drum-machine', {
-    numberOfInputs: 0, outputChannelCount: [2], processorOptions: { wasm, first },
-  });
-}
-
-let playing = false;
-let sound; // a promise of { context, node, volume }, made at the first press: browsers want a person to start sound
-let context;
-let live; // the same once it is ready
-let coming = []; // steps the engine has announced that are not heard yet
-let lit = -1;
-
-function open() {
-  sound ??= (async () => {
-    if (!isSecureContext || !window.AudioWorkletNode) {
-      throw new Error('this browser plays it only from a web address that starts with https.');
-    }
-    // iPhones play a page through the ringer switch unless it says that it is music.
-    if (navigator.audioSession) navigator.audioSession.type = 'playback';
-    context = new AudioContext({ latencyHint: 'interactive' });
-    context.resume(); // still inside the press, which is when a phone allows it
-    const node = await drumMachine(context, [{ pattern }]);
-    const volume = new GainNode(context, { gain: level() });
-    node.connect(volume).connect(context.destination);
-    node.port.onmessage = ({ data }) => {
-      if (data.refused) say('The engine refused that change.');
-      else if (data.from !== undefined) coming = coming.filter(({ frame }) => frame < data.from);
-      else coming.push(data);
-    };
-    node.onprocessorerror = () => say('The sound stopped. Reload the page to start it again.');
-    live = { context, node, volume };
-    // The pattern may have changed while the engine started.
-    node.port.postMessage({ pattern });
-    return live;
-  })();
-  sound.catch((error) => {
-    say(`No sound: ${error.message}`);
-    sound = undefined;
-    setPlaying(false);
-  });
-  return sound;
-}
-
-async function send(message) {
-  const { node } = await open();
-  // Not awaited: it settles only when the browser lets the page play.
-  if (context.state !== 'running') context.resume();
-  node.port.postMessage(message);
-}
-
-// Safari lets a finger start sound when it is lifted, not when it lands, and a pad is struck when it lands.
-document.addEventListener('click', () => { if (context && context.state !== 'running') context.resume(); });
-
-// A locked phone, a call or another app can stop the sound, and not every browser starts it again. When the page is
-// looked at, ask for it. If it still stands still, let go of it: the next press makes a new one, inside that press.
-document.addEventListener('visibilitychange', async () => {
-  if (document.hidden || !live) return;
-  const was = live;
-  was.context.resume();
-  const at = was.context.currentTime;
-  await new Promise((done) => setTimeout(done, 400));
-  if (document.hidden || live !== was || was.context.currentTime > at) return;
-  was.node.port.onmessage = null;
-  was.context.close();
-  sound = live = context = undefined;
-  coming = [];
-  readings = [];
-  light(-1);
-  setPlaying(false);
-});
-
-const level = () => ($('volume').value / 100) ** 2;
-
-// The context's time at the loudspeaker, in seconds, less the page's own clock. The context renders ahead of what is
-// heard, by up to a third of a second with some wireless headphones, so a light that followed `currentTime` would run
-// early.
-function clockReading({ context }) {
-  const { contextTime = 0, performanceTime = 0 } = context.getOutputTimestamp?.() ?? {};
-  const reckoned = context.currentTime - (context.outputLatency || context.baseLatency || 0) - performance.now() / 1000;
-  // A context that has just started says 0 for a moment, long before anything is heard. And not every browser takes the
-  // loudspeaker's delay into this answer, so the later of the two is used.
-  return contextTime > 0 && performanceTime > 0 ? Math.min(contextTime - performanceTime / 1000, reckoned) : reckoned;
-}
-
-// The frame at the loudspeaker now. Single readings jump by some milliseconds when the computer is busy, so this takes
-// the latest-running of the last half second: the light may then be a few milliseconds behind, but not ahead.
-let readings = [];
-function heardFrame(running) {
-  readings.push(clockReading(running));
-  if (readings.length > 30) readings.shift();
-  return (Math.min(...readings) + performance.now() / 1000) * running.context.sampleRate;
 }
 
 // ───────────────────────── the page ─────────────────────────
@@ -266,18 +162,17 @@ function dial(id, value, unit) {
   input.setAttribute('aria-valuetext', `${value} ${unit}`);
 }
 
-let sending = false;
 function change(edit) {
   edit();
   say('');
   show();
   save();
-  // At most one message for each picture: a slider can move many times between two.
-  if (live && !sending) {
-    sending = true;
-    requestAnimationFrame(() => { sending = false; live.node.port.postMessage({ pattern }); });
-  }
+  tell(() => ({ pattern }));
 }
+
+// What the shared part asks a page for.
+const first = () => [{ pattern }];
+const level = () => ($('volume').value / 100) ** 2;
 
 function hit(pad, value = 2) {
   send({ tap: { pad, value } });
@@ -290,27 +185,9 @@ function flash(pad) {
   pads[pad].timer = setTimeout(() => pads[pad].classList.remove('struck'), 110);
 }
 
-function setPlaying(on) {
-  playing = on;
-  $('play').ariaPressed = on;
-  $('play').ariaLabel = on ? 'Stop' : 'Play';
-}
-
-function toggle() {
-  setPlaying(!playing);
-  send({ play: playing });
-  if (playing) requestAnimationFrame(follow);
-}
-
-// Move the light to the step that is heard now.
-function follow() {
-  if (live) {
-    const heard = heardFrame(live);
-    let next;
-    while (coming.length && coming[0].frame <= heard) next = coming.shift();
-    if (next) light(next.step);
-  }
-  if (playing || lit >= 0 || coming.length) requestAnimationFrame(follow);
+function showPlaying() {
+  $('play').ariaPressed = playing;
+  $('play').ariaLabel = playing ? 'Stop' : 'Play';
 }
 
 function light(step) {
@@ -320,7 +197,6 @@ function light(step) {
     for (const box of column(step)) box.classList.add('lit');
     PADS.forEach((_, pad) => { if (pattern.steps[pad][step]) flash(pad); });
   }
-  lit = step;
 }
 
 let quiet;
@@ -382,7 +258,7 @@ $('swing').oninput = () => change(() => { pattern.swing = +$('swing').value; });
 $('volume').oninput = () => {
   dial('volume', $('volume').value, '%');
   store.set('volume', $('volume').value);
-  live?.volume.gain.setTargetAtTime(level(), live.context.currentTime, 0.01);
+  setLevel();
 };
 for (const button of $('meter').children) {
   button.onclick = () => change(() => { pattern.meter = button.dataset.meter; });

@@ -16,6 +16,7 @@
 use std::cell::RefCell;
 
 use aethergate_web::WebRunner;
+use blueprint_web::{DARK, Lights};
 use drum_machine::engine::{self, Control, Settings};
 use drum_machine::pattern::{Meter, Pattern, Step};
 
@@ -23,61 +24,23 @@ use drum_machine::pattern::{Meter, Pattern, Step};
 /// the earliest, so a larger number here would make every edit later.
 const MAX_FRAMES: u32 = 128;
 
-/// What [`light_step`] gives for "no step".
-const DARK: i32 = -1;
-
 struct Machine {
     runner: WebRunner,
     control: Control,
     /// The pattern being written by `set_step`, until `apply`.
     draft: Pattern,
-    /// The last step announced, and the frame it begins on.
-    light: (i32, u64),
-    /// The steps of all frames before this one are announced.
-    announced: u64,
+    lights: Lights,
+}
+
+fn step_at(control: &Control, frame: u64) -> i32 {
+    control.step_at(frame).map_or(DARK, |step| step as i32)
 }
 
 impl Machine {
-    fn step_at(&self, frame: u64) -> i32 {
-        self.control.step_at(frame).map_or(DARK, |s| s as i32)
-    }
-
-    /// Look for the next step that begins at most 50 ms ahead of the audio. True if there is one.
-    fn next_light(&mut self) -> bool {
-        let until = self.control.now() + u64::from(self.control.rate() / 20);
-        while self.announced < until {
-            // A step is much longer than a block, so there is at most one change in this many frames.
-            let end = until.min(self.announced + u64::from(MAX_FRAMES));
-            let step = self.step_at(end - 1);
-            if step == self.light.0 {
-                self.announced = end;
-                continue;
-            }
-            // Find its frame by halving.
-            let (mut low, mut high) = (self.announced, end - 1);
-            while low < high {
-                let middle = low + (high - low) / 2;
-                if self.step_at(middle) == step {
-                    high = middle;
-                } else {
-                    low = middle + 1;
-                }
-            }
-            self.light = (step, low);
-            self.announced = low + 1;
-            return true;
-        }
-        false
-    }
-
-    /// Give the engine a change. It is heard a little ahead of the audio, so steps announced from there on may be wrong
-    /// now: they are announced again.
+    /// Give the engine a change. It is heard a little ahead of the audio.
     fn change(&mut self, change: impl FnOnce(&mut Control) -> bool) -> bool {
-        let from = self.control.earliest().min(self.announced);
-        // Asked before the change, which can alter what the engine says of earlier frames.
-        let step = from.checked_sub(1).map_or(DARK, |f| self.step_at(f));
-        self.announced = from;
-        self.light = (step, from);
+        let from = self.control.earliest();
+        self.lights.take_back(from, |f| step_at(&self.control, f));
         change(&mut self.control)
     }
 }
@@ -101,8 +64,7 @@ pub extern "C" fn start(sample_rate: u32) -> bool {
         runner,
         control,
         draft: Pattern::empty(),
-        light: (DARK, 0),
-        announced: 0,
+        lights: Lights::default(),
     }));
     true
 }
@@ -135,19 +97,23 @@ pub extern "C" fn render(frames: usize) {
 /// After [`apply`], [`play`] or [`stop`], steps from [`light_frame`] on are announced again.
 #[unsafe(no_mangle)]
 pub extern "C" fn next_light() -> bool {
-    with(Machine::next_light).unwrap_or(false)
+    with(|m| {
+        let until = m.control.now() + u64::from(m.control.rate() / 20);
+        m.lights.next(until, |f| step_at(&m.control, f))
+    })
+    .unwrap_or(false)
 }
 
 /// The step announced last, counted from 0, or -1 when stopped.
 #[unsafe(no_mangle)]
 pub extern "C" fn light_step() -> i32 {
-    with(|m| m.light.0).unwrap_or(DARK)
+    with(|m| m.lights.step()).unwrap_or(DARK)
 }
 
 /// The frame that step begins on, counted from the first frame rendered.
 #[unsafe(no_mangle)]
 pub extern "C" fn light_frame() -> f64 {
-    with(|m| m.light.1 as f64).unwrap_or(0.0)
+    with(|m| m.lights.frame() as f64).unwrap_or(0.0)
 }
 
 fn step(value: u32) -> Step {

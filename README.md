@@ -59,6 +59,7 @@ blueprints/
   06-count-in-recorder/           the same shape: a library, a command line and its self-test
 crates/
   blueprint-testkit/              headless audio checks shared by every blueprint
+  blueprint-web/                  what the web pages share, and the program that builds one into a single file
 ```
 
 ## Where the crates live

@@ -2,6 +2,7 @@
 resolver = "3"
 members = [
     "crates/blueprint-testkit",
+    "crates/blueprint-web",
     "blueprints/05-all-platform-drum-machine",
     "blueprints/05-all-platform-drum-machine/web",
     "blueprints/06-count-in-recorder",
@@ -31,6 +32,7 @@ runecraft-rt = "0.4.1"
 scriptorium-codec = "0.1.0"
 
 blueprint-testkit = { path = "crates/blueprint-testkit" }
+blueprint-web = { path = "crates/blueprint-web" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

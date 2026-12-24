@@ -29,6 +29,7 @@ harness = false
 [dependencies]
 aethergate-web.workspace = true
 all-platform-drum-machine = { path = ".." }
+blueprint-web.workspace = true
 
 [target.'cfg(not(target_family = "wasm"))'.dev-dependencies]
 blueprint-testkit.workspace = true

@@ -1,0 +1,144 @@
+// Starting the sound, and following what is heard. Every blueprint's page begins with this.
+//
+// The page's own script says how it looks. It has: first(), the messages the engine takes before its first block;
+// level(), the volume from 0 to 1; light(step), to move the light from `lit` to a step, -1 for none; showPlaying(), to
+// draw `playing`; and say(text), for a line of text.
+
+const $ = (id) => document.getElementById(id);
+
+const text = (id) => $(id).textContent;
+const wasm = Uint8Array.from(atob(text('engine').trim()), (c) => c.charCodeAt(0)).buffer;
+
+// The engine as a node in `context`. `messages` are those it takes before its first block.
+async function engineIn(context, messages) {
+  // A data: address and not a blob: one, which browsers refuse to a page opened from a file.
+  await context.audioWorklet.addModule(`data:text/javascript,${encodeURIComponent(text('worklet'))}`);
+  return new AudioWorkletNode(context, 'engine', {
+    numberOfInputs: 0, outputChannelCount: [2], processorOptions: { wasm, first: messages },
+  });
+}
+
+let playing = false;
+let sound; // a promise of { context, node, volume }, made at the first press: browsers want a person to start sound
+let context;
+let live; // the same once it is ready
+let coming = []; // steps the engine has announced that are not heard yet
+let lit = -1;
+
+function open() {
+  sound ??= (async () => {
+    if (!isSecureContext || !window.AudioWorkletNode) {
+      throw new Error('this browser plays it only from a web address that starts with https.');
+    }
+    // iPhones play a page through the ringer switch unless it says that it is music.
+    if (navigator.audioSession) navigator.audioSession.type = 'playback';
+    context = new AudioContext({ latencyHint: 'interactive' });
+    context.resume(); // still inside the press, which is when a phone allows it
+    const node = await engineIn(context, first());
+    const volume = new GainNode(context, { gain: level() });
+    node.connect(volume).connect(context.destination);
+    node.port.onmessage = ({ data }) => {
+      if (data.refused) say('The engine refused that change.');
+      else if (data.from !== undefined) coming = coming.filter(({ frame }) => frame < data.from);
+      else coming.push(data);
+    };
+    node.onprocessorerror = () => say('The sound stopped. Reload the page to start it again.');
+    live = { context, node, volume };
+    // The page may have changed while the engine started.
+    for (const message of first()) node.port.postMessage(message);
+    return live;
+  })();
+  sound.catch((error) => {
+    say(`No sound: ${error.message}`);
+    sound = undefined;
+    setPlaying(false);
+  });
+  return sound;
+}
+
+async function send(message) {
+  const { node } = await open();
+  // Not awaited: it settles only when the browser lets the page play.
+  if (context.state !== 'running') context.resume();
+  node.port.postMessage(message);
+}
+
+// Safari lets a finger start sound when it is lifted, not when it lands, and a pad is struck when it lands.
+document.addEventListener('click', () => { if (context && context.state !== 'running') context.resume(); });
+
+// A locked phone, a call or another app can stop the sound, and not every browser starts it again. When the page is
+// looked at, ask for it. If it still stands still, let go of it: the next press makes a new one, inside that press.
+document.addEventListener('visibilitychange', async () => {
+  if (document.hidden || !live) return;
+  const was = live;
+  was.context.resume();
+  const at = was.context.currentTime;
+  await new Promise((done) => setTimeout(done, 400));
+  if (document.hidden || live !== was || was.context.currentTime > at) return;
+  was.node.port.onmessage = null;
+  was.context.close();
+  sound = live = context = undefined;
+  coming = [];
+  readings = [];
+  move(-1);
+  setPlaying(false);
+});
+
+function setLevel() {
+  live?.volume.gain.setTargetAtTime(level(), live.context.currentTime, 0.01);
+}
+
+// Tell a running engine about a change. If there is none yet, it gets first() when it starts.
+let sending;
+function tell(message) {
+  // At most one message for each picture, the last one: a slider can move many times between two.
+  if (live && !sending) requestAnimationFrame(() => { live?.node.port.postMessage(sending()); sending = undefined; });
+  if (live) sending = message;
+}
+
+// The context's time at the loudspeaker, in seconds, less the page's own clock. The context renders ahead of what is
+// heard, by up to a third of a second with some wireless headphones, so a light that followed `currentTime` would run
+// early.
+function clockReading({ context }) {
+  const { contextTime = 0, performanceTime = 0 } = context.getOutputTimestamp?.() ?? {};
+  const reckoned = context.currentTime - (context.outputLatency || context.baseLatency || 0) - performance.now() / 1000;
+  // A context that has just started says 0 for a moment, long before anything is heard. And not every browser takes the
+  // loudspeaker's delay into this answer, so the later of the two is used.
+  return contextTime > 0 && performanceTime > 0 ? Math.min(contextTime - performanceTime / 1000, reckoned) : reckoned;
+}
+
+// The frame at the loudspeaker now. Single readings jump by some milliseconds when the computer is busy, so this takes
+// the latest-running of the last half second: the light may then be a few milliseconds behind, but not ahead.
+let readings = [];
+function heardFrame(running) {
+  readings.push(clockReading(running));
+  if (readings.length > 30) readings.shift();
+  return (Math.min(...readings) + performance.now() / 1000) * running.context.sampleRate;
+}
+
+function setPlaying(on) {
+  playing = on;
+  showPlaying();
+}
+
+function toggle() {
+  setPlaying(!playing);
+  send({ play: playing });
+  if (playing) requestAnimationFrame(follow);
+}
+
+function move(step) {
+  light(step);
+  lit = step;
+}
+
+// Move the light to the step that is heard now.
+function follow() {
+  if (live) {
+    const heard = heardFrame(live);
+    let next;
+    while (coming.length && coming[0].frame <= heard) next = coming.shift();
+    if (next) move(next.step);
+  }
+  if (playing || lit >= 0 || coming.length) requestAnimationFrame(follow);
+}

@@ -1,0 +1,167 @@
+// ───────────────────────── test.html only ─────────────────────────
+//
+// The page's own proof, in any browser: open test.html and press the button. Every blueprint's test.js begins with this
+// and has checks(), which runs its own, and restore(), which puts the page back.
+//
+// It works the real controls, then measures what the worklet put out. Nothing is judged by ear, and the loudspeaker stays
+// silent.
+
+function element(tag, id, style, ...children) {
+  const made = document.createElement(tag);
+  Object.assign(made, { id });
+  made.style = style;
+  made.append(...children);
+  return made;
+}
+
+const results = element('pre', 'results', 'margin: 24px auto; white-space: pre-wrap; font: 13px/1.5 ui-monospace, monospace');
+const start = element('button', 'run', 'padding: 10px 20px; margin: 20px; border: 1px solid; border-radius: 8px', 'Run the checks');
+document.body.append(start, results);
+
+const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+let failures = 0;
+function check(name, good, measured) {
+  if (!good) failures += 1;
+  results.append(`${good ? 'PASS' : 'FAIL'}  ${name}: ${measured}\n`);
+}
+
+function setDial(id, value) {
+  $(id).value = value;
+  $(id).dispatchEvent(new Event('input'));
+}
+
+// Render `seconds` with no loudspeaker. Returns the left channel and the light's messages.
+async function render(rate, seconds, messages) {
+  const offline = new OfflineAudioContext(2, Math.ceil(rate * seconds), rate);
+  const node = await engineIn(offline, messages);
+  const lights = [];
+  node.port.onmessage = ({ data }) => { if (data.frame !== undefined) lights.push(data); };
+  node.connect(offline.destination);
+  const began = performance.now();
+  const buffer = await offline.startRendering();
+  const ms = performance.now() - began;
+  await sleep(50); // the last messages
+  return { samples: buffer.getChannelData(0), lights, ms };
+}
+
+// The largest difference between what was rendered and each hit's own sound, `one`, pasted at its frame.
+function difference(samples, hits) {
+  const rest = Float32Array.from(samples);
+  for (const { one, frame } of hits) {
+    for (let i = 0; i < one.length && frame + i < rest.length; i++) rest[frame + i] -= one[i];
+  }
+  return rest.reduce((most, x) => Math.max(most, Math.abs(x)), 0);
+}
+
+// Notes the context's frame of every sound that follows 5 ms of silence.
+const EARS = `registerProcessor('ears', class extends AudioWorkletProcessor {
+  silent = 1e9;
+  process([[input]]) {
+    if (input) for (let i = 0; i < input.length; i++) {
+      if (input[i] === 0) this.silent++;
+      else { if (this.silent > sampleRate / 200) this.port.postMessage(currentFrame + i); this.silent = 0; }
+    }
+    return true;
+  }
+});`;
+
+// Plays the page, muted, and compares its light with the sounds the engine made. The page must be set so that every one
+// of its `steps` steps makes one sound, with silence before the next. `litStep()` reads the light from the document, and
+// `play()` lets some seconds pass, with changes if it likes, in which at least
+// `least` steps are heard.
+async function lightAndSound(steps, least, litStep, play) {
+  const { context, node, volume } = await open();
+  // This leaves the engine unconnected for a moment, which must not shift the light.
+  volume.disconnect();
+  await context.audioWorklet.addModule(`data:text/javascript,${encodeURIComponent(EARS)}`);
+  const ears = new AudioWorkletNode(context, 'ears');
+  const onsets = [];
+  ears.port.onmessage = ({ data }) => onsets.push(data);
+  node.connect(ears).connect(context.destination);
+
+  const seen = [];
+  let looking = true;
+  (function look() {
+    if (!looking) return;
+    // The time of this picture and what the browser says of the loudspeaker, and then, when the page has drawn, its light.
+    requestAnimationFrame(() => {
+      const picture = { now: performance.now(), clock: clockReading(live) };
+      setTimeout(() => {
+        seen.push({ ...picture, step: litStep() });
+        look();
+      });
+    });
+  }());
+
+  $('play').click();
+  await play();
+  looking = false;
+  $('play').click();
+  await sleep(400);
+  node.disconnect(ears);
+  volume.connect(context.destination);
+
+  // The two clocks run at one speed, so the middle of all the readings is what was heard when. The page cannot know
+  // that while it plays, and this does not use the page's estimate.
+  const clock = seen.map((s) => s.clock).sort((a, b) => a - b)[seen.length >> 1];
+  for (const s of seen) s.heard = (clock + s.now / 1000) * context.sampleRate;
+  // The nth sound is step n. The limit: never ahead, and behind by at most the time between two pictures, because a
+  // page can change only then, and 10 ms for the page's careful reading of the clock.
+  const picture = seen.length > 1 ? (seen.at(-1).heard - seen[0].heard) / (seen.length - 1) : 0;
+  const ms = (frames) => (frames * 1000) / context.sampleRate;
+  let wrong = 0;
+  let behind = 0;
+  const moved = new Set();
+  for (const { heard, step } of seen) {
+    const at = onsets.findLastIndex((frame) => frame <= heard);
+    if (at < 0 ? step === -1 : step === at % steps) {
+      if (at >= 0 && !moved.has(at)) { moved.add(at); behind = Math.max(behind, heard - onsets[at]); }
+    } else if (at >= 0 && step === (at ? (at - 1) % steps : -1) && ms(heard - onsets[at]) <= ms(picture) + 10) {
+      behind = Math.max(behind, heard - onsets[at]);
+    } else {
+      wrong += 1;
+      const off = [heard - onsets[at], heard - onsets[at + 1]].map((f) => ms(f).toFixed(1));
+      results.append(`      wrong: step ${step + 1} lit ${off[0]} ms after sound ${at} and ${off[1]} ms after the next\n`);
+    }
+  }
+  check('the light is on the step that is heard', wrong === 0 && moved.size >= least && ms(behind) <= ms(picture) + 10,
+    `${seen.length} pictures, ${moved.size} steps, ${wrong} wrong; the light is at most ${ms(behind).toFixed(0)} ms behind the sound, a picture is ${ms(picture).toFixed(0)} ms`);
+  const reported = (context.outputLatency ?? 0) * 1000;
+  results.append(`      the browser reports ${reported.toFixed(0)} ms from the engine to the loudspeaker\n`);
+}
+
+// What a locked phone leaves behind: a context that stands still and will not go on.
+async function afterALock() {
+  const { context: stuck } = await open();
+  $('play').click();
+  await sleep(300);
+  await stuck.suspend();
+  stuck.resume = () => new Promise(() => {});
+  document.dispatchEvent(new Event('visibilitychange'));
+  await sleep(600);
+  check('after a lock the page shows that it stopped', !playing && lit === -1, `playing ${playing}, light ${lit}`);
+  // A browser can tell a script from a finger, so this press has to be a real one.
+  start.textContent = 'Now press Play once';
+  for (let wait = 0; wait < 600 && !playing; wait++) await sleep(50);
+  const pressed = performance.now();
+  start.textContent = 'Run the checks';
+  while (lit < 0 && performance.now() - pressed < 3000) await sleep(10);
+  check('and one press starts it again', live?.context !== stuck && live?.context.state === 'running' && lit >= 0,
+    `${live?.context.state ?? $('status').textContent}, the first step lit after ${(performance.now() - pressed).toFixed(0)} ms`);
+  $('play').click();
+  await sleep(400);
+}
+
+start.onclick = async () => {
+  start.disabled = true;
+  // Made in the press itself: some browsers let a page start sound only then.
+  open();
+  try {
+    await checks();
+    await afterALock();
+  } catch (error) {
+    check('the checks ran', false, error.stack ?? error);
+  }
+  restore();
+  results.append(failures ? `${failures} FAILED` : 'ALL PASSED');
+};

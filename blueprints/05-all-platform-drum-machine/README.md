@@ -79,8 +79,8 @@ double-click it. It loads nothing from anywhere and sends nothing.
 
 `web/page/worklet.js` runs the engine in an AudioWorklet. `aethergate-web`'s `WebRunner` drives the same `Process` that
 the desktop app gives to its device, 128 frames at a time. [`web/src/lib.rs`](web/src/lib.rs) is a dozen exported
-functions around it, and [`web/src/bin/build-page.rs`](web/src/bin/build-page.rs) puts the parts into one file. There is
-no bundler and no JavaScript package.
+functions around it. [`crates/blueprint-web`](../../crates/blueprint-web/) has what every page needs and puts the parts
+into one file. There is no bundler and no JavaScript package.
 
 **The light follows the loudspeaker, not the engine.** The engine renders ahead of what is heard: by some 25 ms on a
 laptop, by much more with wireless headphones. The worklet sends each step's number and its exact frame 50 ms before
@@ -196,8 +196,8 @@ defect of this app.
 | The `cantrips` sampler has choke groups but no velocity layers and no round-robin. | One sound per pad; velocity only changes the gain. |
 | `aethergate` has no "the right host for this platform". An app names a backend crate. | `main.rs` names `aethergate-cpal`, which covers Windows, macOS and Linux. |
 | `runecraft-rt` does not build for the browser, so the allocation guard cannot be installed there. | A native test calls the worklet's functions, in the worklet's order, under the guard. |
-| `aethergate-web` has the Rust half of a worklet, but its `worklet.js` only plays blocks made elsewhere. Nothing published runs a `Process` inside the worklet: the exported functions, the module, the views of its memory. | `web/src/lib.rs` and `web/page/worklet.js`. |
-| `aethergate-web` has no clock for what is heard. Browsers answer this differently: WebKit leaves the output latency out of `getOutputTimestamp`, and Chrome says 0 at first and jumps by some milliseconds under load. | `clockReading` and `heardFrame` in `web/page/app.js`. |
+| `aethergate-web` has the Rust half of a worklet, but its `worklet.js` only plays blocks made elsewhere. Nothing published runs a `Process` inside the worklet: the exported functions, the module, the views of its memory. | `web/src/lib.rs`, and `worklet.js` in [`crates/blueprint-web/page`](../../crates/blueprint-web/page/). |
+| `aethergate-web` has no clock for what is heard. Browsers answer this differently: WebKit leaves the output latency out of `getOutputTimestamp`, and Chrome says 0 at first and jumps by some milliseconds under load. | `clockReading` and `heardFrame` in [`crates/blueprint-web/page/sound.js`](../../crates/blueprint-web/page/sound.js). |
 | `procession` cannot say which step or note sounds on a frame. `playhead_at` gives the first tick at or *after* a frame. At a slow tempo there are frames with no tick, so using it directly puts a light one frame early. | `Control::step_at` in `engine.rs`. |
 | `procession` takes a new timeline by building it from `Vec`s, so in a worklet every edit allocates on the audio thread, between callbacks. | It is accepted, and said above. |
 | There is no phone app yet: iOS and Android need their own entry points. | The web page works in a phone's browser. The library has no platform code, so an app can reuse it as it is. |

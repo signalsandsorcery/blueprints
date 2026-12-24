@@ -1,0 +1,13 @@
+[package]
+name = "blueprint-web"
+description = "What the blueprints' web pages share: announcing steps to the page ahead of the audio, and building a page as one HTML file."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
