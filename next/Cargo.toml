@@ -2,6 +2,7 @@
 [workspace]
 resolver = "3"
 members = [
+    "07-looper",
     "08-pedalboard",
     "08-pedalboard/web",
     "09-plugin-host",
