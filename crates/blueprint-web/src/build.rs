@@ -44,7 +44,7 @@ fn run(web: &Path, library: &str, name: &str) -> Result<(), String> {
 
     let wasm = compile(web, library)?;
     let app = both("sound.js", "app.js")?;
-    let app = match text(web, "app.js")?.contains("Glyphwork.") {
+    let app = match text(web, "app.js")?.contains("Glyphwork") {
         true => format!("{}\n{app}", text(shared, "glyphwork.js")?),
         false => app,
     };

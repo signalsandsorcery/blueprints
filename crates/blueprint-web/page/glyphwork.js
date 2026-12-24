@@ -1,26 +1,41 @@
-/* Glyphwork 0.1.0, MIT, https://github.com/signalsandsorcery/glyphwork-audio-ui. Built by scripts/build.mjs from sources a83b6bd5157afe67b8540ba0db883cec250551273f0d14535b08f63efebd20fe */
+/* Glyphwork 0.1.0, MIT, https://github.com/signalsandsorcery/glyphwork-audio-ui. Built by scripts/build.mjs from sources 6a6435f8032ce418f83ccdc979cc5965d23f2d8328a0b1032a8ddf0a2815c71d */
 var Glyphwork = (() => {
 "use strict";
 const slider = (() => {
-/**
- * A slider: the browser's own range input, with its value as text beside it.
- * The input keeps what the browser gives it: arrow, Page, Home and End keys, touch, and its role for screen readers.
- */
 /** Two presses this close in time are one double press. */
 const DOUBLE_MS = 350;
+/** With a scale the input knows no steps of its own: what an arrow and a Page key move. */
+const ARROW = 0.01;
+const PAGE = 0.1;
 /**
  * Makes `input`, an `<input type="range">` with its `min`, `max` and `step`, a slider that writes its value to `output`.
  * How far it is filled is the style property `--fill`, from 0% to 100%, for the track's background.
  */
 function bindSlider(input, output, options) {
-    const { unit, home, format = String, onInput, onEnd } = options;
+    const { unit, home, format = String, scale, onInput, onEnd } = options;
     let chosen = false; // since the last end
+    const range = () => [Number(input.min || 0), Number(input.max || 100)];
+    const [min, max] = range();
+    const step = Number(input.step || 1); // not a number for "any"
+    let kept = Number(input.value);
+    if (scale)
+        Object.assign(input, { min: "0", max: "1", step: "0.0001" });
+    /** Within the range and on the steps that the input had. */
+    const onStep = (value) => {
+        const near = step > 0 ? min + Math.round((value - min) / step) * step : value;
+        return Number(Math.min(max, Math.max(min, near)).toPrecision(12));
+    };
+    /** The value at the place where the input is. */
+    const read = () => (scale ? onStep(scale.value(Number(input.value))) : Number(input.value));
     const show = (value) => {
-        input.value = String(value);
-        // The input keeps the value within its range and on its steps.
-        const kept = Number(input.value);
-        const [min, max] = [Number(input.min || 0), Number(input.max || 100)];
-        input.style.setProperty("--fill", `${max > min ? (100 * (kept - min)) / (max - min) : 0}%`);
+        kept = scale ? onStep(value) : value;
+        input.value = String(scale ? scale.place(kept) : value);
+        // Without a scale the input keeps the value within its range and on its steps.
+        if (!scale)
+            kept = Number(input.value);
+        const [low, high] = range(); // a page may change them
+        const place = high > low ? (Number(input.value) - low) / (high - low) : 0;
+        input.style.setProperty("--fill", `${100 * place}%`);
         const small = input.ownerDocument.createElement("small");
         small.textContent = unit;
         output.replaceChildren(`${format(kept)} `, small);
@@ -29,34 +44,59 @@ function bindSlider(input, output, options) {
     const choose = (value) => {
         show(value);
         chosen = true;
-        onInput(Number(input.value));
+        onInput(kept);
     };
     const end = () => {
         if (!chosen)
             return;
         chosen = false;
-        onEnd?.(Number(input.value));
+        onEnd?.(kept);
     };
-    input.addEventListener("input", () => choose(Number(input.value)));
+    input.addEventListener("input", () => {
+        // The input stays where the hand is, also between two steps of the value.
+        const hand = input.value;
+        if (!scale || read() !== kept)
+            choose(read());
+        if (scale)
+            input.value = hand;
+    });
     // The browser says "change" when the hand lets go, and not when the scrolling page took the finger away.
     input.addEventListener("change", end);
     input.addEventListener("pointercancel", end);
+    if (scale) {
+        input.addEventListener("keydown", (event) => {
+            const way = { ArrowRight: ARROW, ArrowUp: ARROW, ArrowLeft: -ARROW, ArrowDown: -ARROW, PageUp: PAGE, PageDown: -PAGE }[event.key];
+            if (!way || event.ctrlKey || event.metaKey || event.altKey)
+                return;
+            event.preventDefault();
+            const next = onStep(scale.value(Math.min(1, Math.max(0, scale.place(kept) + way))));
+            // At least one step, where the steps are wider than the way.
+            const to = next === kept ? onStep(kept + Math.sign(way) * (step || 0)) : next;
+            if (to === kept)
+                return;
+            choose(to);
+            end();
+        });
+    }
     if (home !== undefined) {
         // By pointers and not by "dblclick" or "click": a finger on a range input makes neither. A press that dragged is no press.
-        let last = { at: -Infinity, x: 0 };
-        let down = 0;
-        input.addEventListener("pointerdown", (event) => { down = event.clientX; });
+        const never = { at: -Infinity, x: 0, y: 0 };
+        let last = never;
+        let down = { x: 0, y: 0 };
+        const near = (a, b, way) => Math.abs(a.x - b.x) < way && Math.abs(a.y - b.y) < way;
+        input.addEventListener("pointerdown", (event) => { down = { x: event.clientX, y: event.clientY }; });
         input.addEventListener("pointerup", (event) => {
-            const still = Math.abs(event.clientX - down) < 6;
-            const again = still && event.timeStamp - last.at < DOUBLE_MS && Math.abs(event.clientX - last.x) < 24;
-            last = again || !still ? { at: -Infinity, x: 0 } : { at: event.timeStamp, x: event.clientX };
+            const up = { at: event.timeStamp, x: event.clientX, y: event.clientY };
+            const still = near(up, down, 6);
+            const again = still && up.at - last.at < DOUBLE_MS && near(up, last, 24);
+            last = again || !still ? never : up;
             if (!again)
                 return;
             choose(home);
             end();
         });
     }
-    show(Number(input.value));
+    show(kept);
     return { show };
 }
 return { bindSlider };
@@ -296,6 +336,171 @@ function bindKeyboard(element, options) {
 }
 return { keyLayout, bindKeyboard };
 })();
+const scale = (() => {
+/** Equal ways are equal ratios, as the ear hears frequency: from 20 to 20000 the middle is 632. Both ends are above 0. */
+function ratioScale(low, high) {
+    const all = Math.log(high / low);
+    return { place: (value) => Math.log(value / low) / all, value: (place) => low * Math.exp(place * all) };
+}
+return { ratioScale };
+})();
+const knob = (() => {
+/**
+ * A knob: the same range input as the slider's, drawn round and turned by dragging up and down.
+ * Keys, the double press, the text beside it and what a screen reader says are the slider's.
+ */
+const { bindSlider } = slider;
+/** So many pixels of dragging are the whole way from one end to the other; ten times as many with Shift. */
+const WAY = 200;
+const FINE = 0.1;
+const KNOB = 'input[data-glyphwork="knob"][data-glyphwork]';
+const STYLE = `
+${KNOB} {
+  appearance: none; -webkit-appearance: none; box-sizing: border-box; margin: 0; padding: 0; border: 0; border-radius: 50%;
+  width: var(--knob-size, 56px); height: var(--knob-size, 56px); touch-action: none; cursor: ns-resize;
+  background:
+    conic-gradient(from 221.4deg, transparent calc(var(--fill) * 0.75), var(--knob-mark, #f4f6f8) 0 calc(var(--fill) * 0.75 + 2%), transparent 0),
+    radial-gradient(closest-side, var(--knob-body, #333a43) 76%, transparent 78%),
+    conic-gradient(from 225deg, var(--knob-fill, #78b9c4) calc(var(--fill) * 0.75), var(--knob-track, #55606c) 0 75%, transparent 0);
+}
+${KNOB}::-webkit-slider-runnable-track { appearance: none; -webkit-appearance: none; background: none; border: 0; }
+${KNOB}::-webkit-slider-thumb { appearance: none; -webkit-appearance: none; width: 0; height: 0; opacity: 0; }
+${KNOB}::-moz-range-track, ${KNOB}::-moz-range-progress { background: none; border: 0; }
+${KNOB}::-moz-range-thumb { width: 0; height: 0; opacity: 0; }
+`;
+/**
+ * Makes `input`, an `<input type="range">` with its `min`, `max` and `step`, a knob. The call is the slider's, so that one can take
+ * the other's place. Its look is in the style properties `--knob-size` (56px), `--knob-fill`, `--knob-track`, `--knob-body` and `--knob-mark`.
+ */
+function bindKnob(input, output, options) {
+    const page = input.ownerDocument;
+    if (!page.querySelector("style[data-glyphwork=knob]")) {
+        const style = page.createElement("style");
+        style.dataset.glyphwork = "knob";
+        style.textContent = STYLE;
+        page.head.append(style);
+    }
+    input.dataset.glyphwork = "knob";
+    const slider = bindSlider(input, output, options);
+    /** The finger that turns, where it was last, and where it has turned the knob to, between the steps too. */
+    let hand = null;
+    const say = (what) => { input.dispatchEvent(new Event(what, { bubbles: true })); };
+    input.addEventListener("pointerdown", (event) => {
+        if (event.button || hand)
+            return;
+        input.focus({ preventScroll: true });
+        input.setPointerCapture(event.pointerId);
+        hand = { id: event.pointerId, y: event.clientY, at: Number(input.value), turned: false };
+    });
+    input.addEventListener("pointermove", (event) => {
+        if (hand?.id !== event.pointerId)
+            return;
+        const [min, max, was] = [Number(input.min || 0), Number(input.max || 100), input.value];
+        const way = ((hand.y - event.clientY) / WAY) * (event.shiftKey ? FINE : 1);
+        hand.y = event.clientY;
+        hand.at = Math.min(max, Math.max(min, hand.at + way * (max - min)));
+        input.value = String(hand.at);
+        if (input.value === was)
+            return;
+        hand.turned = true;
+        say("input");
+    });
+    const release = (event) => {
+        if (hand?.id !== event.pointerId)
+            return;
+        const { turned } = hand;
+        hand = null;
+        if (turned)
+            say("change");
+    };
+    for (const type of ["pointerup", "pointercancel", "lostpointercapture"])
+        input.addEventListener(type, release);
+    // Otherwise the browser moves the input itself, to where it was pressed.
+    for (const type of ["mousedown", "touchstart"])
+        input.addEventListener(type, (event) => event.preventDefault(), { passive: false });
+    return slider;
+}
+return { bindKnob };
+})();
+const line = (() => {
+/** Draws values as one line from left to right: a wave, or a filter's curve. */
+/**
+ * Makes `canvas` a view of one line. Its size comes from the page's style, and it is sharp on dense screens. The colours are the
+ * style properties `--line` and `--line-grid`. What it shows is for the eye only: give the canvas a label that says it in words.
+ */
+function bindLine(canvas, options) {
+    const { low, high, zero, marks = [] } = options;
+    const window = canvas.ownerDocument.defaultView;
+    const pen = canvas.getContext("2d");
+    let last = null;
+    let waits = false;
+    const draw = () => {
+        waits = false;
+        const dense = window.devicePixelRatio || 1;
+        const [width, height] = [Math.round(canvas.clientWidth * dense), Math.round(canvas.clientHeight * dense)];
+        if (!width || !height)
+            return;
+        if (canvas.width !== width)
+            canvas.width = width;
+        if (canvas.height !== height)
+            canvas.height = height;
+        const style = window.getComputedStyle(canvas);
+        const colour = (name, other) => style.getPropertyValue(name).trim() || other;
+        const thick = 2 * dense;
+        /** Half a line's width stays free, so that the highest value is not cut. */
+        const y = (value) => {
+            const place = (Math.min(high, Math.max(low, value)) - low) / (high - low);
+            return height - thick / 2 - place * (height - thick);
+        };
+        pen.clearRect(0, 0, width, height);
+        pen.fillStyle = colour("--line-grid", "#55606c");
+        const thin = Math.max(1, Math.round(dense));
+        for (const mark of marks)
+            pen.fillRect(Math.round(mark * (width - thin)), 0, thin, height);
+        if (zero !== undefined)
+            pen.fillRect(0, Math.round(y(zero) - thin / 2), width, thin);
+        if (!last?.length)
+            return;
+        pen.strokeStyle = colour("--line", "#78b9c4");
+        pen.lineWidth = thick;
+        pen.lineJoin = "round";
+        pen.beginPath();
+        let joined = false;
+        last.forEach((value, i) => {
+            // Silence in decibels is -Infinity and lies at the lower edge. What is no number leaves a hole.
+            if (Number.isNaN(value)) {
+                joined = false;
+                return;
+            }
+            const x = last.length > 1 ? (i * width) / (last.length - 1) : 0;
+            if (joined)
+                pen.lineTo(x, y(value));
+            else
+                pen.moveTo(x, y(value));
+            joined = true;
+        });
+        pen.stroke();
+    };
+    /** However often it is asked, it draws once for each picture of the screen. */
+    const ask = () => {
+        if (waits)
+            return;
+        waits = true;
+        window.requestAnimationFrame(draw);
+    };
+    new window.ResizeObserver(ask).observe(canvas);
+    ask();
+    return {
+        show(values) {
+            if (last?.length !== values.length)
+                last = new Float32Array(values.length);
+            last.set(values);
+            ask();
+        },
+    };
+}
+return { bindLine };
+})();
 const index = (() => {
 /**
  * Glyphwork: generic audio UI primitives — data in, intentions out.
@@ -360,7 +565,7 @@ function meterFillRatio(linear, floorDb = -60) {
 function formatTransport(state) {
     return `${state.bar}.${state.beat} @ ${state.bpm.toFixed(1)} BPM`;
 }
-return { ...slider, ...keyboard, isStemAudiblyActive, triggerPadStatus, downsamplePeaks, linearToDbfs, meterFillRatio, formatTransport };
+return { ...slider, ...keyboard, ...scale, ...knob, ...line, isStemAudiblyActive, triggerPadStatus, downsamplePeaks, linearToDbfs, meterFillRatio, formatTransport };
 })();
 return index;
 })();
