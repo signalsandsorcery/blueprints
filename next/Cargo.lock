@@ -1464,6 +1464,33 @@ dependencies = [
 ]
 
 [[package]]
+name = "tempo-track"
+version = "0.1.0"
+dependencies = [
+ "aethergate 0.1.0",
+ "blueprint-testkit",
+ "cantrips 0.6.0",
+ "cantrips-synth",
+ "orrery-time",
+ "procession 0.1.0 (registry+https://github.com/rust-lang/crates.io-index)",
+ "runecraft-core",
+ "runecraft-rt",
+ "scriptorium-codec 0.1.0",
+]
+
+[[package]]
+name = "tempo-track-web"
+version = "0.1.0"
+dependencies = [
+ "aethergate-web 0.1.0",
+ "blueprint-testkit",
+ "blueprint-web",
+ "orrery-time",
+ "runecraft-rt",
+ "tempo-track",
+]
+
+[[package]]
 name = "thiserror"
 version = "1.0.69"
 source = "registry+https://github.com/rust-lang/crates.io-index"
