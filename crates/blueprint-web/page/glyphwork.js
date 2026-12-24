@@ -1,4 +1,4 @@
-/* Glyphwork 0.1.0, MIT, https://github.com/signalsandsorcery/glyphwork-audio-ui. Built by scripts/build.mjs from sources 3646ab1e186dfc33745cca1e612552a721430d0e74fe06781b6e44fcac3a9c0e */
+/* Glyphwork 0.1.0, MIT, https://github.com/signalsandsorcery/glyphwork-audio-ui. Built by scripts/build.mjs from sources f9dfa5ea4cba04fe405895c95079f4cdccff6f6cda34742276fc97279b1a9ea7 */
 var Glyphwork = (() => {
 "use strict";
 const piano_roll = (() => {
@@ -965,7 +965,7 @@ function bindCurve(host, on, options) {
     };
     /** The browser asks before the first move whether the page may scroll: not with a point under the finger. */
     const touch = (event) => {
-        if (event.touches.length === 1 && near(spot(event.touches[0]), FINGER) !== null)
+        if (event.cancelable && event.touches.length === 1 && near(spot(event.touches[0]), FINGER) !== null)
             event.preventDefault();
     };
     const hover = (event) => {
@@ -1145,9 +1145,11 @@ function pullUpright(input, way, signal) {
     };
     for (const type of ["pointerup", "pointercancel", "lostpointercapture"])
         input.addEventListener(type, release, { signal });
-    // Otherwise the browser moves the input itself, to where it was pressed.
+    // Otherwise the browser moves the input itself, to where it was pressed. A touch that catches the page while it still
+    // scrolls cannot be stopped, and asking for it only fills the console.
     for (const type of ["mousedown", "touchstart"])
-        input.addEventListener(type, (event) => event.preventDefault(), { passive: false, signal });
+        input.addEventListener(type, (event) => { if (event.cancelable)
+            event.preventDefault(); }, { passive: false, signal });
 }
 return { oneStyle, bareRange, pullUpright };
 })();
