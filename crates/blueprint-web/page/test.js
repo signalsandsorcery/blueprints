@@ -35,8 +35,8 @@ async function render(rate, seconds, messages) {
   const offline = new OfflineAudioContext(2, Math.ceil(rate * seconds), rate);
   const node = await engineIn(offline, messages);
   const lights = [];
-  // A browser may render before the worklet is there, and then the first blocks are silent. So ask it something that
-  // changes nothing, and stand at the first frame until it has answered.
+  // A browser may render before the worklet is there, and then the first blocks are silent. So stand at the first
+  // frame until it has answered the messages it begins with.
   const answered = new Promise((done) => {
     node.port.onmessage = ({ data }) => {
       if (data.frame !== undefined) lights.push(data);
@@ -44,7 +44,6 @@ async function render(rate, seconds, messages) {
     };
     setTimeout(done, 2000);
   });
-  node.port.postMessage({});
   // Some browsers make the worklet only once the rendering has begun. Those that cannot stand still have made it before.
   if (offline.suspend) offline.suspend(0).then(() => answered).then(() => offline.resume());
   else await answered;
