@@ -3,8 +3,11 @@
 A drum machine small enough to read in one sitting, built only from Signals & Sorcery crates on crates.io.
 
 - Eight pads: kick, snare, closed hat, open hat, clap, two toms, rim.
-- Eight samples for each pad. Three kits are made of them (acoustic, electronic, hip hop), and a fourth is synthesized.
-- Shuffle gives one drum, or all of them, another sound while the steps stay. Undo goes back.
+- Five styles: rock, house, hip hop, swing and seven. A style brings its beat, tempo and swing, and the kit that suits it.
+- Eight samples for each pad. Three kits are made of them (acoustic, electronic, trap), and a fourth is synthesized. A kit
+  changes the sounds alone.
+- Shuffle gives one drum, or all of them, another sound while the steps stay.
+- Undo takes back every change of the beat and of the sounds, so that a style never costs you a beat of your own.
 - One bar of sixteenth-note steps, each off, a hit or an accent.
 - Swing from 50 % (straight) to 75 %.
 - 4/4 or 7/8.
@@ -41,7 +44,7 @@ Stable Audio 3. [Which ones, and their prompts](samples/README.md).
 
 ### The app's own part
 
-- **What makes it a drum machine:** eight pads and sixteen steps, the choice of kits, Shuffle and Undo, the synthesized
+- **What makes it a drum machine:** eight pads and sixteen steps, the styles and the kits, Shuffle and Undo, the synthesized
   kit, the terminal and the page.
 - **Swing**, because the sequencer has none: arithmetic on ticks in [`src/pattern.rs`](src/pattern.rs). A candidate for
   `procession`.
@@ -60,6 +63,7 @@ From the repository root (see the [root README](../../README.md) for what to ins
 
 ```sh
 cargo run --release -p all-platform-drum-machine                       # play; type commands
+cargo run --release -p all-platform-drum-machine -- --style hiphop
 cargo run --release -p all-platform-drum-machine -- --tempo 96 --swing 62
 cargo run --release -p all-platform-drum-machine -- --meter 7/8 --kit electronic
 cargo run --release -p all-platform-drum-machine -- --seconds 10       # play ten seconds, report, exit
@@ -80,10 +84,11 @@ hat     x . x . x . x . x . x . x . x .
 > clap 7            toggle step 7 of the clap: off, hit, accent, off
 > kick 3 X          set step 3 of the kick to an accent (X accent, x hit, . off)
 > hat xxxxxxxxxxxxxxxx
-> kit hiphop        acoustic, electronic, hiphop or synth
+> style house       rock, house, hiphop, swing or seven: beat, tempo, swing and kit
+> kit trap          acoustic, electronic, trap or synth: only the sounds
 > shuffle snare     another sound for the snare
 > shuffle           another sound for every drum
-> undo              back to the sounds before
+> undo              back to the beat and the sounds before
 > tempo 96.5
 > swing 62
 > meter 7/8
@@ -107,9 +112,13 @@ cargo run --release -p drum-machine-web         # writes web/dist/drum-machine.h
 The result is one HTML file of 3.2 MB with everything in it, the samples included (1.9 MB if the host compresses it). Put it on any web host that serves `https`, or
 double-click it. It loads nothing from anywhere and sends nothing.
 
+- **Style** changes the beat with its tempo and swing, and the kit with it. While it plays, the new beat goes on from where the
+  bar is. **Drum sounds** changes the kit alone, and the beat stays.
 - Press a step once for a hit, again for an accent, a third time for off. A phone shows a bar as two lines of eight.
 - The crossed arrows beside a drum are Shuffle: another sound for it. You hear it at the drum's next step, or at once if
-  nothing plays. It is never one of the last four. **Undo** goes back up to 50 choices.
+  nothing plays. It is never one of the last four.
+- **Undo** takes back the last change of the beat or of the sounds, up to 200 of them: a step, a slider, Clear, a style, a
+  kit, a Shuffle. A style over a beat you drew says so, and Undo brings yours back with its sounds.
 - Space plays and stops, `1` to `8` strike the drums, Shift and `1` to `8` shuffle them, the arrow keys and Enter work the grid. Every step has a name for
   screen readers.
 - The beat and its sounds are kept when the page is closed. The page's address holds them too, so **Copy link** shares
@@ -149,6 +158,9 @@ works the real controls and measures what the worklet put out; the loudspeaker s
 | Check | What it proves |
 | --- | --- |
 | Exact frames | Steps clicked into the grid, rendered with each kit in its own tempo, swing, meter and sample rate. The output minus each sound pasted at its frame, worked out in the test from the tempo alone, leaves nothing (6e-8). One hit moved by one frame leaves 0.13 or more, so the check can see it. |
+| Styles and kits | While it plays, every style and every kit is pressed. After a style the grid differs, its kit is lit, one bar taken at the last point before the loudspeaker differs from the bar before, step by step in the lows and the highs, and is the same as that style made alone. The light leaves no step out. After a kit the sound differs in the same way and the grid stays. |
+| Undo | A beat drawn by hand comes back after a style, on the page and in the sound. Steps, sliders, meter, Clear, styles and kits are taken back one by one. |
+| Old links | Links from the time when Hip hop was the name of a kit open the same beat with the same sounds. |
 | Shuffle | 48 presses never bring back one of a drum's last four sounds and never touch another drum. Undo goes back through all of them. The link holds the sounds. |
 | The light's frames | The frame sent with each step is that same frame. |
 | Light and sound | While it plays, a second worklet notes the frame each sound starts on. In every picture drawn the light is on the step that is heard. It is never ahead, and behind by at most one picture and 10 ms (measured: 18 to 24 ms in all, at 60 pictures a second). It takes the browser's word for the loudspeaker's delay. |
@@ -189,6 +201,7 @@ Start reading at [`src/engine.rs`](src/engine.rs). It is the whole design in one
 | File | What it holds | Crates |
 | --- | --- | --- |
 | [`src/kit.rs`](src/kit.rs) | The samples and the kits, and the kit made with plain arithmetic | `scriptorium-codec`, `cantrips` |
+| [`src/style.rs`](src/style.rs) | The styles: a beat and its kit | none |
 | [`src/shuffle.rs`](src/shuffle.rs) | Which sound comes next, and Undo | none |
 | [`src/pattern.rs`](src/pattern.rs) | Steps, swing and meter, as a timeline | `procession`, `orrery-time` |
 | [`src/engine.rs`](src/engine.rs) | The control side, the audio side and the ring between them | `procession`, `cantrips`, `runecraft-core`, `aethergate` |
@@ -245,7 +258,7 @@ same on Windows 11 and Windows Server (x86_64), Ubuntu (x86_64) and macOS (Apple
 | Synth | `af8f2daf325b861f` |
 | Acoustic | `a9ed2f450c75c379` |
 | Electronic | `b372f1dc8942f0ac` |
-| Hip hop | `7024533567ce93a7` |
+| Trap | `7024533567ce93a7` |
 
 If this check fails on your machine, that is worth an issue, with your platform in it.
 

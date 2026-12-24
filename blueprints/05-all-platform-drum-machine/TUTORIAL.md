@@ -259,10 +259,12 @@ while let Some(done) = by_hand.pop() {
 }
 ```
 
-**Hear it.** Type `shuffle snare`, `shuffle`, `undo` or `kit electronic` while it plays:
+A style is nothing new to the engine: it is a pattern from step 2 and eight numbers, sent one after the other.
+
+**Hear it.** Type `shuffle snare`, `shuffle`, `undo`, `kit electronic` or `style house` while it plays:
 
 ```sh
-cargo run --release -p all-platform-drum-machine -- --kit hiphop
+cargo run --release -p all-platform-drum-machine -- --style hiphop
 ```
 
 ## Step 9: the same engine in a web page

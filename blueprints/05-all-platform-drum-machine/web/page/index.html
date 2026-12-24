@@ -15,7 +15,10 @@
 <main class="machine">
   <header>
     <h1>Drum machine</h1>
-    <div class="beats" id="beats" role="group" aria-label="Starting patterns"></div>
+    <div class="choice">
+      <p id="beatsLabel">Style <small>beat and sounds</small></p>
+      <div class="beats" id="beats" role="group" aria-labelledby="beatsLabel"></div>
+    </div>
   </header>
 
   <section class="controls" aria-label="Controls">
@@ -43,7 +46,10 @@
   </section>
 
   <section class="sounds" aria-label="Sounds">
-    <div class="kits" id="kits" role="group" aria-label="Kit"></div>
+    <div class="choice">
+      <p id="kitsLabel">Drum sounds <small>the beat stays</small></p>
+      <div class="kits" id="kits" role="group" aria-labelledby="kitsLabel"></div>
+    </div>
     <button id="shuffleAll">Shuffle all</button>
     <button id="undo">Undo</button>
   </section>

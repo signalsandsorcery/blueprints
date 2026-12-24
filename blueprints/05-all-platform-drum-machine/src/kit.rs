@@ -97,12 +97,13 @@ pub type Sounds = [u8; PADS];
 pub const KITS: [(&str, Sounds); 4] = [
     ("acoustic", [1; PADS]),
     ("electronic", [2; PADS]),
-    ("hiphop", [3; PADS]),
+    ("trap", [3; PADS]),
     ("synth", [SYNTH; PADS]),
 ];
 
-/// The kit with this name.
+/// The kit with this name. `trap` was called `hiphop` before there was a style of that name, and still answers to it.
 pub fn kit_named(name: &str) -> Option<Sounds> {
+    let name = if name == "hiphop" { "trap" } else { name };
     KITS.iter().find(|(n, _)| *n == name).map(|(_, s)| *s)
 }
 
@@ -391,6 +392,7 @@ mod tests {
     #[test]
     fn a_kit_is_chosen_by_name_and_every_sound_is_different() {
         assert_eq!(kit_named("electronic"), Some([2; PADS]));
+        assert_eq!(kit_named("hiphop"), kit_named("trap"));
         assert_eq!(kit_named("jazz"), None);
         let mut kit = Kit::new(48_000).unwrap();
         for pad in 0..PADS {
