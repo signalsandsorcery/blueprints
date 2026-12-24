@@ -15,10 +15,7 @@
 use std::sync::mpsc;
 
 use aethergate::{Granted, Io, Offline, Process};
-use leyline::{
-    Change, CompileError, Config, ConnectOptions, Control, Description, NodeId, SendError, Time,
-    When,
-};
+use leyline::{Change, CompileError, Config, Control, Description, NodeId, SendError, Time, When};
 
 use crate::module::Part;
 use crate::patch::{Id, MOST_CABLES, MOST_MODULES, Module, OUT, Patch, way};
@@ -49,20 +46,20 @@ fn node(id: Id) -> NodeId {
     NodeId(id.0.into())
 }
 
-/// The whole patch in the graph's own terms. `fade` says whether its new cables fade in.
-fn describe(patch: &Patch, fade: bool) -> Description<Part> {
-    let options = ConnectOptions::new().with_fade(fade);
+/// The whole patch in the graph's own terms. `first` says whether it is the first one of this engine.
+fn describe(patch: &Patch, first: bool) -> Description<Part> {
     let mut graph = Description::new();
     for module in patch.modules() {
-        graph.add(node(module.id), Part(module.kind));
+        let kind = module.kind;
+        graph.add(node(module.id), Part { kind, first });
         for (knob, value) in (0..).zip(&module.values) {
             graph.set_initial_param(node(module.id), knob, *value);
         }
     }
     for (from, to) in patch.cables() {
-        graph.connect_with(node(*from).port(0), node(*to).port(0), options);
+        graph.connect(node(*from).port(0), node(*to).port(0));
     }
-    graph.connect_output_with(node(OUT).port(0), 0, options);
+    graph.connect_output(node(OUT).port(0), 0);
     graph
 }
 
@@ -100,8 +97,7 @@ impl Bay {
                     .eq(next.modules().iter().map(|m| m.id))
         };
         if !self.told.as_ref().is_some_and(same) {
-            // The first patch meets silence, so it needs no fade: each oscillator begins softly by itself.
-            let graph = describe(&next, self.told.is_some());
+            let graph = describe(&next, self.told.is_none());
             match self.engine.publish(graph, When::Asap).map_err(|e| e.error) {
                 Ok(_) => {}
                 Err(CompileError::FadeCapacity { .. } | CompileError::PlanPoolExhausted) => {
