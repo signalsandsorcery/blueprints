@@ -7,6 +7,8 @@ members = [
     "09-plugin-host",
     "19-patch-bay",
     "19-patch-bay/web",
+    "20-demo-tape",
+    "20-demo-tape/web",
     "21-song-inspector",
     "21-song-inspector/web",
     "22-plugin-clinic",

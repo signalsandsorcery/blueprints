@@ -12,12 +12,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "aethergate"
+version = "0.2.0"
+source = "git+https://github.com/signalsandsorcery/aethergate-audio-platform?rev=bb4c5d5aa66c65e90a5470eccee3b5b691cfb02e#bb4c5d5aa66c65e90a5470eccee3b5b691cfb02e"
+dependencies = [
+ "runecraft-core",
+]
+
+[[package]]
 name = "aethergate-cpal"
 version = "0.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8620b265dee457fc5b02081ab3a30a03e912a87a737799b6741dcf4df30bdb9e"
 dependencies = [
- "aethergate",
+ "aethergate 0.1.0",
+ "cpal",
+ "runecraft-rt",
+]
+
+[[package]]
+name = "aethergate-cpal"
+version = "0.2.0"
+source = "git+https://github.com/signalsandsorcery/aethergate-audio-platform?rev=bb4c5d5aa66c65e90a5470eccee3b5b691cfb02e#bb4c5d5aa66c65e90a5470eccee3b5b691cfb02e"
+dependencies = [
+ "aethergate 0.2.0",
  "cpal",
  "runecraft-rt",
 ]
@@ -28,7 +46,15 @@ version = "0.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "622e395cb356f189a4015878d00f25c0bb0f5fe3d5577b617525cf2979865ddb"
 dependencies = [
- "aethergate",
+ "aethergate 0.1.0",
+]
+
+[[package]]
+name = "aethergate-web"
+version = "0.2.0"
+source = "git+https://github.com/signalsandsorcery/aethergate-audio-platform?rev=bb4c5d5aa66c65e90a5470eccee3b5b691cfb02e#bb4c5d5aa66c65e90a5470eccee3b5b691cfb02e"
+dependencies = [
+ "aethergate 0.2.0",
 ]
 
 [[package]]
@@ -66,8 +92,8 @@ dependencies = [
 name = "arranger"
 version = "0.1.0"
 dependencies = [
- "aethergate",
- "aethergate-cpal",
+ "aethergate 0.1.0",
+ "aethergate-cpal 0.1.0",
  "blueprint-testkit",
  "cantrips 0.5.0 (git+https://github.com/signalsandsorcery/cantrips-audio-dsp?rev=01dbb434a370497dfe85cf21da0e8c8bc9e92e11)",
  "runecraft-core",
@@ -79,7 +105,7 @@ dependencies = [
 name = "arranger-web"
 version = "0.1.0"
 dependencies = [
- "aethergate-web",
+ "aethergate-web 0.1.0",
  "arranger",
  "blueprint-testkit",
  "blueprint-web",
@@ -96,8 +122,8 @@ checksum = "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53"
 name = "automation"
 version = "0.1.0"
 dependencies = [
- "aethergate",
- "aethergate-cpal",
+ "aethergate 0.1.0",
+ "aethergate-cpal 0.1.0",
  "blueprint-testkit",
  "cantrips 0.5.0 (git+https://github.com/signalsandsorcery/cantrips-audio-dsp?rev=01dbb434a370497dfe85cf21da0e8c8bc9e92e11)",
  "cantrips-synth",
@@ -112,7 +138,7 @@ dependencies = [
 name = "automation-web"
 version = "0.1.0"
 dependencies = [
- "aethergate-web",
+ "aethergate-web 0.1.0",
  "automation",
  "blueprint-testkit",
  "blueprint-web",
@@ -158,8 +184,8 @@ version = "0.1.0"
 name = "build-your-own-synth"
 version = "0.1.0"
 dependencies = [
- "aethergate",
- "aethergate-cpal",
+ "aethergate 0.1.0",
+ "aethergate-cpal 0.1.0",
  "blueprint-testkit",
  "cantrips-synth",
  "runecraft-core",
@@ -213,8 +239,8 @@ checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
 name = "clip-launcher"
 version = "0.1.0"
 dependencies = [
- "aethergate",
- "aethergate-cpal",
+ "aethergate 0.1.0",
+ "aethergate-cpal 0.1.0",
  "blueprint-testkit",
  "cantrips 0.5.0 (git+https://github.com/signalsandsorcery/cantrips-audio-dsp?rev=01dbb434a370497dfe85cf21da0e8c8bc9e92e11)",
  "orrery-time",
@@ -227,7 +253,7 @@ dependencies = [
 name = "clip-launcher-web"
 version = "0.1.0"
 dependencies = [
- "aethergate-web",
+ "aethergate-web 0.1.0",
  "blueprint-testkit",
  "blueprint-web",
  "clip-launcher",
@@ -312,6 +338,33 @@ name = "dasp_sample"
 version = "0.11.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0c87e182de0887fd5361989c677c4e8f5000cd9491d6d563161a8f3a5519fc7f"
+
+[[package]]
+name = "demo-tape"
+version = "0.1.0"
+dependencies = [
+ "aethergate 0.2.0",
+ "aethergate-cpal 0.2.0",
+ "blueprint-testkit",
+ "cantrips 0.5.0 (git+https://github.com/signalsandsorcery/cantrips-audio-dsp?rev=01dbb434a370497dfe85cf21da0e8c8bc9e92e11)",
+ "cantrips-synth",
+ "orrery-time",
+ "runecraft-core",
+ "runecraft-rt",
+ "scriptorium-codec 0.1.0",
+]
+
+[[package]]
+name = "demo-tape-web"
+version = "0.1.0"
+dependencies = [
+ "aethergate-web 0.2.0",
+ "blueprint-testkit",
+ "blueprint-web",
+ "demo-tape",
+ "runecraft-rt",
+ "scriptorium-codec 0.1.0",
+]
 
 [[package]]
 name = "digest"
@@ -549,7 +602,7 @@ name = "minstrel-engine"
 version = "0.1.0"
 source = "git+https://github.com/signalsandsorcery/minstrel-audio-player?rev=214a7995d22f23e9ef83e1f2dcd114c62751b250#214a7995d22f23e9ef83e1f2dcd114c62751b250"
 dependencies = [
- "aethergate",
+ "aethergate 0.1.0",
  "cantrips 0.5.0 (git+https://github.com/signalsandsorcery/cantrips-audio-dsp?rev=a3bfe54713906ad00043d6c82095a44d9afda2c8)",
  "orrery-time",
  "procession 0.1.0 (git+https://github.com/signalsandsorcery/procession-timeline-engine?rev=8e005f82209ea6bf1a75ba081ecdfa0a90239bf8)",
@@ -563,8 +616,8 @@ dependencies = [
 name = "mixer"
 version = "0.1.0"
 dependencies = [
- "aethergate",
- "aethergate-cpal",
+ "aethergate 0.1.0",
+ "aethergate-cpal 0.1.0",
  "blueprint-testkit",
  "cantrips 0.5.0 (git+https://github.com/signalsandsorcery/cantrips-audio-dsp?rev=01dbb434a370497dfe85cf21da0e8c8bc9e92e11)",
  "leyline-audio-graph",
@@ -576,7 +629,7 @@ dependencies = [
 name = "mixer-web"
 version = "0.1.0"
 dependencies = [
- "aethergate-web",
+ "aethergate-web 0.1.0",
  "blueprint-testkit",
  "blueprint-web",
  "mixer",
@@ -587,7 +640,7 @@ dependencies = [
 name = "my-synth-web"
 version = "0.1.0"
 dependencies = [
- "aethergate-web",
+ "aethergate-web 0.1.0",
  "blueprint-testkit",
  "blueprint-web",
  "build-your-own-synth",
@@ -780,8 +833,8 @@ checksum = "24cfaaa23468b481bff7b0040132e487af51473f7cb91b5470e1032d7656b6e8"
 name = "patch-bay"
 version = "0.1.0"
 dependencies = [
- "aethergate",
- "aethergate-cpal",
+ "aethergate 0.1.0",
+ "aethergate-cpal 0.1.0",
  "blueprint-testkit",
  "cantrips 0.5.0 (git+https://github.com/signalsandsorcery/cantrips-audio-dsp?rev=01dbb434a370497dfe85cf21da0e8c8bc9e92e11)",
  "cantrips-synth",
@@ -794,7 +847,7 @@ dependencies = [
 name = "patch-bay-web"
 version = "0.1.0"
 dependencies = [
- "aethergate-web",
+ "aethergate-web 0.1.0",
  "blueprint-testkit",
  "blueprint-web",
  "patch-bay",
@@ -805,8 +858,8 @@ dependencies = [
 name = "pedalboard"
 version = "0.1.0"
 dependencies = [
- "aethergate",
- "aethergate-cpal",
+ "aethergate 0.1.0",
+ "aethergate-cpal 0.1.0",
  "blueprint-testkit",
  "cantrips 0.5.0 (git+https://github.com/signalsandsorcery/cantrips-audio-dsp?rev=01dbb434a370497dfe85cf21da0e8c8bc9e92e11)",
  "leyline-audio-graph",
@@ -819,7 +872,7 @@ dependencies = [
 name = "pedalboard-web"
 version = "0.1.0"
 dependencies = [
- "aethergate-web",
+ "aethergate-web 0.1.0",
  "blueprint-testkit",
  "blueprint-web",
  "pedalboard",
@@ -830,8 +883,8 @@ dependencies = [
 name = "piano-roll"
 version = "0.1.0"
 dependencies = [
- "aethergate",
- "aethergate-cpal",
+ "aethergate 0.1.0",
+ "aethergate-cpal 0.1.0",
  "blueprint-testkit",
  "cantrips 0.5.0 (git+https://github.com/signalsandsorcery/cantrips-audio-dsp?rev=01dbb434a370497dfe85cf21da0e8c8bc9e92e11)",
  "orrery-time",
@@ -846,7 +899,7 @@ dependencies = [
 name = "piano-roll-web"
 version = "0.1.0"
 dependencies = [
- "aethergate-web",
+ "aethergate-web 0.1.0",
  "blueprint-testkit",
  "blueprint-web",
  "piano-roll",
@@ -879,8 +932,8 @@ dependencies = [
 name = "plugin-host"
 version = "0.1.0"
 dependencies = [
- "aethergate",
- "aethergate-cpal",
+ "aethergate 0.1.0",
+ "aethergate-cpal 0.1.0",
  "blueprint-testkit",
  "cantrips 0.5.0 (git+https://github.com/signalsandsorcery/cantrips-audio-dsp?rev=01dbb434a370497dfe85cf21da0e8c8bc9e92e11)",
  "runecraft-contracts",
@@ -1190,8 +1243,8 @@ checksum = "a45c9b37f353e2af7d6d19bee9af91fb0c46dec0cdf92fa014e882ee916cb56b"
 name = "song-from-text"
 version = "0.1.0"
 dependencies = [
- "aethergate",
- "aethergate-cpal",
+ "aethergate 0.1.0",
+ "aethergate-cpal 0.1.0",
  "blueprint-testkit",
  "cantrips-synth",
  "leyline-audio-graph",
