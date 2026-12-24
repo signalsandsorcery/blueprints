@@ -474,6 +474,11 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "20870f649af7073d53e38067b2a84312175d56ea15217e1b15bc83506ec50afb"
 
 [[package]]
+name = "leyline"
+version = "0.6.0"
+source = "git+https://github.com/signalsandsorcery/leyline-audio-graph?rev=d5df71f884b91dbc224404bc371f817584dfc416#d5df71f884b91dbc224404bc371f817584dfc416"
+
+[[package]]
 name = "leyline-audio-graph"
 version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -757,9 +762,20 @@ dependencies = [
  "blueprint-testkit",
  "cantrips",
  "cantrips-synth",
- "leyline-audio-graph",
+ "leyline",
  "runecraft-rt",
  "scriptorium-codec",
+]
+
+[[package]]
+name = "patch-bay-web"
+version = "0.1.0"
+dependencies = [
+ "aethergate-web",
+ "blueprint-testkit",
+ "blueprint-web",
+ "patch-bay",
+ "runecraft-rt",
 ]
 
 [[package]]

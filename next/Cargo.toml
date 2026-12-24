@@ -6,6 +6,7 @@ members = [
     "08-pedalboard/web",
     "09-plugin-host",
     "19-patch-bay",
+    "19-patch-bay/web",
     "21-song-inspector",
     "21-song-inspector/web",
     "22-plugin-clinic",
@@ -38,6 +39,7 @@ aethergate = "0.1.0"
 aethergate-cpal = "0.1.0"
 aethergate-web = "0.1.0"
 cantrips = "0.5.0"
+leyline = { git = "https://github.com/signalsandsorcery/leyline-audio-graph", rev = "d5df71f884b91dbc224404bc371f817584dfc416" }
 leyline-audio-graph = "0.2.0"
 orrery-time = "0.4.0"
 procession = "0.1.0"

@@ -1,4 +1,4 @@
-# Build a patch bay in eight steps
+# Build a patch bay in nine steps
 
 At the end you have modules that you join with cables while they sound. Each step adds one component and ends with
 something to hear or see.
@@ -68,7 +68,7 @@ cargo run --release -p patch-bay -- --render step.wav --at 3 "echo1 time=0.1875"
 
 ## Step 3: the graph
 
-Component: [`leyline-audio-graph`](https://crates.io/crates/leyline-audio-graph), an audio graph that can change while it runs.
+Component: [`leyline`](https://github.com/signalsandsorcery/leyline-audio-graph/tree/d5df71f884b91dbc224404bc371f817584dfc416/crates/leyline), an audio graph that can change while it runs.
 
 The graph wants to know three things of a module: its sockets, what it remembers, and how it fills a block. The answer to
 one more question is why rewiring does not disturb anything: may a module that is in the old description and in the new
@@ -78,7 +78,7 @@ From [`src/module.rs`](src/module.rs):
 
 ```rust
 fn compatible_with(&self, older: &Self) -> bool {
-    self.kind == older.kind
+    self.0 == older.0
 }
 ```
 
@@ -100,7 +100,7 @@ cargo run --release -p patch-bay -- --render step.wav --at 2 "osc1 x filter1" --
 
 ## Step 4: the turn
 
-Component: [`leyline-audio-graph`](https://crates.io/crates/leyline-audio-graph), its `publish`.
+Component: [`leyline`](https://github.com/signalsandsorcery/leyline-audio-graph/tree/d5df71f884b91dbc224404bc371f817584dfc416/crates/leyline), its `publish`.
 
 No code here adds a cable to a running graph. One function, called after each change and fifty times a second, compares
 the patch with what the graph was told last. If they differ, the graph gets all of it again. It works out what is new,
@@ -109,7 +109,7 @@ fades that, and the audio side takes it over between two blocks.
 From [`src/bay.rs`](src/bay.rs):
 
 ```rust
-let graph = describe(&next, self.told.is_none());
+let graph = describe(&next);
 match self.engine.publish(graph, When::Asap).map_err(|e| e.error) {
     Ok(_) => {}
     Err(CompileError::FadeCapacity { .. } | CompileError::PlanPoolExhausted) => {
@@ -120,8 +120,12 @@ match self.engine.publish(graph, When::Asap).map_err(|e| e.error) {
 The second arm is for a hand that is faster than the fades. Nothing is queued: the next turn looks again.
 
 One change needs care. Turn `filter1 > echo1` round to `echo1 > filter1`, and for 5 ms the fading cable and the new one
-are a circle. The graph would cut the old one at once, and you would hear it. So the bay lets the new cable wait until the
-old one has faded: read `held` in the same file.
+are a circle. The graph would cut the old one at once, and you would hear it. Its `would_cut` says so before anything is
+told, and the bay holds the new cables back for the 5 ms that the old one takes to fade: read `let_in` in the same file.
+
+It holds back all the new cables of that change, not only the one that turns round. The others are 5 ms late, which nobody
+hears. To find out which of them could go at once, the bay would have to ask the graph about each. In a large patch that
+takes longer than a block of sound lasts, and in a web page it is done where the sound is made.
 
 **See it.** The checks "a thousand moves" and "turned round" are about this step:
 
@@ -214,9 +218,42 @@ echo1 > out
 cargo run --release -p patch-bay -- --patch my.patch --render step.wav --at 4 "filter1 cutoff=3000"
 ```
 
+## Step 9: a web page
+
+Component: [`aethergate-web`](https://crates.io/crates/aethergate-web), loudspeakers in a browser.
+
+A page and a terminal can use the same words. The page tells each change as a line, once to a copy of the patch that it draws,
+and once to the one that sounds. Several lines that arrive between two blocks are one turn, so a cable that moves goes out
+and in at once.
+
+From [`web/src/lib.rs`](web/src/lib.rs):
+
+```rust
+        if m.news {
+            m.news = !m.bay.turn()?;
+        }
+```
+
+Undo is a list of older texts. Going back is going over to another patch, and every module that is in both plays on.
+
+From [`web/src/lib.rs`](web/src/lib.rs):
+
+```rust
+            *patch = Patch::from_text(text)?.in_place_of(patch);
+```
+
+**Hear it.**
+
+```sh
+cargo run --release -p patch-bay-web
+```
+
+It writes `19-patch-bay/web/dist/patch-bay.html`. Press Play, and pull the cable of Oscillator 2 over to Filter 1.
+
 ## What to change first
 
 - A module of your own: a line in `Kind`, its knobs, and a branch in `process`. A slow wave that opens a filter would need a
   second kind of cable: a parameter's own socket.
-- A page: `Patch::allows` answers whether a cable may be let go where the mouse is, and `Patch::to_text` keeps the patch.
+- A page of your own: `Patch::allows` answers whether a cable may be let go where the mouse is, and `Patch::to_text` keeps the
+  patch.
 - A mixer: several cables that meet are added up already, so a module with a level and a pan is all it takes.

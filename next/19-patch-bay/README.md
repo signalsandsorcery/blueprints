@@ -8,7 +8,8 @@ nothing clicks, nothing stops, and an echo goes on ringing after its input is go
 - Any module can feed several others, and several can feed one.
 - A cable fades in or out in 5 ms, and a knob glides to its new value in 20 ms.
 - A cable that would lead the sound in a circle is refused in words, with the way round: `echo1 > filter1 > echo1`.
-- You rewire it by typing: `osc1 > filter1` puts a cable in, `osc1 x filter1` takes it away.
+- In a terminal you rewire it by typing: `osc1 > filter1` puts a cable in, `osc1 x filter1` takes it away.
+- [In a web page](#run-it-in-a-browser) you drag cables from socket to socket, and Undo takes a change back while it plays.
 - A patch is a few lines of text. Save it, load it, or write one by hand.
 - A limiter is last: no sample leaves above -3 dBFS.
 - The audio callback never allocates. The app would stop if it did.
@@ -23,11 +24,12 @@ part** = a patch bay. Every component is a Rust crate that you can use in your o
 
 | Component | It gives | What it does here | Where |
 | --- | --- | --- | --- |
-| [`leyline-audio-graph`](https://crates.io/crates/leyline-audio-graph) 0.2.0 ([source](https://github.com/signalsandsorcery/leyline-audio-graph)) | An audio graph that can change while it runs | Runs the modules in the right order, adds up what meets in one socket, fades every cable that comes or goes, and keeps each module's memory through all of it. | [`src/bay.rs`](src/bay.rs) |
+| [`leyline`](https://github.com/signalsandsorcery/leyline-audio-graph/tree/d5df71f884b91dbc224404bc371f817584dfc416/crates/leyline) at `d5df71f` | An audio graph that can change while it runs | Runs the modules in the right order, adds up what meets in one socket, fades every cable that comes or goes, and keeps each module's memory through all of it. | [`src/bay.rs`](src/bay.rs) |
 | [`cantrips-synth`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/01dbb434a370497dfe85cf21da0e8c8bc9e92e11/crates/cantrips-synth) at `01dbb43` | A synth kit | The sound of the oscillator, its envelope and the filter, and the glide of every knob. | [`src/module.rs`](src/module.rs) |
 | [`cantrips`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/01dbb434a370497dfe85cf21da0e8c8bc9e92e11/crates/cantrips) at `01dbb43` | Effects | The echo, and the limiter at the way out. | [`src/module.rs`](src/module.rs) |
 | [`aethergate`](https://crates.io/crates/aethergate) 0.1.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | The audio callback | Is the one interface the bay is written for. It also runs it with no device, for WAV files and tests. | [`src/bay.rs`](src/bay.rs) |
 | [`aethergate-cpal`](https://crates.io/crates/aethergate-cpal) 0.1.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | Loudspeakers on a computer | Plays the bay on Windows, macOS and Linux. | [`src/main.rs`](src/main.rs) |
+| [`aethergate-web`](https://crates.io/crates/aethergate-web) 0.1.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | Loudspeakers in a browser | Plays the same bay in a web page. | [`web/src/lib.rs`](web/src/lib.rs) |
 | [`runecraft-rt`](https://crates.io/crates/runecraft-rt) 0.4.1 ([source](https://github.com/signalsandsorcery/runecraft-audio-core)) | A guard for the audio thread | Stops the program if the audio callback ever asks for memory. | [`src/main.rs`](src/main.rs) |
 | [`scriptorium-codec`](https://crates.io/crates/scriptorium-codec) 0.1.0 ([source](https://github.com/signalsandsorcery/scriptorium-audio-media)) | Audio files | Writes what the bay plays to a WAV file. | [`src/main.rs`](src/main.rs) |
 
@@ -69,6 +71,22 @@ While it plays, type a line and press Enter:
 
 An empty line stops it. It plays on Windows, macOS and Linux through the system's default output device.
 
+## Run it in a browser
+
+[`web/`](web/) is the same bay in a web page: drag a cable from socket to socket, pull one out of an input and put it somewhere
+else, or press it to take it away. A cable that cannot go in says why while it is still in your hand. Undo and Redo work while it
+plays, and the page keeps your patch for the next visit.
+
+```sh
+cargo run --release -p patch-bay-web         # writes 19-patch-bay/web/dist/patch-bay.html
+```
+
+The result is one HTML file with everything in it. Put it on any web host that serves `https`, or double-click it. The
+build also writes `web/dist/test.html`, the same page with one more button, which works the real controls and reports.
+
+`cargo test --release -p patch-bay-web` calls the engine's functions in the order the page does, rewires the bay 320 times, and
+counts that no callback asks for memory.
+
 ## The modules
 
 | Module | Knobs |
@@ -99,8 +117,9 @@ An empty line stops it. It plays on Windows, macOS and Linux through the system'
 | File | What it holds | Crates |
 | --- | --- | --- |
 | [`src/patch.rs`](src/patch.rs) | Modules, knobs, cables, commands, refusals | none |
-| [`src/module.rs`](src/module.rs) | The sound of each module | `cantrips-synth`, `cantrips`, `leyline-audio-graph` |
-| [`src/bay.rs`](src/bay.rs) | The turn, and both sides of the engine | `leyline-audio-graph`, `aethergate` |
+| [`src/module.rs`](src/module.rs) | The sound of each module | `cantrips-synth`, `cantrips`, `leyline` |
+| [`src/bay.rs`](src/bay.rs) | The turn, and both sides of the engine | `leyline`, `aethergate` |
+| [`web/src/lib.rs`](web/src/lib.rs) | The bay as functions a page can call | `aethergate-web` |
 | [`src/selftest.rs`](src/selftest.rs) | The headless checks | `aethergate` (offline), `blueprint-testkit` |
 | [`src/main.rs`](src/main.rs) | The terminal, the real device, the WAV file | `aethergate-cpal`, `runecraft-rt`, `scriptorium-codec` |
 
@@ -140,7 +159,7 @@ What this app needed and does not have. The first part is for the crates' owners
 | Gap | What the app does instead |
 | --- | --- |
 | `cantrips-synth` is not on crates.io. | The app is in `next/` and names it by a commit. |
-| When an order is turned round in one change, from `a > b` to `b > a`, `leyline-audio-graph` cuts the old cable without a fade, because the old and the new one together are a circle. It says so afterwards, in `PlanInfo::cut_edges`, but `Control::check` does not say so before. | `Bay::held` finds such a cable itself and puts it in when the old one has faded, 5 ms later. |
+| `leyline`'s `would_cut` is not in the version on crates.io, which is called `leyline-audio-graph`. It says beforehand which old cable a change would cut without a fade, as when `a > b` is turned round to `b > a`. | The app names it by a commit too. `Bay::let_in` asks it, and puts the new cables in when the old one has faded, 5 ms later. |
 | `cantrips`' `StereoDelay` jumps when its time changes. | The echo closes for 20 ms, changes its time, and opens again. |
 | There is no ready-made way to hand a block to a device with one channel or with more than two. | A few lines at the end of `Audio::block`, the same as in other blueprints. A candidate for `aethergate`. |
 
@@ -150,6 +169,7 @@ What this app needed and does not have. The first part is for the crates' owners
 | A knob's new value is heard from the next block on, not on a frame of your choice. | It is an instrument for the hand. The graph can do it: `Time::At`. |
 | An echo loses what is in it when its time is changed. | It closes its feedback for that moment. |
 | A sound cannot lead back into itself, except inside the echo. | A graph needs an order. A circle needs a delay of at least one block, and this app does not hide one in a cable. |
+| In a browser a change is worked out on the thread that makes the sound, between two callbacks, because a page has no other way to that engine. | It is worked out once, however many lines it has. |
 | A module that is taken away is gone within 5 ms, an echo's tail with it. | Take its input away first and let it ring. |
 | It has been played through a device on Windows only, with the level at 0. | That was the computer at hand. |
 

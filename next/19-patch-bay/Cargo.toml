@@ -27,7 +27,7 @@ harness = false
 aethergate.workspace = true
 cantrips.workspace = true
 cantrips-synth.workspace = true
-leyline-audio-graph.workspace = true
+leyline.workspace = true
 
 # What the command line and the self-test need. A browser version uses the library alone.
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
