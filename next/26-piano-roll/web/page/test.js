@@ -56,7 +56,9 @@ async function hands() {
   let at;
   for (let y = 60; y < 300 && !at; y += 15) {
     mouse([170, y]);
-    if (notes().length > before.length) at = [170, y];
+    if (notes().length === before.length) continue;
+    // Further down it goes up by a key and gets longer, so nothing may be in its way there.
+    if (before.some(({ key: other }) => other === newest().key + 1)) history('undo'); else at = [170, y];
   }
   const drawn = newest();
   check('a press draws a note on the grid', Boolean(at) && drawn.start % gridTicks() === 0 && drawn.length === gridTicks(), `key ${drawn.key} at tick ${drawn.start}`);
