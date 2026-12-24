@@ -77,26 +77,28 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
 }
 
 fn main() {
-    let done = parse_args(std::env::args().skip(1)).and_then(|args| {
-        if args.help {
-            print!("{HELP}");
-            return Ok(0);
-        }
-        if args.self_test {
-            let report = selftest::run();
-            print!("{}", report.render());
-            return Ok(report.exit_code());
-        }
-        let tempo = args.tempo.unwrap_or(TEMPO);
-        match (&args.play, &args.save) {
-            (Some(text), Some(path)) => {
-                let set = Arc::new(loops::set(RATE, tempo)?);
-                save(&set, &Performance::read(text, set.clock())?, 0, path)?;
+    let done = blueprint_testkit::args()
+        .and_then(parse_args)
+        .and_then(|args| {
+            if args.help {
+                print!("{HELP}");
+                return Ok(0);
             }
-            (text, _) => play(tempo, text.as_deref())?,
-        }
-        Ok(0)
-    });
+            if args.self_test {
+                let report = selftest::run();
+                print!("{}", report.render());
+                return Ok(report.exit_code());
+            }
+            let tempo = args.tempo.unwrap_or(TEMPO);
+            match (&args.play, &args.save) {
+                (Some(text), Some(path)) => {
+                    let set = Arc::new(loops::set(RATE, tempo)?);
+                    save(&set, &Performance::read(text, set.clock())?, 0, path)?;
+                }
+                (text, _) => play(tempo, text.as_deref())?,
+            }
+            Ok(0)
+        });
     std::process::exit(done.unwrap_or_else(|error| {
         eprintln!("{error}");
         1

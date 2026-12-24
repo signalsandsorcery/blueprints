@@ -127,30 +127,32 @@ fn modules() -> String {
 }
 
 fn main() {
-    let done = parse_args(std::env::args().skip(1)).and_then(|args| {
-        if args.help {
-            print!("{HELP}");
-            return Ok(0);
-        }
-        if args.self_test {
-            let report = selftest::run();
-            print!("{}", report.render());
-            return Ok(report.exit_code());
-        }
-        let patch = match &args.patch {
-            Some(path) => read_patch(path)?,
-            None => Patch::from_text(DEMO)?,
-        };
-        if let Some(path) = &args.render {
-            render(patch, &args, path)?;
-        } else if args.play {
-            play(patch)?;
-        } else {
-            print!("{}\n{}", patch.to_text(), modules());
-            println!("\npatch-bay --play to hear it, --help for the rest");
-        }
-        Ok(0)
-    });
+    let done = blueprint_testkit::args()
+        .and_then(parse_args)
+        .and_then(|args| {
+            if args.help {
+                print!("{HELP}");
+                return Ok(0);
+            }
+            if args.self_test {
+                let report = selftest::run();
+                print!("{}", report.render());
+                return Ok(report.exit_code());
+            }
+            let patch = match &args.patch {
+                Some(path) => read_patch(path)?,
+                None => Patch::from_text(DEMO)?,
+            };
+            if let Some(path) = &args.render {
+                render(patch, &args, path)?;
+            } else if args.play {
+                play(patch)?;
+            } else {
+                print!("{}\n{}", patch.to_text(), modules());
+                println!("\npatch-bay --play to hear it, --help for the rest");
+            }
+            Ok(0)
+        });
     std::process::exit(done.unwrap_or_else(|error| {
         eprintln!("{error}");
         1

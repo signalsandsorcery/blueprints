@@ -174,27 +174,29 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
 }
 
 fn main() {
-    let done = parse_args(std::env::args().skip(1)).and_then(|args| {
-        if args.help {
-            print!("{HELP}");
-            return Ok(0);
-        }
-        if args.self_test {
-            let report = selftest::run();
-            print!("{}", report.render());
-            return Ok(report.exit_code());
-        }
-        let edit = edit(&args)?;
-        if let Some(path) = &args.save {
-            std::fs::write(path, save::wav(&edit, args.format)?)
-                .map_err(|e| format!("could not write {path}: {e}"))?;
-            println!("saved {path}");
-        }
-        if args.play || args.save.is_none() {
-            play(&edit, args.again)?;
-        }
-        Ok(0)
-    });
+    let done = blueprint_testkit::args()
+        .and_then(parse_args)
+        .and_then(|args| {
+            if args.help {
+                print!("{HELP}");
+                return Ok(0);
+            }
+            if args.self_test {
+                let report = selftest::run();
+                print!("{}", report.render());
+                return Ok(report.exit_code());
+            }
+            let edit = edit(&args)?;
+            if let Some(path) = &args.save {
+                std::fs::write(path, save::wav(&edit, args.format)?)
+                    .map_err(|e| format!("could not write {path}: {e}"))?;
+                println!("saved {path}");
+            }
+            if args.play || args.save.is_none() {
+                play(&edit, args.again)?;
+            }
+            Ok(0)
+        });
     std::process::exit(done.unwrap_or_else(|error| {
         eprintln!("{error}");
         1

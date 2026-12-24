@@ -241,6 +241,10 @@ fn formula(folder: &Path) -> Result<BTreeMap<String, Row>, String> {
 /// or commits its workspace uses, and whether each file named does use its component. `folder` is the blueprint's.
 pub fn check_formula(folder: &str) -> Outcome {
     let folder = Path::new(folder);
+    // `std::env::args` crashes on a file name that is not text.
+    if read(&folder.join("src/main.rs")).is_ok_and(|main| main.contains("env::args()")) {
+        return Err("src/main.rs reads its arguments itself: use blueprint_testkit::args()".into());
+    }
     let mut used = dependencies(&read(&folder.join("Cargo.toml"))?);
     let web = folder.join("web").join("Cargo.toml");
     if web.exists() {

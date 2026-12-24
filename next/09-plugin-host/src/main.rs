@@ -113,7 +113,7 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
 
 fn main() {
     stand_in::be_it_if_asked();
-    let code = match parse_args(std::env::args().skip(1)) {
+    let code = match blueprint_testkit::args().and_then(parse_args) {
         Err(error) => {
             eprintln!("{error}");
             2

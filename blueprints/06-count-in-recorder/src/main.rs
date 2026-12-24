@@ -88,7 +88,7 @@ fn number(text: &str) -> Result<f64, String> {
 }
 
 fn main() {
-    let code = match parse_args(std::env::args().skip(1)) {
+    let code = match blueprint_testkit::args().and_then(parse_args) {
         Err(error) => {
             eprintln!("{error}");
             2

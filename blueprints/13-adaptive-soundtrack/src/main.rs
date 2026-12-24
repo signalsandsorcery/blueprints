@@ -105,32 +105,34 @@ fn parse_tour(text: &str) -> Result<Vec<Stay>, String> {
 }
 
 fn main() {
-    let done = parse_args(std::env::args().skip(1)).and_then(|args| {
-        if args.help {
-            print!("{HELP}");
-            return Ok(0);
-        }
-        if args.self_test {
-            let report = selftest::run();
-            print!("{}", report.render());
-            return Ok(report.exit_code());
-        }
-        if let Some(folder) = &args.export {
-            return export(Path::new(folder)).map(|()| 0);
-        }
-        let mixer = if args.plain {
-            Mixer::Plain
-        } else {
-            Mixer::Graph
-        };
-        let tour = parse_tour(args.tour.as_deref().unwrap_or(TOUR))?;
-        let (song, sounds) = read(args.folder.as_deref().map(Path::new))?;
-        match &args.render {
-            Some(path) => render(mixer, song, &sounds, &tour, path)?,
-            None => play(mixer, &song, &sounds)?,
-        }
-        Ok(0)
-    });
+    let done = blueprint_testkit::args()
+        .and_then(parse_args)
+        .and_then(|args| {
+            if args.help {
+                print!("{HELP}");
+                return Ok(0);
+            }
+            if args.self_test {
+                let report = selftest::run();
+                print!("{}", report.render());
+                return Ok(report.exit_code());
+            }
+            if let Some(folder) = &args.export {
+                return export(Path::new(folder)).map(|()| 0);
+            }
+            let mixer = if args.plain {
+                Mixer::Plain
+            } else {
+                Mixer::Graph
+            };
+            let tour = parse_tour(args.tour.as_deref().unwrap_or(TOUR))?;
+            let (song, sounds) = read(args.folder.as_deref().map(Path::new))?;
+            match &args.render {
+                Some(path) => render(mixer, song, &sounds, &tour, path)?,
+                None => play(mixer, &song, &sounds)?,
+            }
+            Ok(0)
+        });
     std::process::exit(done.unwrap_or_else(|error| {
         eprintln!("{error}");
         1
