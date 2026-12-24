@@ -663,6 +663,20 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "24cfaaa23468b481bff7b0040132e487af51473f7cb91b5470e1032d7656b6e8"
 
 [[package]]
+name = "patch-bay"
+version = "0.1.0"
+dependencies = [
+ "aethergate",
+ "aethergate-cpal",
+ "blueprint-testkit",
+ "cantrips",
+ "cantrips-synth",
+ "leyline-audio-graph",
+ "runecraft-rt",
+ "scriptorium-codec",
+]
+
+[[package]]
 name = "pedalboard"
 version = "0.1.0"
 dependencies = [
