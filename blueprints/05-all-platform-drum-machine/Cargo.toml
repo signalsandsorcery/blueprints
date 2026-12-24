@@ -1,6 +1,6 @@
 [package]
 name = "all-platform-drum-machine"
-description = "Blueprint 05: a drum machine built only from published Signals & Sorcery crates. Eight pads, sixteen steps, swing, 4/4 or 7/8, sample-accurate, with a headless self-test."
+description = "Blueprint 05: a drum machine built only from published Signals & Sorcery crates. Eight pads with eight samples each, sixteen steps, swing, 4/4 or 7/8, sample-accurate, with a headless self-test."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -29,13 +29,13 @@ cantrips.workspace = true
 orrery-time.workspace = true
 procession.workspace = true
 runecraft-core.workspace = true
+scriptorium-codec.workspace = true
 
 # What the command line and the self-test need. The browser version (web/) uses the library alone.
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
 aethergate-cpal.workspace = true
 blueprint-testkit.workspace = true
 runecraft-rt.workspace = true
-scriptorium-codec.workspace = true
 
 [lints]
 workspace = true

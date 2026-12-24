@@ -3,17 +3,56 @@
 A drum machine small enough to read in one sitting, built only from Signals & Sorcery crates on crates.io.
 
 - Eight pads: kick, snare, closed hat, open hat, clap, two toms, rim.
+- Eight samples for each pad. Three kits are made of them (acoustic, electronic, hip hop), and a fourth is synthesized.
+- Shuffle gives one drum, or all of them, another sound while the steps stay. Undo goes back.
 - One bar of sixteenth-note steps, each off, a hit or an accent.
 - Swing from 50 % (straight) to 75 %.
 - 4/4 or 7/8.
-- Tempo, swing and steps can change while it plays. A change is heard three blocks later (16 ms at blocks of 256
+- Tempo, swing, steps and sounds can change while it plays. A change of the steps is heard three blocks later (16 ms at blocks of 256
   frames), and nothing before it is disturbed.
 - Every hit starts on its exact output frame, at any block size.
 - The closed hat fades the open hat out, as on a real kit.
 - A limiter keeps the output under −3 dBFS.
 - The audio callback never allocates. The app would stop if it did.
 
-It needs no sample files: the eight sounds are synthesized at start-up.
+The samples are in [`samples/`](samples/) and in the program itself, so it opens no file. Signals & Sorcery made them with
+its own open-source sample generator and Stable Audio 3. [Their README](samples/README.md) has the prompt of each and
+says how they were chosen and prepared.
+
+## The formula
+
+Sampler + musical time + sequencer + audio callback + loudspeakers + lock-free queue + audio files + **the app's own part**
+= drum machine. Every component is a Rust crate that you can use in your own app.
+
+| Component | It gives | What it does here | Where |
+| --- | --- | --- | --- |
+| [`cantrips`](https://crates.io/crates/cantrips) 0.5.0 ([source](https://github.com/signalsandsorcery/cantrips-audio-dsp)) | Sampler, limiter | Plays every hit from its exact sample on, lets the closed hat fade the open one, and keeps the mix under −3 dBFS. | [`src/engine.rs`](src/engine.rs) |
+| [`orrery-time`](https://crates.io/crates/orrery-time) 0.4.0 ([source](https://github.com/signalsandsorcery/orrery-musical-time)) | Musical time | Says on which sample a sixteenth note falls, at any tempo and in 7/8 as well. | [`src/pattern.rs`](src/pattern.rs) |
+| [`procession`](https://crates.io/crates/procession) 0.1.0 ([source](https://github.com/signalsandsorcery/procession-timeline-engine)) | Sequencer | Plays the steps as a loop one bar long, and takes back what it had already sent when you change them. | [`src/engine.rs`](src/engine.rs) |
+| [`aethergate`](https://crates.io/crates/aethergate) 0.1.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | The audio callback | Is the one interface the engine is written for. It also runs the engine with no device, for WAV files and tests. | [`src/engine.rs`](src/engine.rs) |
+| [`aethergate-cpal`](https://crates.io/crates/aethergate-cpal) 0.1.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | Loudspeakers on a computer | Plays the engine on Windows, macOS and Linux. | [`src/main.rs`](src/main.rs) |
+| [`aethergate-web`](https://crates.io/crates/aethergate-web) 0.1.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | Loudspeakers in a browser | Plays the same engine in a web page. | [`web/src/lib.rs`](web/src/lib.rs) |
+| [`runecraft-core`](https://crates.io/crates/runecraft-core) 0.4.1 ([source](https://github.com/signalsandsorcery/runecraft-audio-core)) | A queue with no lock | Carries notes, taps and Shuffle to the audio thread, which never waits. | [`src/engine.rs`](src/engine.rs) |
+| [`runecraft-rt`](https://crates.io/crates/runecraft-rt) 0.4.1 ([source](https://github.com/signalsandsorcery/runecraft-audio-core)) | A guard for the audio thread | Stops the program if the audio callback ever asks for memory. | [`src/main.rs`](src/main.rs) |
+| [`scriptorium-codec`](https://crates.io/crates/scriptorium-codec) 0.1.0 ([source](https://github.com/signalsandsorcery/scriptorium-audio-media)) | Audio files | Reads the samples, and writes the beat to a WAV file. | [`src/kit.rs`](src/kit.rs) |
+
+The 64 drum samples come from the Signals & Sorcery drum pack, which we made with our own open-source generator and
+Stable Audio 3. [Which ones, and their prompts](samples/README.md).
+
+### The app's own part
+
+- **What makes it a drum machine:** eight pads and sixteen steps, the choice of kits, Shuffle and Undo, the synthesized
+  kit, the terminal and the page.
+- **Swing**, because the sequencer has none: arithmetic on ticks in [`src/pattern.rs`](src/pattern.rs). A candidate for
+  `procession`.
+- **Which step sounds on this frame**, for the light: `step_at` in [`src/engine.rs`](src/engine.rs). A candidate for
+  `procession`.
+- **The loop that feeds the audio thread** from the sequencer: `pump` in [`src/engine.rs`](src/engine.rs). A candidate for
+  `procession`.
+- **Running an engine inside a browser's audio thread, and the clock of what is heard**:
+  [`web/src/lib.rs`](web/src/lib.rs) and the shared page scripts. A candidate for `aethergate-web`.
+
+More on these under [Gaps](README.md#gaps). To build it step by step, read the [tutorial](TUTORIAL.md).
 
 ## Run it
 
@@ -22,7 +61,7 @@ From the repository root (see the [root README](../../README.md) for what to ins
 ```sh
 cargo run --release -p all-platform-drum-machine                       # play; type commands
 cargo run --release -p all-platform-drum-machine -- --tempo 96 --swing 62
-cargo run --release -p all-platform-drum-machine -- --meter 7/8
+cargo run --release -p all-platform-drum-machine -- --meter 7/8 --kit electronic
 cargo run --release -p all-platform-drum-machine -- --seconds 10       # play ten seconds, report, exit
 cargo run --release -p all-platform-drum-machine -- --render beat.wav  # no audio device needed
 cargo run --release -p all-platform-drum-machine -- --self-test        # no audio device needed
@@ -41,6 +80,10 @@ hat     x . x . x . x . x . x . x . x .
 > clap 7            toggle step 7 of the clap: off, hit, accent, off
 > kick 3 X          set step 3 of the kick to an accent (X accent, x hit, . off)
 > hat xxxxxxxxxxxxxxxx
+> kit hiphop        acoustic, electronic, hiphop or synth
+> shuffle snare     another sound for the snare
+> shuffle           another sound for every drum
+> undo              back to the sounds before
 > tempo 96.5
 > swing 62
 > meter 7/8
@@ -61,13 +104,16 @@ rustup target add wasm32-unknown-unknown        # once
 cargo run --release -p drum-machine-web         # writes web/dist/drum-machine.html
 ```
 
-The result is one HTML file of about 550 KB with everything in it. Put it on any web host that serves `https`, or
+The result is one HTML file of 3.2 MB with everything in it, the samples included (1.9 MB if the host compresses it). Put it on any web host that serves `https`, or
 double-click it. It loads nothing from anywhere and sends nothing.
 
 - Press a step once for a hit, again for an accent, a third time for off. A phone shows a bar as two lines of eight.
-- Space plays and stops, `1` to `8` strike the drums, the arrow keys and Enter work the grid. Every step has a name for
+- The crossed arrows beside a drum are Shuffle: another sound for it. You hear it at the drum's next step, or at once if
+  nothing plays. It is never one of the last four. **Undo** goes back up to 50 choices.
+- Space plays and stops, `1` to `8` strike the drums, Shift and `1` to `8` shuffle them, the arrow keys and Enter work the grid. Every step has a name for
   screen readers.
-- The beat is kept when the page is closed. The page's address holds the whole beat too, so **Copy link** shares it.
+- The beat and its sounds are kept when the page is closed. The page's address holds them too, so **Copy link** shares
+  them.
 
 | Browser | Checked |
 | --- | --- |
@@ -79,8 +125,8 @@ double-click it. It loads nothing from anywhere and sends nothing.
 
 `web/page/worklet.js` runs the engine in an AudioWorklet. `aethergate-web`'s `WebRunner` drives the same `Process` that
 the desktop app gives to its device, 128 frames at a time. [`web/src/lib.rs`](web/src/lib.rs) is a dozen exported
-functions around it, and [`web/src/bin/build-page.rs`](web/src/bin/build-page.rs) puts the parts into one file. There is
-no bundler and no JavaScript package.
+functions around it. [`crates/blueprint-web`](../../crates/blueprint-web/) has what every page needs and puts the parts
+into one file. There is no bundler and no JavaScript package.
 
 **The light follows the loudspeaker, not the engine.** The engine renders ahead of what is heard: by some 25 ms on a
 laptop, by much more with wireless headphones. The worklet sends each step's number and its exact frame 50 ms before
@@ -102,11 +148,12 @@ works the real controls and measures what the worklet put out; the loudspeaker s
 
 | Check | What it proves |
 | --- | --- |
-| Exact frames | Steps clicked into the grid, rendered in three tempos, swings and meters. The output minus each sound pasted at its frame, worked out in the test from the tempo alone, leaves nothing (3e-8). One hit moved by one frame leaves 0.37, so the check can see it. |
+| Exact frames | Steps clicked into the grid, rendered with each kit in its own tempo, swing, meter and sample rate. The output minus each sound pasted at its frame, worked out in the test from the tempo alone, leaves nothing (6e-8). One hit moved by one frame leaves 0.13 or more, so the check can see it. |
+| Shuffle | 48 presses never bring back one of a drum's last four sounds and never touch another drum. Undo goes back through all of them. The link holds the sounds. |
 | The light's frames | The frame sent with each step is that same frame. |
 | Light and sound | While it plays, a second worklet notes the frame each sound starts on. In every picture drawn the light is on the step that is heard. It is never ahead, and behind by at most one picture and 10 ms (measured: 18 to 24 ms in all, at 60 pictures a second). It takes the browser's word for the loudspeaker's delay. |
 | After a lock | If the browser stops the sound, the page shows it, and one press starts it again. |
-| Speed | A minute with all eight drums on every step takes about 0.4 % of one core in Chrome and 0.8 % in WebKit, on an Apple laptop. |
+| Speed | A minute with all eight drums on every step takes about 1 % of one core in Chrome, on an Apple laptop. |
 
 ## How it works
 
@@ -129,7 +176,10 @@ works the real controls and measures what the worklet put out; the loudspeaker s
 4. **The callback plays them.** A `procession` player hands each block the events that fall in it, with their
    offset in the block. A note-on starts a voice of the `cantrips` sampler at that offset. The mix goes through the
    `cantrips` limiter.
-5. **The device is `aethergate`.** The app implements one trait, `Process`. `aethergate-cpal` runs it on the
+5. **Another sound is a number.** `scriptorium-codec` reads every sample before the audio starts. Choosing sounds sends
+   eight small numbers through a second ring. A voice holds a handle to its samples, so a hit that rings keeps its sound,
+   and the callback neither loads nor frees anything.
+6. **The device is `aethergate`.** The app implements one trait, `Process`. `aethergate-cpal` runs it on the
    system's audio device. `aethergate`'s offline renderer runs the very same object with no device, which is how
    `--render` and `--self-test` work.
 
@@ -137,7 +187,8 @@ Start reading at [`src/engine.rs`](src/engine.rs). It is the whole design in one
 
 | File | What it holds | Crates |
 | --- | --- | --- |
-| [`src/kit.rs`](src/kit.rs) | The eight sounds, made with plain arithmetic | `cantrips` (the note settings only) |
+| [`src/kit.rs`](src/kit.rs) | The samples and the kits, and the kit made with plain arithmetic | `scriptorium-codec`, `cantrips` |
+| [`src/shuffle.rs`](src/shuffle.rs) | Which sound comes next, and Undo | none |
 | [`src/pattern.rs`](src/pattern.rs) | Steps, swing and meter, as a timeline | `procession`, `orrery-time` |
 | [`src/engine.rs`](src/engine.rs) | The control side, the audio side and the ring between them | `procession`, `cantrips`, `runecraft-core`, `aethergate` |
 | [`src/selftest.rs`](src/selftest.rs) | The headless checks | `aethergate` (offline), `blueprint-testkit` |
@@ -148,7 +199,8 @@ Start reading at [`src/engine.rs`](src/engine.rs). It is the whole design in one
 
 **The device owns the sample rate.** The engine is built inside `Process::prepare`, when the device has said what
 it grants, and the control half comes back through a channel. Nothing guesses a rate before the device has
-answered, and the sounds are synthesized at the granted rate, so the sampler never resamples.
+answered, and the synthesized sounds are made at the granted rate. The samples are at 48 kHz; on a
+device with another rate the sampler resamples them as it plays.
 
 **Only the sequencer says which frame a tick is.** The app never multiplies a tempo by a sample rate. When the
 tempo changes mid-bar, the sequencer answers with the frame the change takes effect on, and everything after
@@ -166,23 +218,35 @@ check and exits 0 only if all pass. `cargo test` runs it too.
 | Scenario | What it proves |
 | --- | --- |
 | 4/4 straight | Four bars of the demo beat. Every hit is on the frame worked out from the tempo map, and the first bar's kicks are on frames worked out by hand. The audio equals a reference to 90 dB or better. |
+| Sampled kits | The same four bars with each of the three kits made of samples, held to the same reference. |
+| Shuffle while playing | 200 presses, one about every 40 ms, over a busy pattern. Every hit is on its frame with the sound that was chosen then, and 70 of the 99 hits were still ringing when their drum got another sound. The audio equals the reference, so none was cut, and nothing clicked. |
 | Block sizes | The same four bars in blocks of 64, of 256 and of ragged sizes give the same samples and the same hits. |
 | 7/8 with swing | 133.7 beats per minute, 62 % swing: nothing lands on a round number, and every hit is still exact. A bar is three and a half beats, to the frame, every time. |
 | Pads and step light | A pad struck by hand sounds on the first frame of the next block. The step the engine names for a frame changes on exactly the frames the steps sound on, at a fast and a slow tempo. |
 | Hi-hat choke | The closed hat fades the open hat to silence within 10 ms: a fade, not a cut. |
 | Changes while playing | A tempo change mid-bar, then an edit of the steps. Hits before each change are untouched, hits after are exact, and the audio still equals the reference. |
 | Limiter | Every pad at full level on one step would peak far above the ceiling. The output stays under it. |
-| Allocations | Four bars of playing allocate nothing, on the audio side or the control side. |
+| Allocations | Four bars of playing, with 64 changes of the kit, allocate nothing, on the audio side or the control side. |
 
 The reference in these checks is made the simplest way there is: paste each sound into an empty buffer at its
 frame, times its gain. The engine's output minus that reference is the *null test*. A hit one frame out, a wrong
 gain or a click leaves a residual far above the limit.
 
-The 4/4 scenario also prints a fingerprint of the rendered audio. The sounds are made with `+ − × ÷` only, so the
+The 4/4 scenarios also print a fingerprint of the rendered audio. The synthesized sounds are made with `+ − × ÷` only, so the
 fingerprint is meant to be the same on every platform. Compare yours with another machine's.
 
-First measured value: `af8f2daf325b861f` over 389568 frames (Windows 11, x86_64, Rust 1.99.1; the same in the debug
-and the release build). A different value on your machine is worth an issue, with your platform in it.
+| Kit | Fingerprint over 389568 frames | Measured on |
+| --- | --- | --- |
+| Synth | `af8f2daf325b861f` | Windows 11 (x86_64) and macOS 14 (Apple silicon) |
+| Acoustic | `a9ed2f450c75c379` | macOS 14 (Apple silicon) |
+| Electronic | `b372f1dc8942f0ac` | macOS 14 (Apple silicon) |
+| Hip hop | `7024533567ce93a7` | macOS 14 (Apple silicon) |
+
+All with Rust 1.99.1. A different value on your machine is worth an issue, with your platform in it.
+
+## Ideas
+
+- A Shuffle for the pattern: other steps with the same sounds.
 
 ## Gaps
 
@@ -193,11 +257,11 @@ defect of this app.
 | --- | --- |
 | `procession` has no swing or groove. | Swing is tick arithmetic in `pattern.rs`. |
 | There is no ready-made "control thread" loop for `procession`: compile to the lookahead, push into a ring, pop into a player. Every app writes the same eighty lines. | `Control::pump` and `Audio::block` in `engine.rs`. |
-| The `cantrips` sampler has choke groups but no velocity layers and no round-robin. | One sound per pad; velocity only changes the gain. |
+| The `cantrips` sampler has choke groups but no velocity layers and no round-robin. | One sound per hit; velocity only changes the gain. Shuffle is a choice made by hand. |
 | `aethergate` has no "the right host for this platform". An app names a backend crate. | `main.rs` names `aethergate-cpal`, which covers Windows, macOS and Linux. |
 | `runecraft-rt` does not build for the browser, so the allocation guard cannot be installed there. | A native test calls the worklet's functions, in the worklet's order, under the guard. |
-| `aethergate-web` has the Rust half of a worklet, but its `worklet.js` only plays blocks made elsewhere. Nothing published runs a `Process` inside the worklet: the exported functions, the module, the views of its memory. | `web/src/lib.rs` and `web/page/worklet.js`. |
-| `aethergate-web` has no clock for what is heard. Browsers answer this differently: WebKit leaves the output latency out of `getOutputTimestamp`, and Chrome says 0 at first and jumps by some milliseconds under load. | `clockReading` and `heardFrame` in `web/page/app.js`. |
+| `aethergate-web` has the Rust half of a worklet, but its `worklet.js` only plays blocks made elsewhere. Nothing published runs a `Process` inside the worklet: the exported functions, the module, the views of its memory. | `web/src/lib.rs`, and `worklet.js` in [`crates/blueprint-web/page`](../../crates/blueprint-web/page/). |
+| `aethergate-web` has no clock for what is heard. Browsers answer this differently: WebKit leaves the output latency out of `getOutputTimestamp`, and Chrome says 0 at first and jumps by some milliseconds under load. | `clockReading` and `heardFrame` in [`crates/blueprint-web/page/sound.js`](../../crates/blueprint-web/page/sound.js). |
 | `procession` cannot say which step or note sounds on a frame. `playhead_at` gives the first tick at or *after* a frame. At a slow tempo there are frames with no tick, so using it directly puts a light one frame early. | `Control::step_at` in `engine.rs`. |
 | `procession` takes a new timeline by building it from `Vec`s, so in a worklet every edit allocates on the audio thread, between callbacks. | It is accepted, and said above. |
 | There is no phone app yet: iOS and Android need their own entry points. | The web page works in a phone's browser. The library has no platform code, so an app can reuse it as it is. |

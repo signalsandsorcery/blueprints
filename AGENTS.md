@@ -6,7 +6,9 @@ This repository holds small complete apps ("blueprints") built from the Signals 
 
 - **Published crates only.** Never add a `path` or `git` dependency on another repository. Versions go in the
   root `Cargo.toml` under `[workspace.dependencies]`. CI fails if `Cargo.lock` names any source but crates.io.
-- **No `unsafe`.** The workspace forbids it.
+- **No `unsafe`.** The workspace forbids it. A crate built for the browser says `deny` instead, with one exception for
+  its exported functions: Rust counts a fixed export name (`#[unsafe(no_mangle)]`) as unsafe code. It holds no
+  `unsafe` block.
 - **The audio callback never allocates, locks, waits or prints.** Each app installs `runecraft-rt`'s guarded
   allocator, so a callback that allocates stops the program. Build what the callback needs in
   `Process::prepare`, and move data between threads with `runecraft_core::handoff::ring`.
@@ -27,9 +29,17 @@ cargo test --workspace --locked
 cargo run --release --locked -p all-platform-drum-machine -- --self-test
 ```
 
+If you changed a web page, build it (`cargo run --release -p drum-machine-web`), open `test.html` from its `dist/` folder
+in a browser and press the button.
+
 ## Adding a blueprint
 
 1. Make `blueprints/NN-short-name/` with a library, a binary and a README, and add it to the workspace members.
 2. Keep platform code (a terminal, a window, a device) in the binary. The library must run with no device.
 3. Add `--self-test`, and a `tests/selftest.rs` with `harness = false` so `cargo test` runs it too.
-4. Add a row to the table in the root README.
+4. Write the formula, the tutorial and the gaps as the root README says under "What every blueprint has", and add a
+   `tests/docs.rs`. If you change code that a tutorial shows, that test tells you.
+5. Add a row to the table in the root README.
+6. A web page is a crate of its own in `web/` with a folder `page/`. `crates/blueprint-web` builds it into one HTML file
+   and has the parts every page needs: starting the sound, running an engine in a worklet, and the clock of what is heard.
+   Put `<!-- the formula -->` into its `index.html` where the README's formula goes.

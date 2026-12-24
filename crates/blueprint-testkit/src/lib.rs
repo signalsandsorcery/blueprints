@@ -10,6 +10,8 @@
 
 #![forbid(unsafe_code)]
 
+pub mod docs;
+
 use std::fmt::Debug;
 use std::ops::Range;
 

@@ -1,5 +1,3 @@
-const $ = (id) => document.getElementById(id);
-
 // ───────────────────────── the pattern ─────────────────────────
 
 // The pads in the engine's order, with the hue each is drawn in.
@@ -55,6 +53,39 @@ function read(text) {
   };
 }
 
+// ───────────────────────── the sounds ─────────────────────────
+
+// Each drum has eight samples, numbered from 1, and a synthesized sound, 0. A kit is a named choice for all drums.
+const SAMPLES = 8;
+const kit = (number) => PADS.map(() => number);
+const KITS = { Acoustic: kit(1), Electronic: kit(2), 'Hip hop': kit(3), Synth: kit(0) };
+const RECENT = 4; // a sound does not come back until this many others have been on its drum
+const UNDO = 50;
+
+let sounds = KITS.Acoustic;
+let recent = sounds.map((number) => [number]); // for each drum the sounds heard last, the one that is on at the end
+let before = []; // the sounds that can be gone back to
+
+function another(pad) {
+  const fresh = Array.from({ length: SAMPLES }, (_, i) => i + 1).filter((number) => !recent[pad].includes(number));
+  return fresh[Math.floor(Math.random() * fresh.length)];
+}
+
+function putOn(next) {
+  next.forEach((number, pad) => {
+    if (number !== sounds[pad]) recent[pad] = [...recent[pad], number].slice(-RECENT);
+  });
+  sounds = next;
+}
+
+// The pattern and the sounds as text for the address and for storage: after the pattern one digit for each drum. An
+// address without them has the first kit.
+const address = () => (sounds.every((number) => number === 1) ? write(pattern) : `${write(pattern)}-${sounds.join('')}`);
+function readSounds(text) {
+  const digits = (text ?? '').split('-')[5] ?? '';
+  return /^[0-8]{8}$/.test(digits) ? [...digits].map(Number) : KITS.Acoustic;
+}
+
 // ───────────────────────── keeping it ─────────────────────────
 
 // Storage throws when the browser has switched it off for this page.
@@ -63,125 +94,26 @@ const store = {
   set(key, value) { try { localStorage.setItem(`drum-machine.${key}`, value); } catch { /* the address still has it */ } },
 };
 
-let pattern = read(location.hash.slice(1)) ?? read(store.get('pattern')) ?? copy(BEATS.Rock);
+const kept = [location.hash.slice(1), store.get('pattern')].find(read);
+let pattern = read(kept) ?? copy(BEATS.Rock);
+putOn(readSounds(kept));
 
 let saving;
 function save() {
   clearTimeout(saving);
-  const text = write(pattern);
+  const text = address();
   store.set('pattern', text);
   // Browsers limit how often a page may change its address, and a slider changes the pattern sixty times a second.
   saving = setTimeout(() => history.replaceState(null, '', `#${text}`), 250);
-}
-
-// ───────────────────────── the sound ─────────────────────────
-
-const text = (id) => $(id).textContent;
-const wasm = Uint8Array.from(atob(text('engine').trim()), (c) => c.charCodeAt(0)).buffer;
-
-// The engine as a node in `context`. `first` are messages it takes before its first block.
-async function drumMachine(context, first) {
-  // A data: address and not a blob: one, which browsers refuse to a page opened from a file.
-  await context.audioWorklet.addModule(`data:text/javascript,${encodeURIComponent(text('worklet'))}`);
-  return new AudioWorkletNode(context, 'drum-machine', {
-    numberOfInputs: 0, outputChannelCount: [2], processorOptions: { wasm, first },
-  });
-}
-
-let playing = false;
-let sound; // a promise of { context, node, volume }, made at the first press: browsers want a person to start sound
-let context;
-let live; // the same once it is ready
-let coming = []; // steps the engine has announced that are not heard yet
-let lit = -1;
-
-function open() {
-  sound ??= (async () => {
-    if (!isSecureContext || !window.AudioWorkletNode) {
-      throw new Error('this browser plays it only from a web address that starts with https.');
-    }
-    // iPhones play a page through the ringer switch unless it says that it is music.
-    if (navigator.audioSession) navigator.audioSession.type = 'playback';
-    context = new AudioContext({ latencyHint: 'interactive' });
-    context.resume(); // still inside the press, which is when a phone allows it
-    const node = await drumMachine(context, [{ pattern }]);
-    const volume = new GainNode(context, { gain: level() });
-    node.connect(volume).connect(context.destination);
-    node.port.onmessage = ({ data }) => {
-      if (data.refused) say('The engine refused that change.');
-      else if (data.from !== undefined) coming = coming.filter(({ frame }) => frame < data.from);
-      else coming.push(data);
-    };
-    node.onprocessorerror = () => say('The sound stopped. Reload the page to start it again.');
-    live = { context, node, volume };
-    // The pattern may have changed while the engine started.
-    node.port.postMessage({ pattern });
-    return live;
-  })();
-  sound.catch((error) => {
-    say(`No sound: ${error.message}`);
-    sound = undefined;
-    setPlaying(false);
-  });
-  return sound;
-}
-
-async function send(message) {
-  const { node } = await open();
-  // Not awaited: it settles only when the browser lets the page play.
-  if (context.state !== 'running') context.resume();
-  node.port.postMessage(message);
-}
-
-// Safari lets a finger start sound when it is lifted, not when it lands, and a pad is struck when it lands.
-document.addEventListener('click', () => { if (context && context.state !== 'running') context.resume(); });
-
-// A locked phone, a call or another app can stop the sound, and not every browser starts it again. When the page is
-// looked at, ask for it. If it still stands still, let go of it: the next press makes a new one, inside that press.
-document.addEventListener('visibilitychange', async () => {
-  if (document.hidden || !live) return;
-  const was = live;
-  was.context.resume();
-  const at = was.context.currentTime;
-  await new Promise((done) => setTimeout(done, 400));
-  if (document.hidden || live !== was || was.context.currentTime > at) return;
-  was.node.port.onmessage = null;
-  was.context.close();
-  sound = live = context = undefined;
-  coming = [];
-  readings = [];
-  light(-1);
-  setPlaying(false);
-});
-
-const level = () => ($('volume').value / 100) ** 2;
-
-// The context's time at the loudspeaker, in seconds, less the page's own clock. The context renders ahead of what is
-// heard, by up to a third of a second with some wireless headphones, so a light that followed `currentTime` would run
-// early.
-function clockReading({ context }) {
-  const { contextTime = 0, performanceTime = 0 } = context.getOutputTimestamp?.() ?? {};
-  const reckoned = context.currentTime - (context.outputLatency || context.baseLatency || 0) - performance.now() / 1000;
-  // A context that has just started says 0 for a moment, long before anything is heard. And not every browser takes the
-  // loudspeaker's delay into this answer, so the later of the two is used.
-  return contextTime > 0 && performanceTime > 0 ? Math.min(contextTime - performanceTime / 1000, reckoned) : reckoned;
-}
-
-// The frame at the loudspeaker now. Single readings jump by some milliseconds when the computer is busy, so this takes
-// the latest-running of the last half second: the light may then be a few milliseconds behind, but not ahead.
-let readings = [];
-function heardFrame(running) {
-  readings.push(clockReading(running));
-  if (readings.length > 30) readings.shift();
-  return (Math.min(...readings) + performance.now() / 1000) * running.context.sampleRate;
 }
 
 // ───────────────────────── the page ─────────────────────────
 
 const cells = []; // cells[pad][step] = { box, button }
 const pads = [];
+const shuffles = [];
 const lamps = [];
-let cursor = { pad: 0, step: 0 }; // the one place in the grid that Tab goes to; step -1 is the pad
+let cursor = { pad: 0, step: 0 }; // the one place in the grid that Tab goes to; step -1 is the pad, -2 its shuffle
 
 function make(tag, className, attributes = {}, ...children) {
   const element = document.createElement(tag);
@@ -205,6 +137,13 @@ function build() {
     strike.addEventListener('click', (event) => { if (event.detail === 0) hit(pad); });
     strike.addEventListener('focus', () => { cursor = { pad, step: -1 }; rove(); });
     pads.push(strike);
+    const shuffle = make('button', 'shuffle', {
+      tabindex: -1, 'aria-label': `${name}, another sound`, title: `Another sound (Shift ${pad + 1})`,
+    });
+    shuffle.append($('crossed').content.cloneNode(true));
+    shuffle.addEventListener('click', () => shuffleOne(pad));
+    shuffle.addEventListener('focus', () => { cursor = { pad, step: -2 }; rove(); });
+    shuffles.push(shuffle);
     const line = Array.from({ length: STEPS }, (_, step) => {
       const button = make('button', 'step', { tabindex: -1 });
       button.addEventListener('click', () => change(() => { pattern.steps[pad][step] = (pattern.steps[pad][step] + 1) % 3; }));
@@ -214,7 +153,7 @@ function build() {
     cells.push(line);
     // The boxes that only place things are hidden from screen readers, so the grid is rows of cells to them.
     $('grid').append(make('div', 'row', { role: 'row', style: `--hue:${hue}` },
-      make('div', '', { role: 'rowheader' }, strike),
+      make('div', 'drum', { role: 'rowheader' }, shuffle, strike),
       make('div', 'steps', { role: 'presentation' }, ...line.map(({ box }) => box))));
   });
 
@@ -223,9 +162,15 @@ function build() {
     button.onclick = () => change(() => { pattern = copy(BEATS[name]); });
     $('beats').append(button);
   }
+  for (const [name, numbers] of Object.entries(KITS)) {
+    const button = make('button', '', {}, name);
+    button.onclick = () => choose(numbers, `${name} kit`);
+    $('kits').append(button);
+  }
+  $('shuffleAll').prepend($('crossed').content.cloneNode(true));
 }
 
-const buttonAt = ({ pad, step }) => (step < 0 ? pads[pad] : cells[pad][step].button);
+const buttonAt = ({ pad, step }) => ({ '-2': shuffles, '-1': pads }[step]?.[pad] ?? cells[pad][step].button);
 
 function rove() {
   for (const button of $('grid').querySelectorAll('[tabindex="0"]')) button.tabIndex = -1;
@@ -256,6 +201,8 @@ function show() {
   dial('swing', pattern.swing, '%');
   for (const button of $('meter').children) button.ariaPressed = button.dataset.meter === pattern.meter;
   for (const button of $('beats').children) button.ariaPressed = same(BEATS[button.textContent], pattern);
+  for (const button of $('kits').children) button.ariaPressed = `${KITS[button.textContent]}` === `${sounds}`;
+  $('undo').disabled = !before.length;
 }
 
 function dial(id, value, unit) {
@@ -266,21 +213,56 @@ function dial(id, value, unit) {
   input.setAttribute('aria-valuetext', `${value} ${unit}`);
 }
 
-let sending = false;
 function change(edit) {
   edit();
   say('');
   show();
   save();
-  // At most one message for each picture: a slider can move many times between two.
-  if (live && !sending) {
-    sending = true;
-    requestAnimationFrame(() => { sending = false; live.node.port.postMessage({ pattern }); });
-  }
+  tell(() => ({ pattern }));
 }
 
+// Another choice of sounds. The drums that changed are heard at once: while it plays at their next step, and otherwise, or
+// if they have no step, as a hit.
+function choose(next, message) {
+  if (`${next}` === `${sounds}`) return;
+  before = [...before, sounds].slice(-UNDO);
+  hear(next, message);
+}
+
+function undo() {
+  if (before.length) hear(before.pop(), 'Back to the sounds before');
+}
+
+const waiting = new Set();
+function hear(next, message) {
+  const changed = PADS.map((_, pad) => pad).filter((pad) => next[pad] !== sounds[pad]);
+  putOn(next);
+  say(message);
+  show();
+  save();
+  if (playing) send({ tap: { sounds } });
+  const { steps } = METERS[pattern.meter];
+  const silent = changed.filter((pad) => !playing || !pattern.steps[pad].slice(0, steps).some(Boolean));
+  // Several drums one after another, so that each is heard. A new choice cuts the last one's short.
+  waiting.forEach(clearTimeout);
+  waiting.clear();
+  (playing ? silent.slice(0, 1) : silent).forEach((pad, n) => {
+    if (n === 0) hit(pad);
+    else waiting.add(setTimeout(() => { if (!playing) hit(pad); }, n * 110));
+  });
+}
+
+function shuffleOne(pad) {
+  const next = sounds.with(pad, another(pad));
+  choose(next, `${PADS[pad][0]}: sound ${next[pad]} of ${SAMPLES}`);
+}
+
+// What the shared part asks a page for.
+const first = () => [{ pattern }, { tap: { sounds } }];
+const level = () => ($('volume').value / 100) ** 2;
+
 function hit(pad, value = 2) {
-  send({ tap: { pad, value } });
+  send({ tap: { sounds, pad, value } });
   flash(pad);
 }
 
@@ -290,27 +272,9 @@ function flash(pad) {
   pads[pad].timer = setTimeout(() => pads[pad].classList.remove('struck'), 110);
 }
 
-function setPlaying(on) {
-  playing = on;
-  $('play').ariaPressed = on;
-  $('play').ariaLabel = on ? 'Stop' : 'Play';
-}
-
-function toggle() {
-  setPlaying(!playing);
-  send({ play: playing });
-  if (playing) requestAnimationFrame(follow);
-}
-
-// Move the light to the step that is heard now.
-function follow() {
-  if (live) {
-    const heard = heardFrame(live);
-    let next;
-    while (coming.length && coming[0].frame <= heard) next = coming.shift();
-    if (next) light(next.step);
-  }
-  if (playing || lit >= 0 || coming.length) requestAnimationFrame(follow);
+function showPlaying() {
+  $('play').ariaPressed = playing;
+  $('play').ariaLabel = playing ? 'Stop' : 'Play';
 }
 
 function light(step) {
@@ -320,7 +284,6 @@ function light(step) {
     for (const box of column(step)) box.classList.add('lit');
     PADS.forEach((_, pad) => { if (pattern.steps[pad][step]) flash(pad); });
   }
-  lit = step;
 }
 
 let quiet;
@@ -332,10 +295,10 @@ function say(message) {
 
 async function share() {
   clearTimeout(saving);
-  history.replaceState(null, '', `#${write(pattern)}`);
+  history.replaceState(null, '', `#${address()}`);
   try {
     await navigator.clipboard.writeText(location.href);
-    say('Link copied. It holds the whole pattern.');
+    say('Link copied. It holds the pattern and the sounds.');
   } catch {
     say('This browser did not allow copying. The page’s address is the link.');
   }
@@ -350,15 +313,17 @@ function key(event) {
     return;
   }
   if (event.type === 'keyup') return;
-  if (/^[1-8]$/.test(event.key)) {
-    if (!event.repeat) hit(event.key - 1);
+  // The key and not its character: with Shift that is another one, and which depends on the keyboard.
+  const drum = /^(?:Digit|Numpad)([1-8])$/.exec(event.code);
+  if (drum) {
+    if (!event.repeat) (event.shiftKey ? shuffleOne : hit)(drum[1] - 1);
     return;
   }
   if (!$('grid').contains(event.target)) return;
   const { steps } = METERS[pattern.meter];
   const { pad, step } = cursor;
   const to = {
-    ArrowLeft: { pad, step: Math.max(-1, step - 1) },
+    ArrowLeft: { pad, step: Math.max(-2, step - 1) },
     ArrowRight: { pad, step: Math.min(steps - 1, step + 1) },
     ArrowUp: { pad: Math.max(0, pad - 1), step },
     ArrowDown: { pad: Math.min(PADS.length - 1, pad + 1), step },
@@ -382,17 +347,22 @@ $('swing').oninput = () => change(() => { pattern.swing = +$('swing').value; });
 $('volume').oninput = () => {
   dial('volume', $('volume').value, '%');
   store.set('volume', $('volume').value);
-  live?.volume.gain.setTargetAtTime(level(), live.context.currentTime, 0.01);
+  setLevel();
 };
 for (const button of $('meter').children) {
   button.onclick = () => change(() => { pattern.meter = button.dataset.meter; });
 }
 $('clear').onclick = () => change(() => { pattern.steps = EMPTY_STEPS(); });
 $('share').onclick = share;
+$('shuffleAll').onclick = () => choose(PADS.map((_, pad) => another(pad)), 'Another sound for every drum');
+$('undo').onclick = undo;
 document.addEventListener('keydown', key);
 document.addEventListener('keyup', key);
 // Another link opened in this tab changes only the part after the #.
 addEventListener('hashchange', () => {
-  const linked = read(location.hash.slice(1));
-  if (linked) change(() => { pattern = linked; });
+  const text = location.hash.slice(1);
+  const linked = read(text);
+  if (!linked) return;
+  change(() => { pattern = linked; });
+  if (`${readSounds(text)}` !== `${sounds}`) choose(readSounds(text), '');
 });
