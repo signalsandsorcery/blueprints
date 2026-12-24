@@ -10,6 +10,11 @@
 //! - not released, with a commit: ``[`cantrips`](https://github.com/signalsandsorcery/<repository>/tree/<commit>) at
 //!   `<its first seven letters>` ``, the whole commit in the link. After it the link may go on to the component's own
 //!   folder: `/crates/cantrips`. Only a blueprint in `next/` can have one.
+//!
+//! The workspace's `Cargo.toml` says which release every blueprint builds a component from. One blueprint in `next/`
+//! can be ahead of the others: it names the commit in its own `Cargo.toml`, with
+//! `name = { git = "https://github.com/signalsandsorcery/<repository>", rev = "<the whole commit>" }`, and its row
+//! names that commit. A branch, a tag or the first letters of a commit do not say what is built, and are refused.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -63,20 +68,104 @@ fn section<'a>(text: &'a str, heading: &str) -> Option<&'a str> {
     Some(rest.split("\n## ").next().unwrap_or(rest))
 }
 
+/// Whether a table of a manifest, as in `[dependencies]`, lists what the app is built from.
+fn is_dependencies(table: &str) -> bool {
+    table.trim_end_matches(']').ends_with("dependencies") && !table.contains("dev-dependencies")
+}
+
 /// The component names in a manifest's dependency tables, without the crates of this repository.
 fn dependencies(manifest: &str) -> BTreeSet<String> {
     let mut names = BTreeSet::new();
     let mut inside = false;
     for line in manifest.lines().map(str::trim) {
         if let Some(table) = line.strip_prefix('[') {
-            inside = table.trim_end_matches(']').ends_with("dependencies")
-                && !table.contains("dev-dependencies");
+            inside = is_dependencies(table);
         } else if inside && let Some(name) = line.strip_suffix(".workspace = true") {
             names.insert(name.to_string());
         }
     }
     names.retain(|name| !name.starts_with("blueprint-"));
     names
+}
+
+/// The text of `key = "…"` in a line of a manifest.
+fn text<'a>(value: &'a str, key: &str) -> Option<&'a str> {
+    let (_, rest) = value.split_once(&format!("{key} = \""))?;
+    rest.split('"').next()
+}
+
+/// The commit of one of our repositories that a line of a manifest names, if it names a whole one.
+fn commit(value: &str) -> Option<Release> {
+    let repository = text(value, "git")?.strip_prefix(OURS)?;
+    let commit = text(value, "rev").filter(|commit| is_commit(commit))?;
+    Some(Release::Commit {
+        repository: repository.trim_end_matches(".git").into(),
+        commit: commit.into(),
+    })
+}
+
+/// The components that a manifest takes from a repository by itself, not from its workspace, each with its commit.
+fn ahead(manifest: &str) -> Result<BTreeMap<String, Release>, String> {
+    let mut all = BTreeMap::new();
+    let mut inside = false;
+    for line in manifest.lines().map(str::trim) {
+        if let Some(table) = line.strip_prefix('[') {
+            inside = is_dependencies(table);
+        } else if inside
+            && let Some((name, value)) = line.split_once(" = ")
+            && value.contains("git = ")
+        {
+            // A branch or a tag moves, and the first letters of a commit can come to mean another one.
+            let whole = !value.contains("branch = ") && !value.contains("tag = ");
+            let release = commit(value).filter(|_| whole).ok_or(format!(
+                "{name}: from a repository, a component is named by one of ours and a whole commit: \
+                 {{ git = \"{OURS}<repository>\", rev = \"<40 letters>\" }}"
+            ))?;
+            all.insert(name.to_string(), release);
+        }
+    }
+    Ok(all)
+}
+
+/// What a blueprint is built from, by its own manifest and that of its `web/` crate: the components it takes from the
+/// workspace, and those it names by a commit itself.
+fn components(
+    manifest: &str,
+    web: Option<&str>,
+) -> Result<(BTreeSet<String>, BTreeMap<String, Release>), String> {
+    let mut shared = dependencies(manifest);
+    let mut own = ahead(manifest)?;
+    if let Some(web) = web {
+        shared.extend(dependencies(web));
+        own.extend(ahead(web)?);
+        // Both manifests are one app. The page must not be built from another state than the app it shows.
+        for (name, release) in ahead(manifest)? {
+            if own[&name] != release {
+                return Err(format!(
+                    "{name}: Cargo.toml names {release}, web/Cargo.toml {}",
+                    own[&name]
+                ));
+            }
+        }
+    }
+    if let Some(name) = own.keys().find(|name| shared.contains(*name)) {
+        return Err(format!(
+            "{name} is taken from the workspace and by a commit of its own: it can be only one"
+        ));
+    }
+    // Two crates of one repository are made for each other at one commit.
+    let mut commits = BTreeMap::new();
+    for (name, release) in &own {
+        if let Release::Commit { repository, commit } = release
+            && let Some((other, first)) = commits.insert(repository, (name, commit))
+            && first != commit
+        {
+            return Err(format!(
+                "{other} and {name} are of {repository} and name two commits of it: {first} and {commit}"
+            ));
+        }
+    }
+    Ok((shared, own))
 }
 
 /// The component a row or a step names first, by its link to crates.io or to a commit.
@@ -117,6 +206,11 @@ fn is_commit(text: &str) -> bool {
     text.len() == 40 && text.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
 }
 
+/// Whether a blueprint's folder is in `next/`, where a component may be named by a commit.
+fn is_ahead(folder: &Path) -> bool {
+    folder.parent().is_some_and(|above| above.ends_with("next"))
+}
+
 /// What a workspace's manifest builds each component from. A released component with a line under `[patch.crates-io]` is
 /// built from that line's commit, whatever version stands above.
 fn releases(manifest: &str) -> Result<BTreeMap<String, Release>, String> {
@@ -136,26 +230,16 @@ fn releases(manifest: &str) -> Result<BTreeMap<String, Release>, String> {
             }
             let release = match value.strip_prefix('"').and_then(|v| v.strip_suffix('"')) {
                 Some(version) => Release::Version(version.into()),
-                None => {
-                    let text = |key: &str| {
-                        let (_, rest) = value.split_once(&format!("{key} = \""))?;
-                        rest.split('"').next()
-                    };
-                    let repository = text("git")
-                        .and_then(|git| git.strip_prefix(OURS))
-                        .map(|name| name.trim_end_matches(".git"));
-                    match (repository, text("rev")) {
-                        (Some(repository), Some(commit)) if is_commit(commit) => Release::Commit {
-                            repository: repository.into(),
-                            commit: commit.into(),
-                        },
-                        // A component by version with features, as in `{ version = "0.1.0", features = [..] }`.
-                        (None, None) if text("version").is_some() => {
-                            Release::Version(text("version").unwrap_or_default().into())
-                        }
-                        _ => return Err(format!("{name}: neither a version nor a whole commit")),
+                None => match (commit(value), text(value, "version")) {
+                    (Some(release), _) => release,
+                    // A component by version with features, as in `{ version = "0.1.0", features = [..] }`.
+                    (None, Some(version))
+                        if !value.contains("git = ") && !value.contains("rev = ") =>
+                    {
+                        Release::Version(version.into())
                     }
-                }
+                    _ => return Err(format!("{name}: neither a version nor a whole commit")),
+                },
             };
             all.insert(name.to_string(), release);
         }
@@ -245,11 +329,17 @@ pub fn check_formula(folder: &str) -> Outcome {
     if read(&folder.join("src/main.rs")).is_ok_and(|main| main.contains("env::args()")) {
         return Err("src/main.rs reads its arguments itself: use blueprint_testkit::args()".into());
     }
-    let mut used = dependencies(&read(&folder.join("Cargo.toml"))?);
     let web = folder.join("web").join("Cargo.toml");
-    if web.exists() {
-        used.extend(dependencies(&read(&web)?));
+    let web = if web.exists() {
+        Some(read(&web)?)
+    } else {
+        None
+    };
+    let (mut used, own) = components(&read(&folder.join("Cargo.toml"))?, web.as_deref())?;
+    if !own.is_empty() && !is_ahead(folder) {
+        return Err("only a blueprint in next/ names a component by a commit".into());
     }
+    used.extend(own.keys().cloned());
     let rows = formula(folder)?;
     let listed: BTreeSet<String> = rows.keys().cloned().collect();
     if listed != used {
@@ -259,7 +349,7 @@ pub fn check_formula(folder: &str) -> Outcome {
     }
     let built_from = releases(&workspace(folder)?)?;
     for (name, row) in &rows {
-        match built_from.get(name) {
+        match own.get(name).or_else(|| built_from.get(name)) {
             Some(release) if *release == row.release => {}
             Some(release) => {
                 return Err(format!(
@@ -413,6 +503,116 @@ mod tests {
             let manifest = format!("[patch.crates-io]\ncantrips = {value}\n");
             assert!(releases(&manifest).is_err(), "{value}");
         }
+    }
+
+    const OTHER: &str = "89abcdef0123456789abcdef0123456789abcdef";
+
+    fn by_commit_of(name: &str, repository: &str, commit: &str) -> String {
+        format!("{name} = {{ git = \"{OURS}{repository}\", rev = \"{commit}\" }}\n")
+    }
+
+    #[test]
+    fn a_blueprint_may_name_a_commit_of_its_own_and_its_page_the_same_one() {
+        let gate = |commit: &str| by_commit_of("gate", "platform", commit);
+        let app = format!(
+            "[dependencies]\ncantrips.workspace = true\n{}[dev-dependencies]\n{}",
+            gate(COMMIT),
+            by_commit_of("only-for-tests", "tests", "main")
+        );
+        let page = |commit: &str| {
+            format!(
+                "[dependencies]\napp = {{ path = \"..\" }}\nprocession.workspace = true\n{}{}",
+                gate(commit),
+                by_commit_of("gate-web", "platform", commit)
+            )
+        };
+        let at = |repository: &str| Release::Commit {
+            repository: repository.into(),
+            commit: COMMIT.into(),
+        };
+        let (shared, own) = components(&app, Some(&page(COMMIT))).unwrap();
+        assert_eq!(Vec::from_iter(shared), ["cantrips", "procession"]);
+        let expected = [
+            ("gate".to_string(), at("platform")),
+            ("gate-web".to_string(), at("platform")),
+        ];
+        assert_eq!(own, BTreeMap::from(expected));
+        let (shared, own) = components(&app, None).unwrap();
+        assert_eq!((shared.len(), own.len()), (1, 1));
+        // The page from another commit than the app.
+        let two = components(&app, Some(&page(OTHER))).unwrap_err();
+        assert!(
+            two.starts_with("gate: Cargo.toml names commit 0123"),
+            "{two}"
+        );
+        // Two crates of one repository from two commits of it.
+        let mixed = format!(
+            "{app}[dependencies]\n{}",
+            by_commit_of("gate-web", "platform", OTHER)
+        );
+        let mixed = components(&mixed, None).unwrap_err();
+        assert!(
+            mixed.starts_with("gate and gate-web are of platform and name two commits"),
+            "{mixed}"
+        );
+    }
+
+    #[test]
+    fn only_a_blueprint_in_next_is_ahead() {
+        assert!(is_ahead(Path::new("/a/repository/next/20-demo-tape")));
+        assert!(!is_ahead(Path::new(
+            "/a/repository/blueprints/06-count-in-recorder"
+        )));
+        assert!(!is_ahead(Path::new("/a/repository/next/20-demo-tape/web")));
+        assert!(!is_ahead(Path::new("/a/repository/whatnext/20-demo-tape")));
+    }
+
+    #[test]
+    fn a_component_is_taken_one_way_only() {
+        let app = format!(
+            "[dependencies]\ngate.workspace = true\n{}",
+            by_commit_of("gate", "platform", COMMIT)
+        );
+        let both =
+            "gate is taken from the workspace and by a commit of its own: it can be only one";
+        assert_eq!(components(&app, None).unwrap_err(), both);
+        // Also when the app takes it one way and its page the other.
+        let app = "[dependencies]\ngate.workspace = true\n";
+        let page = format!(
+            "[dependencies]\n{}",
+            by_commit_of("gate", "platform", COMMIT)
+        );
+        assert_eq!(components(app, Some(&page)).unwrap_err(), both);
+    }
+
+    #[test]
+    fn a_branch_a_tag_a_short_commit_and_no_commit_are_refused_in_a_blueprint_too() {
+        for value in [
+            format!("{{ git = \"{OURS}platform\", branch = \"main\" }}"),
+            format!("{{ git = \"{OURS}platform\", tag = \"v0.2.0\" }}"),
+            format!("{{ git = \"{OURS}platform\", tag = \"v0.2.0\", rev = \"{COMMIT}\" }}"),
+            format!("{{ git = \"{OURS}platform\", rev = \"0123456\" }}"),
+            format!("{{ git = \"{OURS}platform\", rev = \"main\" }}"),
+            format!("{{ git = \"{OURS}platform\" }}"),
+            format!("{{ git = \"https://example.com/platform\", rev = \"{COMMIT}\" }}"),
+        ] {
+            let manifest = format!("[dependencies]\ngate = {value}\n");
+            let refused = components(&manifest, None).unwrap_err();
+            assert!(
+                refused.starts_with("gate: from a repository, a component is named by"),
+                "{value}: {refused}"
+            );
+            assert!(
+                components("[dependencies]\n", Some(&manifest)).is_err(),
+                "{value}"
+            );
+        }
+        // A version or a folder in a blueprint's own manifest is not this check's subject, as before.
+        let other = "[dependencies]\napp = { path = \"..\" }\n";
+        assert_eq!(
+            components(other, None),
+            Ok((BTreeSet::new(), BTreeMap::new()))
+        );
     }
 
     #[test]
