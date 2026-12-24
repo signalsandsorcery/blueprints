@@ -358,6 +358,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "20870f649af7073d53e38067b2a84312175d56ea15217e1b15bc83506ec50afb"
 
 [[package]]
+name = "leyline-audio-graph"
+version = "0.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ef17ee4daec208a8c7489cdc45408a8f20c89d8ef4e0adecbb2259206739d904"
+
+[[package]]
 name = "libc"
 version = "0.2.192"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -601,6 +607,31 @@ name = "orrery-time"
 version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "24cfaaa23468b481bff7b0040132e487af51473f7cb91b5470e1032d7656b6e8"
+
+[[package]]
+name = "pedalboard"
+version = "0.1.0"
+dependencies = [
+ "aethergate",
+ "aethergate-cpal",
+ "blueprint-testkit",
+ "cantrips 0.5.0 (git+https://github.com/signalsandsorcery/cantrips-audio-dsp?rev=01dbb434a370497dfe85cf21da0e8c8bc9e92e11)",
+ "leyline-audio-graph",
+ "runecraft-core",
+ "runecraft-rt",
+ "scriptorium-codec",
+]
+
+[[package]]
+name = "pedalboard-web"
+version = "0.1.0"
+dependencies = [
+ "aethergate-web",
+ "blueprint-testkit",
+ "blueprint-web",
+ "pedalboard",
+ "runecraft-rt",
+]
 
 [[package]]
 name = "piano-roll"
