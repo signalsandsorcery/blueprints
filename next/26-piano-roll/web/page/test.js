@@ -61,7 +61,14 @@ async function hands() {
   const drawn = newest();
   check('a press draws a note on the grid', Boolean(at) && drawn.start % gridTicks() === 0 && drawn.length === gridTicks(), `key ${drawn.key} at tick ${drawn.start}`);
   check('and it is the one that is chosen', chosen.length === 1 && chosen[0] === drawn.id, `${chosen}`);
-  mouse(at, [at[0] + 20, at[1]], [at[0] + 60, at[1] - 40]);
+  // The drag takes the note by its beginning, because its right end would make it longer, and on a narrow screen a new
+  // note is only a few pixels wide. A press on the ruler says in which step of the grid a place is.
+  const [was, step] = [begins, (x) => (mouse([x, -12]), begins)];
+  let left = at[0];
+  while (left > 0 && step(left - 1) === drawn.start) left -= 1;
+  roll.mark(begins = was);
+  const take = [left + 1, at[1]];
+  mouse(take, [take[0] + 20, take[1]], [take[0] + 60, take[1] - 40]);
   const moved = notes().find(({ id }) => id === drawn.id);
   check('a drag moves it, on the grid', moved.start > drawn.start && moved.start % gridTicks() === 0 && moved.key > drawn.key && moved.length === drawn.length, `key ${moved.key} at tick ${moved.start}`);
   check('and is one step', stepName('undo') === 'Move' && desk.undo() && stepName('undo') === 'Add', stepName('undo'));
