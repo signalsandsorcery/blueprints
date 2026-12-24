@@ -58,6 +58,9 @@ silence to Loop B  10 ms    -12.6 dB
 Loop A to Loop B   10 ms    -12.1 dB   heard
 ```
 
+A scene's length is the whole of its sound, with the short end that the next transition replaces when the song moves on. A
+transition may be silent, as the way out of a last scene can be. It is still a transition, and it is marked as heard.
+
 A refused song gives its code and the reader's own words, and the exit status 1:
 
 ```text
