@@ -217,7 +217,8 @@ fn play(args: &Args) -> Result<(), String> {
         .map_err(|e| format!("could not open the default output device: {e:?}"))?;
     let mut control = ready
         .recv_timeout(Duration::from_secs(5))
-        .map_err(|_| "the device opened but the engine was never prepared".to_string())?;
+        .map_err(|_| "the device opened but the engine was never prepared".to_string())?
+        .map_err(|e| e.to_string())?;
     // A tenth of a second ahead, so that the first notes are not late.
     let ahead = |control: &Control| control.now() + Frame::from(control.rate()) / 10;
     let mut from = ahead(&control);
@@ -256,7 +257,7 @@ fn play(args: &Args) -> Result<(), String> {
         }
         // The device can be granted again at another rate. Then there is a new engine, and it needs the tune.
         if let Ok(fresh) = ready.try_recv() {
-            control = fresh;
+            control = fresh.map_err(|e| e.to_string())?;
             from = ahead(&control);
             begin(&mut control, &args.set, from)?;
         }

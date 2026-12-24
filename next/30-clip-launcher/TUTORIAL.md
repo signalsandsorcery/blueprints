@@ -53,7 +53,7 @@ cargo run --release -p clip-launcher -- --play "1:1 3:2 7:-" --save song.wav
 
 ## Step 3: a round of a clip
 
-Component: [`cantrips`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/b5a6abf9b870975451c5b6f2e52d2167bf1e9650/crates/cantrips),
+Component: [`cantrips`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/7b56e3a5dd43ae0b6cbf5ff5623dccac33933b03/crates/cantrips),
 clips.
 
 A `Clip` says how many frames of a sound are heard, and how it fades. The app makes one for each round. Its length is not that of

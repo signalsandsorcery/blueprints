@@ -251,7 +251,7 @@ cargo run --release --locked -p plugin-host -- --host <summoner-host> <plug-in.v
 
 ## Step 12: how loud was it
 
-Component: [`cantrips`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/b5a6abf9b870975451c5b6f2e52d2167bf1e9650/crates/cantrips),
+Component: [`cantrips`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/7b56e3a5dd43ae0b6cbf5ff5623dccac33933b03/crates/cantrips),
 a meter.
 
 A plug-in that opens and gives no sound looks like a success. So the program says how loud the file is, or `silent`.

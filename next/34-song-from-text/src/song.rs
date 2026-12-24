@@ -151,6 +151,23 @@ pub fn make(tune: &Tune) -> Result<Made, Problem> {
 }
 
 impl Made {
+    /// How many frames the song lasts, in its own order and with the silence at its end.
+    pub fn frames(&self) -> u64 {
+        // How long a scene rings after its end: that is its way out.
+        let ring = |scene: usize| {
+            let out = |c: &&Crossing| c.from == Some(scene) && c.to.is_none();
+            let out = self.crossings.iter().find(out);
+            out.map_or(0, |c| c.samples.len())
+        };
+        let samples = self
+            .tune
+            .order
+            .iter()
+            .map(|&scene| self.scenes[scene].len() - ring(scene));
+        let last = self.tune.order.last().map_or(0, |&scene| ring(scene));
+        ((samples.sum::<usize>() + last) / CHANNELS + REST) as u64
+    }
+
     /// The file. `id` is the song's name for programs: see [`id`].
     pub fn write(&self, id: &str) -> Result<Vec<u8>, Problem> {
         let ids: Vec<String> = (1..=self.scenes.len())

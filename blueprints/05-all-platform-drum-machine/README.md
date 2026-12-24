@@ -31,7 +31,7 @@ Sampler + musical time + sequencer + audio callback + loudspeakers + lock-free q
 | Component | It gives | What it does here | Where |
 | --- | --- | --- | --- |
 | [`cantrips`](https://crates.io/crates/cantrips) 0.5.0 ([source](https://github.com/signalsandsorcery/cantrips-audio-dsp)) | Sampler, limiter | Plays every hit from its exact sample on, lets the closed hat fade the open one, and keeps the mix under −3 dBFS. | [`src/engine.rs`](src/engine.rs) |
-| [`orrery-time`](https://crates.io/crates/orrery-time) 0.4.0 ([source](https://github.com/signalsandsorcery/orrery-musical-time)) | Musical time | Says on which sample a sixteenth note falls, at any tempo and in each of the three meters. | [`src/pattern.rs`](src/pattern.rs) |
+| [`orrery-time`](https://crates.io/crates/orrery-time) 0.4.0 ([source](https://github.com/signalsandsorcery/orrery-musical-time)) | Musical time | Says on which sample a sixteenth note falls, at any tempo, in 4/4, 3/4 and 6/8. | [`src/pattern.rs`](src/pattern.rs) |
 | [`procession`](https://crates.io/crates/procession) 0.1.0 ([source](https://github.com/signalsandsorcery/procession-timeline-engine)) | Sequencer | Plays the steps as a loop one bar long, and takes back what it had already sent when you change them. | [`src/engine.rs`](src/engine.rs) |
 | [`aethergate`](https://crates.io/crates/aethergate) 0.1.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | The audio callback | Is the one interface the engine is written for. It also runs the engine with no device, for WAV files and tests. | [`src/engine.rs`](src/engine.rs) |
 | [`aethergate-cpal`](https://crates.io/crates/aethergate-cpal) 0.1.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | Loudspeakers on a computer | Plays the engine on Windows, macOS and Linux. | [`src/main.rs`](src/main.rs) |
@@ -110,7 +110,7 @@ rustup target add wasm32-unknown-unknown        # once
 cargo run --release -p drum-machine-web         # writes web/dist/drum-machine.html
 ```
 
-The result is one HTML file of 3.2 MB with everything in it, the samples included (1.9 MB if the host compresses it). Put it on any web host that serves `https`, or
+The result is one HTML file of 3.3 MB with everything in it, the samples included (1.9 MB if the host compresses it). Put it on any web host that serves `https`, or
 double-click it. It loads nothing from anywhere and sends nothing.
 
 - **Style** changes the beat with its tempo and swing, and the kit with it. While it plays, the new beat goes on from where the

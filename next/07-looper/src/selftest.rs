@@ -11,8 +11,8 @@
 use std::sync::Arc;
 
 use blueprint_testkit::{
-    AllocWatch, Outcome, Report as Results, as_callback, check_fingerprint, check_identical,
-    check_noticed, check_same, check_silent, check_zero, largest_step, peak,
+    AllocWatch, Outcome, Report as Results, as_callback, check_identical, check_noticed,
+    check_same, check_silent, check_zero, db, largest_step, peak, rms,
 };
 use runecraft_core::handoff::{Consumer, ring};
 
@@ -23,6 +23,11 @@ use crate::looper::{LAYERS, Looper, Pictures, Report, Tape, What};
 use crate::voice::Sound;
 
 const BLOCK: usize = 256;
+/// How loud each bar of the demo is, in decibels.
+const DEMO_BARS: [f64; 17] = [
+    -29.96, -21.48, -19.94, -21.02, -19.61, -20.09, -19.01, -20.01, -18.84, -19.77, -18.73, -19.91,
+    -18.84, -19.87, -18.73, -19.71, -18.56,
+];
 /// How many rounds a long check goes on for.
 const ROUNDS: usize = 1_000;
 /// The biggest step at a seam, over the steepest step of the sine: 1 percent more at most. A round can be one frame longer or
@@ -573,9 +578,28 @@ fn the_demo(report: &mut Results) -> Result<(), String> {
             &[4, 0],
         ),
     );
+    // Left and right. The sounds use the system's own maths, so their last bits are not alike everywhere: no fingerprint of them.
+    let bar = (240.0 / TEMPO * f64::from(RATE)) as usize * 2;
+    let bars: Vec<f64> = take
+        .heard
+        .chunks_exact(bar)
+        .map(|bar| db(rms(bar)))
+        .collect();
+    let off = (bars.iter().zip(DEMO_BARS)).position(|(bar, written)| (bar - written).abs() > 0.06);
     report.check(
-        "the demo: fingerprint",
-        check_fingerprint(&take.heard, 0xa086_a1d3_94c7_e1f8),
+        "the demo: every bar is as loud as written in the test",
+        told(
+            off.is_none() && bars.len() == DEMO_BARS.len(),
+            match off {
+                Some(bar) => format!(
+                    "bar {} has {:.2} dB, not {:.2}",
+                    bar + 1,
+                    bars[bar],
+                    DEMO_BARS[bar]
+                ),
+                None => format!("{} bars: {bars:.1?}", bars.len()),
+            },
+        ),
     );
     Ok(())
 }

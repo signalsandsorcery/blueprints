@@ -243,21 +243,33 @@ fn on_its_frame() -> Outcome {
     check_same("frames", &[first_sound(&sound[0])], &[Some(wanted)])
 }
 
-/// A louder track is louder and nothing else: no limiter works in silence.
+/// All drums at once are each of them and nothing else: no limiter works in silence.
 fn no_limiter() -> Outcome {
-    let chord = "c2+e2+g2+b2+c3+e3+g3+b3";
-    let sound = |level: f32| {
-        let words =
-            format!("tempo 90\ntrack a saw {level}\nscene A 1 bar\na {chord} {chord}\norder A");
+    let drums = ["k", "s", "c", "h", "o"];
+    let sound = |words: &str| {
+        let words = format!("tempo 90\ntrack a kit\nscene A 1 bar\na {words} {words}\norder A");
         let tune = read(&words).map_err(|mistake| mistake.to_string())?;
         let band = Band::new(&tune).map_err(text)?;
         let cues = band.cues(&tune.scenes[0]).map_err(text)?;
         let [left, _] = band.play(&cues, 0).map_err(text)?;
         Ok::<_, String>(left)
     };
-    let (quiet, loud) = (sound(-20.0)?, sound(0.0)?);
-    let raised: Vec<f32> = quiet.iter().map(|sample| sample * 10.0).collect();
-    check_null(&loud, &raised, -100.0)
+    let all = sound(&drums.join("+"))?;
+    let mut sum = vec![0.0; all.len()];
+    for drum in drums {
+        let one = sound(drum)?;
+        check_same("frames", &[one.len()], &[sum.len()])?;
+        for (sum, sample) in sum.iter_mut().zip(one) {
+            *sum += sample;
+        }
+    }
+    let peak = sum
+        .iter()
+        .fold(0.0, |peak: f32, sample| peak.max(sample.abs()));
+    if peak <= 1.0 {
+        return Err(format!("the drums are too quiet for this check: {peak}"));
+    }
+    check_null(&all, &sum, -100.0)
 }
 
 /// What is refused, and in which words.

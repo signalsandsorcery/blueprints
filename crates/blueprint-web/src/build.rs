@@ -10,9 +10,15 @@
 //! A page that plays no sound takes none of the shared scripts: [`quiet_page`] is for it. Its `page/` has `worker.js`,
 //! which runs the module beside the page, and `reader.js`, which comes before `app.js`.
 //!
-//! Of Glyphwork a page gets the slider alone, `page/slider.js`. A page whose `app.js` names `Glyphwork` gets all of its
-//! widgets instead: `page/glyphwork.js`, a copy that nobody edits. `page/glyphwork.from` says where it is from, and a
-//! test compares the copy with the hash written there.
+//! Of Glyphwork a page gets the slider alone, `page/slider.js`. A page whose `app.js` names `Glyphwork` gets the
+//! widgets that it names instead, as `Glyphwork.bindKnob` or in `const { bindKnob, bindLine } = Glyphwork;`. Each
+//! widget is a file of `page/glyphwork/`. A page that uses what no widget has gets `page/glyphwork.js`, which is all of
+//! Glyphwork, and so does a page that hands `Glyphwork` on or gives it another name. A name that Glyphwork does not have
+//! stops the build. All of these are copies that nobody edits: `page/glyphwork.from` says where they are from, and a test
+//! compares them with the hashes written there.
+//!
+//! Every page ends with the same line: a link to the other examples and one to its own tutorial. No page writes it
+//! itself. [`page`] puts it in, and its looks are in `page/more.css`.
 //!
 //! A page whose `app.js` names `fileBytes` reads files. It gets `page/file.js`, which asks a file's size before its bytes, and
 //! its test gets `page/file-test.js`. That is so for a page without sound, too.
@@ -27,6 +33,8 @@ const TARGET: &str = "wasm32-unknown-unknown";
 const FORMULA: &str = "<!-- the formula -->";
 /// Where this repository's files can be read.
 const SOURCE: &str = "https://github.com/signalsandsorcery/blueprints/blob/main";
+/// Where all examples can be opened.
+const EXAMPLES: &str = "https://signalsandsorcery.com/examples/";
 
 /// Build the page of the web crate in folder `web`, whose library is called `library`, and write
 /// `dist/<name>.html` and `dist/test.html` there. Prints what it did, and ends the program if it could not.
@@ -68,17 +76,19 @@ fn run(web: &Path, library: &str, name: &str, quiet: Option<&[&str]>) -> Result<
     };
 
     let wasm = compile(web, library)?;
-    let shell = text(web, "index.html")?;
-    let shell = put(&shell, "/* style.css */", &text(web, "style.css")?)?;
+    let shell = with_more(&text(web, "index.html")?, web)?;
+    let style = format!("{}{}", text(web, "style.css")?, text(shared, "more.css")?);
+    let shell = put(&shell, "/* style.css */", &style)?;
     let shell = put(&shell, "/* engine.wasm */", &base64(&wasm))?;
     let (shell, app, tests) = match quiet {
         None => {
             let app = both("sound.js", "app.js")?;
-            let widgets = match text(web, "app.js")?.contains("Glyphwork") {
-                true => "glyphwork.js",
-                false => "slider.js",
+            let own = text(web, "app.js")?;
+            let widgets = match own.contains("Glyphwork") {
+                true => widgets(&own, &parts(shared)?, &text(shared, "glyphwork.js")?)?,
+                false => text(shared, "slider.js")?,
             };
-            let app = format!("{}\n{app}", text(shared, widgets)?);
+            let app = format!("{widgets}\n{app}");
             let worklet = both("worklet.js", "worklet.js")?;
             let shell = put(&shell, "/* worklet.js */", &worklet)?;
             (shell, app, both("test.js", "test.js")?)
@@ -120,6 +130,129 @@ fn run(web: &Path, library: &str, name: &str, quiet: Option<&[&str]>) -> Result<
         println!("{} KiB  {}", html.len().div_ceil(1024), path.display());
     }
     Ok(())
+}
+
+/// Glyphwork's widgets, each as a script of its own.
+fn parts(shared: &Path) -> Result<Vec<String>, String> {
+    let folder = shared.join("page/glyphwork");
+    let failed = |e: std::io::Error| format!("{}: {e}", folder.display());
+    let mut files = Vec::new();
+    for file in fs::read_dir(&folder).map_err(failed)? {
+        files.push(file.map_err(failed)?.path());
+    }
+    files.sort();
+    let mut parts = Vec::new();
+    for file in files {
+        let text =
+            String::from_utf8(read(&file)?).map_err(|e| format!("{}: {e}", file.display()))?;
+        parts.push(text.replace("\r\n", "\n"));
+    }
+    Ok(parts)
+}
+
+/// The parts with every name that `app` takes from `Glyphwork`, as one script. It is `whole` when a name is in no part
+/// but there, and when `app` does more with `Glyphwork` than take from it by name.
+fn widgets(app: &str, parts: &[String], whole: &str) -> Result<String, String> {
+    if !by_name_alone(app) {
+        return Ok(whole.into());
+    }
+    let parts: Vec<(&str, Vec<&str>)> = parts.iter().map(|part| (&**part, given(part))).collect();
+    let mut wanted = Vec::new();
+    for name in named(app) {
+        let having = parts.iter().filter(|(_, names)| names.contains(&name));
+        wanted.push((having.count(), name));
+    }
+    // A knob brings the slider with it, so what only one part has comes first.
+    wanted.sort_unstable();
+    let mut chosen: Vec<&(&str, Vec<&str>)> = Vec::new();
+    for (_, name) in wanted {
+        if chosen.iter().any(|(_, names)| names.contains(&name)) {
+            continue;
+        }
+        let having = parts.iter().filter(|(_, names)| names.contains(&name));
+        match having.min_by_key(|(part, _)| part.len()) {
+            Some(part) => chosen.push(part),
+            None if !name.starts_with("bind") && whole.contains(&format!("function {name}(")) => {
+                return Ok(whole.into());
+            }
+            None => {
+                return Err(format!(
+                    "app.js uses Glyphwork.{name}, and no file in crates/blueprint-web/page/glyphwork has it"
+                ));
+            }
+        }
+    }
+    if chosen.is_empty() {
+        return Ok(whole.into());
+    }
+    let texts: Vec<&str> = chosen.iter().map(|(part, _)| *part).collect();
+    Ok(texts.join("\n"))
+}
+
+/// Whether [`named`] sees everything that a script does with `Glyphwork`. A script that hands it on, or calls it something
+/// else, can take a widget from it that nobody sees here. Lines of comment do not count.
+fn by_name_alone(app: &str) -> bool {
+    let mut code = app
+        .lines()
+        .filter(|line| !line.trim_start().starts_with("//"));
+    code.all(|line| {
+        line.match_indices("Glyphwork").all(|(at, name)| {
+            let (before, after) = (&line[..at], &line[at + name.len()..]);
+            after.starts_with('.') || (before.ends_with("} = ") && after.starts_with(';'))
+        })
+    })
+}
+
+/// What a script takes from `Glyphwork` by name, each name once.
+fn named(app: &str) -> Vec<&str> {
+    let mut names = Vec::new();
+    for after in app.split("Glyphwork.").skip(1) {
+        let end = after.find(|c: char| !c.is_ascii_alphanumeric() && c != '_' && c != '$');
+        names.push(&after[..end.unwrap_or(after.len())]);
+    }
+    let mut pieces: Vec<&str> = app.split("} = Glyphwork;").collect();
+    pieces.pop();
+    for before in pieces {
+        if let Some((_, list)) = before.rsplit_once("const {") {
+            // `name: own` takes `name`.
+            names.extend(
+                list.split(',')
+                    .filter_map(|name| name.split(':').next())
+                    .map(str::trim),
+            );
+        }
+    }
+    names.retain(|name| !name.is_empty());
+    names.sort_unstable();
+    names.dedup();
+    names
+}
+
+/// The names that a part puts on `Glyphwork`. Glyphwork's build writes each module as `const <module> = (() => {`, with
+/// its names in a line `return { a, b };`, and at the end `return { ...module, ...other };` for those it gives out.
+fn given(part: &str) -> Vec<&str> {
+    let mut modules: Vec<(&str, Vec<&str>)> = Vec::new();
+    let mut given: Vec<&str> = Vec::new();
+    for line in part.lines() {
+        let between = |start: &str, end: &str| line.strip_prefix(start)?.strip_suffix(end);
+        if let Some(module) = between("const ", " = (() => {") {
+            modules.push((module, Vec::new()));
+            continue;
+        }
+        for name in between("return { ", " };")
+            .into_iter()
+            .flat_map(|list| list.split(", "))
+        {
+            if let Some(module) = name.strip_prefix("...") {
+                for (_, names) in modules.iter().filter(|(name, _)| *name == module) {
+                    given.extend(names);
+                }
+            } else if let Some((_, names)) = modules.last_mut() {
+                names.push(name);
+            }
+        }
+    }
+    given
 }
 
 /// Refuses to build when the files that go into the page are not those of the repository that this was started in.
@@ -228,7 +361,68 @@ fn compile(web: &Path, library: &str) -> Result<Vec<u8>, String> {
             ));
         }
     }
+    let exports = exports(&wasm).ok_or("the engine's list of exports cannot be read")?;
+    if let Some(name) = exports.iter().find(|name| is_from_c(name)) {
+        return Err(format!(
+            "the engine exports a function called {name}. Rust's own code calls the C function of that name, and would get \
+             this one: give it another name"
+        ));
+    }
     Ok(wasm)
+}
+
+/// The names of what a module exports, or `None` if its bytes do not hold together.
+fn exports(wasm: &[u8]) -> Option<Vec<&str>> {
+    // Every number in a module has seven bits in each byte, the lowest first, and the eighth says that more follow.
+    fn number(bytes: &mut &[u8]) -> Option<usize> {
+        let mut value = 0;
+        for shift in (0..32).step_by(7) {
+            let (byte, rest) = bytes.split_first()?;
+            *bytes = rest;
+            value |= usize::from(byte & 0x7f) << shift;
+            if byte & 0x80 == 0 {
+                return Some(value);
+            }
+        }
+        None
+    }
+    const EXPORTS: u8 = 7;
+    // "\0asm" and the version, then one section after the other: what it is, how long, and its bytes.
+    let mut rest = wasm.strip_prefix(b"\0asm")?.get(4..)?;
+    while let Some((kind, after)) = rest.split_first() {
+        rest = after;
+        let length = number(&mut rest)?;
+        let (mut section, next) = rest.split_at_checked(length)?;
+        rest = next;
+        if *kind != EXPORTS {
+            continue;
+        }
+        let count = number(&mut section)?;
+        let mut names = Vec::new();
+        for _ in 0..count {
+            let length = number(&mut section)?;
+            let (name, after) = section.split_at_checked(length)?;
+            names.push(std::str::from_utf8(name).ok()?);
+            // What it is, a function or a memory, and its number.
+            section = after.get(1..)?;
+            number(&mut section)?;
+        }
+        return Some(names);
+    }
+    Some(Vec::new())
+}
+
+/// Whether this is the name of a C function that compiled Rust calls. Such a function that a page exports takes the other
+/// one's place without a word, and the browser refuses the module or gets wrong numbers from it.
+fn is_from_c(name: &str) -> bool {
+    const MEMORY: [&str; 6] = ["memcpy", "memmove", "memset", "memcmp", "bcmp", "strlen"];
+    const MATHS: &str = "acos acosh asin asinh atan atan2 atanh cbrt ceil copysign cos cosh erf erfc exp exp10 exp2 expm1 \
+                         fabs fdim floor fma fmax fmin fmod frexp hypot ilogb ldexp lgamma lgamma_r log log10 log1p log2 \
+                         logb modf nextafter pow remainder remquo rint round roundeven scalbn sin sincos sinh sqrt tan \
+                         tanh tgamma trunc";
+    // With an f at the end it is the one for 32 bits.
+    let wide = name.strip_suffix('f').unwrap_or(name);
+    MEMORY.contains(&name) || MATHS.split(' ').any(|maths| maths == name || maths == wide)
 }
 
 /// The folders of this computer that a module would name, each with the word that stands for it on the page. A module has
@@ -290,6 +484,36 @@ fn formula(web: &Path) -> Result<String, String> {
         .ok_or("README.md has no section \"The formula\"")?;
     let section = rest.split("\n## ").next().unwrap_or(rest);
     Ok(html(section, &address(folder)?))
+}
+
+/// `index.html` with the line that leads on from here: to all examples, and to the blueprint's tutorial, or to its README
+/// if it has none. It is the last thing on the page, so it is the last stop of the Tab key and takes no room from the
+/// controls. It opens another tab, because leaving the page would end the sound and lose what was made.
+fn with_more(index: &str, web: &Path) -> Result<String, String> {
+    let body = index.split("<script").next().unwrap_or(index);
+    let end = ["</details>", "</main>"]
+        .iter()
+        .filter_map(|tag| Some(body.rfind(tag)? + tag.len()))
+        .max()
+        .ok_or("index.html must have <main> before its first script")?;
+    let link = |to: &str, words: &str| {
+        format!(
+            "<a href=\"{to}\" target=\"_blank\" rel=\"noopener\" title=\"Opens in another tab\">{words}</a>\n"
+        )
+    };
+    let folder = web.canonicalize().map_err(|e| e.to_string())?;
+    let folder = folder.parent().ok_or("the web crate has no parent")?;
+    let text = [("TUTORIAL.md", "Tutorial"), ("README.md", "Source")]
+        .into_iter()
+        .find(|(name, _)| folder.join(name).is_file());
+    let mut links = link(EXAMPLES, "More examples");
+    if let Some((name, words)) = text {
+        links += &link(&format!("{}{name}", address(folder)?), words);
+    }
+    let (before, after) = index.split_at(end);
+    Ok(format!(
+        "{before}\n<nav class=\"more\" aria-label=\"Other pages\">\n{links}</nav>{after}"
+    ))
 }
 
 /// Where a blueprint's files can be read, from its folder: a blueprint is in `blueprints/`, or in `next/` while it is
@@ -465,6 +689,76 @@ mod tests {
     }
 
     #[test]
+    fn what_a_module_exports_must_not_have_the_name_of_a_c_function() {
+        // A section to be passed over, one of 130 bytes, and the exports: a memory and two functions.
+        let mut wasm = b"\0asm\x01\0\0\0\x01\x01\0".to_vec();
+        wasm.extend([&[0, 0x82, 0x01][..], &[9; 130]].concat());
+        wasm.extend(b"\x07\x1a\x03\x06memory\x02\0\x05round\0\x81\x01\x04play\0\x02");
+        assert_eq!(exports(&wasm), Some(vec!["memory", "round", "play"]));
+        assert_eq!(exports(&wasm[..11]), Some(Vec::new()));
+        for cut in [0, 7, 12, 60, wasm.len() - 1] {
+            assert_eq!(exports(&wasm[..cut]), None, "{cut} bytes");
+        }
+        for name in ["round", "roundf", "erf", "fmodf", "memcpy", "log2"] {
+            assert!(is_from_c(name), "{name}");
+        }
+        for name in ["rounds", "play", "rate", "f", "ef", "memory", "set_speed"] {
+            assert!(!is_from_c(name), "{name}");
+        }
+    }
+
+    #[test]
+    fn every_page_leads_on_to_the_other_examples_and_to_its_tutorial() {
+        let shared = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let root = shared.join("../..").canonicalize().unwrap();
+        let mut pages = 0;
+        for shelf in ["blueprints", "next"] {
+            for blueprint in fs::read_dir(root.join(shelf)).unwrap() {
+                let folder = blueprint.unwrap().path();
+                let web = folder.join("web");
+                let Ok(index) = fs::read_to_string(web.join("page/index.html")) else {
+                    continue;
+                };
+                pages += 1;
+                let name = folder.file_name().unwrap().to_str().unwrap();
+                assert!(!index.contains("class=\"more\""), "{name} has its own");
+                let page = with_more(&index.replace("\r\n", "\n"), &web).unwrap();
+                assert_eq!(page.matches("<nav class=\"more\"").count(), 1, "{name}");
+                let (before, rest) = page.split_once("<nav class=\"more\"").unwrap();
+                let (line, after) = rest.split_once("</nav>").unwrap();
+                for to in [
+                    EXAMPLES.to_string(),
+                    format!("{SOURCE}/{shelf}/{name}/TUTORIAL.md"),
+                ] {
+                    let link = format!("<a href=\"{to}\" target=\"_blank\" rel=\"noopener\"");
+                    assert_eq!(line.matches(&link).count(), 1, "{name}: {to}");
+                }
+                assert!(line.contains(">Tutorial</a>"), "{name}");
+                // Under all controls, and the last stop of the Tab key.
+                assert!(before.contains("</main>"), "{name}");
+                let body = after.split("<script").next().unwrap();
+                let shown = body.split("<template").next().unwrap();
+                for stop in ["<button", "<input", "<select", "<a ", "tabindex"] {
+                    assert!(!shown.contains(stop), "{name}: {stop} after the line");
+                }
+            }
+        }
+        assert!(pages >= 20, "only {pages} pages were found");
+        // With nothing to read about it there is only the first link, and without a tutorial the second is to the README.
+        let folder = env::temp_dir().join(format!("blueprint-web-more-{}", std::process::id()));
+        fs::create_dir_all(folder.join("web")).unwrap();
+        let alone = with_more("<main></main>", &folder.join("web"));
+        fs::write(folder.join("README.md"), "").unwrap();
+        let source = with_more("<main></main>", &folder.join("web"));
+        fs::remove_dir_all(&folder).unwrap();
+        assert_eq!(alone.unwrap().matches("<a ").count(), 1);
+        let source = source.unwrap();
+        assert_eq!(source.matches("<a ").count(), 2);
+        assert!(source.contains("/README.md\"") && source.contains(">Source</a>"));
+        assert!(with_more("no page", shared).is_err());
+    }
+
+    #[test]
     fn a_page_is_made_of_one_copy_of_the_repository() {
         let all = env::temp_dir().join(format!("blueprint-web-{}", std::process::id()));
         let made = |copy: &str| {
@@ -573,6 +867,60 @@ mod tests {
     }
 
     #[test]
+    fn a_page_gets_the_widgets_that_it_names() {
+        let shared = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let parts = parts(shared).unwrap();
+        let whole = fs::read_to_string(shared.join("page/glyphwork.js")).unwrap();
+        let page = |app: &str| widgets(app, &parts, &whole);
+        let has = |script: &str, name: &str| script.matches(&format!("function {name}(")).count();
+
+        // The knob's file has the slider in it, so the slider's own is not there as well.
+        let script =
+            page("Glyphwork.bindSlider(a);\nconst { bindMeter, bindKnob: dial } = Glyphwork;\n")
+                .unwrap();
+        for (name, times) in [
+            ("bindKnob", 1),
+            ("bindSlider", 1),
+            ("bindMeter", 1),
+            ("bindWaveform", 0),
+            ("bindPianoRoll", 0),
+        ] {
+            assert_eq!(has(&script, name), times, "{name}");
+        }
+        assert!(script.len() < whole.len() / 4);
+        // A scale is in every file: it asks for none of its own, wherever it is named.
+        let script =
+            page("const scale = Glyphwork.ratioScale(1, 2); Glyphwork.bindCurve(a, b, { scale });")
+                .unwrap();
+        assert_eq!(
+            (has(&script, "bindCurve"), has(&script, "ratioScale")),
+            (1, 1)
+        );
+        // Only the whole file has the helpers, and it is the answer when nothing is taken by name.
+        assert_eq!(
+            page("Glyphwork.bindKnob(a); Glyphwork.formatTransport(b);").unwrap(),
+            whole
+        );
+        assert_eq!(
+            page("// Glyphwork's widgets\nuse(Glyphwork);").unwrap(),
+            whole
+        );
+        // What is taken by a way that the build cannot follow could be any of them.
+        for app in [
+            "Glyphwork.bindKnob(a);\nconst all = Glyphwork;\nall.bindMeter(b);",
+            "Glyphwork.bindKnob(a);\nmeter(Glyphwork, b);",
+            "Glyphwork.bindKnob(a);\nGlyphwork['bindMeter'](b);",
+        ] {
+            assert_eq!(page(app).unwrap(), whole, "{app}");
+        }
+        // A widget without a file, and a slip of the pen.
+        for name in ["bindNothing", "ratioScales"] {
+            let error = page(&format!("Glyphwork.bindKnob(a); Glyphwork.{name}(b);")).unwrap_err();
+            assert!(error.contains(&format!("Glyphwork.{name},")), "{error}");
+        }
+    }
+
+    #[test]
     fn nobody_has_edited_the_copy_of_glyphwork() {
         let page = Path::new(env!("CARGO_MANIFEST_DIR")).join("page");
         let text = |name: &str| {
@@ -586,11 +934,23 @@ mod tests {
             line.map(|line| line[name.len()..].trim().to_string())
                 .unwrap_or_else(|| panic!("no line {name}"))
         };
-        assert_eq!(
-            sha256(text("glyphwork.js").as_bytes()),
-            field("sha256"),
-            "page/glyphwork.js was changed: take it from Glyphwork again"
-        );
+        let mut listed = Vec::new();
+        for line in from.lines().filter_map(|line| line.strip_prefix("sha256")) {
+            let (hash, name) = line.trim().split_once("  ").unwrap();
+            assert_eq!(
+                sha256(text(name).as_bytes()),
+                hash,
+                "page/{name} was changed: take it from Glyphwork again"
+            );
+            listed.push(name.to_string());
+        }
+        let mut there = vec!["glyphwork.js".to_string()];
+        for file in fs::read_dir(page.join("glyphwork")).unwrap() {
+            there.push(format!("glyphwork/{}", file.unwrap().file_name().display()));
+        }
+        listed.sort();
+        there.sort();
+        assert_eq!(listed, there);
         // A whole commit of our own repository, and a licence.
         let commit = field("commit");
         assert!(

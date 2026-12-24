@@ -4,10 +4,13 @@
 //! - [`band`] plays it: a clock, a sequencer, and a graph of instruments.
 //! - [`voice`] is what one note sounds like.
 //! - [`song`] turns the scenes and their transitions into a file.
+//! - [`json`] says both to a web page.
 
 #![forbid(unsafe_code)]
 
 pub mod band;
+pub mod json;
+#[cfg(not(target_family = "wasm"))]
 pub mod selftest;
 pub mod song;
 pub mod text;

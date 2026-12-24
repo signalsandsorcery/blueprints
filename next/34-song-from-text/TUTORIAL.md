@@ -75,7 +75,7 @@ cargo run --release -p song-from-text -- 34-song-from-text/tunes/night-drive.txt
 
 ## Step 3: one note
 
-Component: [`cantrips-synth`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/b5a6abf9b870975451c5b6f2e52d2167bf1e9650/crates/cantrips-synth), a synth kit.
+Component: [`cantrips-synth`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/7b56e3a5dd43ae0b6cbf5ff5623dccac33933b03/crates/cantrips-synth), a synth kit.
 
 A voice is what one note sounds like. The kit makes sixteen of them into an instrument. What matters here is how a note
 begins: always from the same state. Then it sounds the same in a scene by itself and in the middle of the tune.
@@ -128,7 +128,7 @@ cargo run --release -p song-from-text -- --self-test
 
 ## Step 5: a transition
 
-Component: [`runepact-writer`](https://github.com/signalsandsorcery/runepact-contract/tree/28198f2483c5ac39b9c1cf2af73cc41d5f59641f/crates/runepact-writer), a song writer.
+Component: [`runepact-writer`](https://github.com/signalsandsorcery/runepact-contract/tree/ae3687869d507e986dbc505eabee80326e92b541/crates/runepact-writer), a song writer.
 
 A song holds its scenes and what is played between them. The scene before is played until it is still, so what comes after
 its end is what rings. The transition is that, over the start of the next scene.
@@ -163,7 +163,7 @@ cargo run --release -p song-inspector -- night-drive.sasplay
 
 ## Step 6: the player
 
-Component: [`minstrel-engine`](https://github.com/signalsandsorcery/minstrel-audio-player/tree/214a7995d22f23e9ef83e1f2dcd114c62751b250/crates/minstrel-engine), a song player.
+Component: [`minstrel-engine`](https://github.com/signalsandsorcery/minstrel-audio-player/tree/3409a1c88c43d3eb87c6a0a11ebcbe0d70a48c9e/crates/minstrel-engine), a song player.
 
 The app does not play the tune from memory. It plays the file it has made, as anybody's player would.
 
@@ -244,7 +244,7 @@ cargo run --release -p song-from-text -- 34-song-from-text/tunes/night-drive.txt
 
 ## Step 10: is it the tune?
 
-Component: [`runepact-reader`](https://github.com/signalsandsorcery/runepact-contract/tree/28198f2483c5ac39b9c1cf2af73cc41d5f59641f/crates/runepact-reader), a whole song, or one reason.
+Component: [`runepact-reader`](https://github.com/signalsandsorcery/runepact-contract/tree/ae3687869d507e986dbc505eabee80326e92b541/crates/runepact-reader), a whole song, or one reason.
 
 The order goes from Verse to Chorus. A listener may go from Chorus to Verse to End, or any other way. The reader says what is
 played on each way, and the self-test compares it with the same two scenes played in one go.
@@ -262,6 +262,29 @@ self-test names the frame where the two part:
 ```sh
 cargo run --release -p song-from-text -- --self-test
 ```
+
+## Step 11: a page with the same player
+
+Component: [`aethergate-web`](https://crates.io/crates/aethergate-web), loudspeakers in a browser.
+
+A browser asks for 128 frames at a time, on a thread that may not wait. So the module for the page keeps the player of
+step 9 in a `WebRunner`, copies what it plays, and says on which frame a scene began. What is over is not let go there
+but at the next press, because letting go is work for the memory too.
+
+From [`web/src/deck.rs`](web/src/deck.rs):
+
+```rust
+now.runner.render_quantum(frames);
+```
+
+This writes the page:
+
+```sh
+cargo run --release -p song-from-text-web
+```
+
+**Break it.** In `render`, write `self.now = None;` in place of `self.over.extend(self.now.take());`. Then
+`cargo test --release -p song-from-text-web` stops at once and says that something was freed in the callback.
 
 ## What to change first
 

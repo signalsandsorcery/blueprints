@@ -39,7 +39,7 @@ cargo run --release -p demo-tape -- --tempo 97.3
 
 ## Step 2: a beat
 
-Component: [`cantrips-synth`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/b5a6abf9b870975451c5b6f2e52d2167bf1e9650/crates/cantrips-synth), a synth kit.
+Component: [`cantrips-synth`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/7b56e3a5dd43ae0b6cbf5ff5623dccac33933b03/crates/cantrips-synth), a synth kit.
 
 A kick, a snare, a hat and a bass, each made from the kit's oscillators, noise, filters and envelopes. This is the
 beginning of the kick: a sine and an envelope that dies away in a fifth of a second.
@@ -73,7 +73,7 @@ cargo run --release -p demo-tape -- --save beat.wav
 
 ## Step 3: a take over the beat
 
-Component: [`cantrips`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/b5a6abf9b870975451c5b6f2e52d2167bf1e9650/crates/cantrips), clips and effects.
+Component: [`cantrips`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/7b56e3a5dd43ae0b6cbf5ff5623dccac33933b03/crates/cantrips), clips and effects.
 
 A take is a row of samples, and a clip plays such a row at a place in time. It rises over its first 3 ms and falls over
 its last 10 ms, so a note that rings at either end is no click where the four bars come round, and a take that was

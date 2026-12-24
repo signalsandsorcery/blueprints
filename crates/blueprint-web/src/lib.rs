@@ -7,8 +7,9 @@
 //!   (Glyphwork's slider, a copy).
 //! - `page/stand-in.js`, which every `test.html` begins with: a test page opens no real microphone and no real MIDI
 //!   device.
-//! - `page/glyphwork.js`, all of Glyphwork's widgets for a page that names `Glyphwork`, in place of the slider alone: a
-//!   copy that nobody edits, see `page/glyphwork.from`.
+//! - `page/glyphwork/`, a file for each of Glyphwork's widgets, for a page that names `Glyphwork`: it gets those that it
+//!   names, in place of the slider alone. `page/glyphwork.js` is all of it, for a page that uses more than the widgets.
+//!   They are copies that nobody edits, see `page/glyphwork.from`.
 //! - `page/file.js`, for a page that opens a person's files: it asks a file's size before its bytes.
 
 #[cfg(not(target_family = "wasm"))]

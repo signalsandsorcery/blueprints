@@ -473,7 +473,9 @@ fn build(rate: u32, max_frames: u32) -> Result<(Control, Audio), String> {
     looper.use_clock(0, Arc::clone(&clock));
     let instrument = |sound: Sound| {
         Instrument::new(rate, &TABLE, NOTES, |number| Note::new(rate, sound, number))
+            .map_err(|e| e.to_string())
     };
+    let [one, two, three, four] = Sound::ALL.map(instrument);
     let sides = || [vec![0.0; block], vec![0.0; block]];
     let control = Control {
         orders: order,
@@ -485,8 +487,8 @@ fn build(rate: u32, max_frames: u32) -> Result<(Control, Audio), String> {
     };
     let audio = Audio {
         orders,
-        band: Sound::ALL.map(instrument),
-        beat: instrument(Sound::Drums),
+        band: [one?, two?, three?, four?],
+        beat: instrument(Sound::Drums)?,
         beat_on: true,
         looper,
         limiter,

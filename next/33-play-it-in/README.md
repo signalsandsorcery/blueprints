@@ -28,9 +28,9 @@ own app.
 | [`aethergate`](https://github.com/signalsandsorcery/aethergate-audio-platform/tree/bb4c5d5aa66c65e90a5470eccee3b5b691cfb02e/crates/aethergate) at `bb4c5d5` | The audio callback, and which frame was heard at a moment | Is the interface the engine is written for. Its `align::heard_at` says which frame left the loudspeaker as a key went down. | [`src/hand.rs`](src/hand.rs) |
 | [`orrery-time`](https://github.com/signalsandsorcery/orrery-musical-time/tree/8f1e3c6bc7352d15419ccaefa1fafea9d39708bd/crates/orrery-time) at `8f1e3c6` | Tempo, meter and lines | Says which tick a frame is, where the nearest line to a tick is, and the place a part of the way to it. | [`src/phrase.rs`](src/phrase.rs) |
 | [`procession`](https://crates.io/crates/procession) 0.1.0 ([source](https://github.com/signalsandsorcery/procession-timeline-engine)) | A sequencer | Plays the round: every note and every click on its exact frame, also while the notes are changed. | [`src/engine.rs`](src/engine.rs) |
-| [`cantrips-synth`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/b5a6abf9b870975451c5b6f2e52d2167bf1e9650/crates/cantrips-synth) at `b5a6abf` | A synth kit | Makes an instrument of one voice, with notes on exact frames. | [`src/sound.rs`](src/sound.rs) |
+| [`cantrips-synth`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/7b56e3a5dd43ae0b6cbf5ff5623dccac33933b03/crates/cantrips-synth) at `7b56e3a` | A synth kit | Makes an instrument of one voice, with notes on exact frames. | [`src/sound.rs`](src/sound.rs) |
 | [`runecraft-core`](https://crates.io/crates/runecraft-core) 0.4.1 ([source](https://github.com/signalsandsorcery/runecraft-audio-core)) | Queues that never lock | Carry the notes and the key presses to the audio side, and the times of its calls back. | [`src/engine.rs`](src/engine.rs) |
-| [`scriptorium-midi`](https://github.com/signalsandsorcery/scriptorium-audio-media/tree/406ef72d53baaa439127a758f9b4979cf03eef91/crates/scriptorium-midi) at `406ef72` | MIDI files | Writes the notes that sound as a file. | [`src/midi.rs`](src/midi.rs) |
+| [`scriptorium-midi`](https://github.com/signalsandsorcery/scriptorium-audio-media/tree/f2d5139b9c338bce6f1a287b4546b2123a31b673/crates/scriptorium-midi) at `f2d5139` | MIDI files | Writes the notes that sound as a file. | [`src/midi.rs`](src/midi.rs) |
 | [`scriptorium-codec`](https://crates.io/crates/scriptorium-codec) 0.1.0 ([source](https://github.com/signalsandsorcery/scriptorium-audio-media)) | WAV files | Writes two rounds as sound. | [`src/main.rs`](src/main.rs) |
 | [`runecraft-rt`](https://crates.io/crates/runecraft-rt) 0.4.1 ([source](https://github.com/signalsandsorcery/runecraft-audio-core)) | A guard for the audio thread | Stops the program if the audio callback ever asks for memory. | [`src/main.rs`](src/main.rs) |
 | [`aethergate-web`](https://github.com/signalsandsorcery/aethergate-audio-platform/tree/bb4c5d5aa66c65e90a5470eccee3b5b691cfb02e/crates/aethergate-web) at `bb4c5d5` | Loudspeakers in a browser | Runs the same engine in a web page, on the browser's audio thread. | [`web/src/lib.rs`](web/src/lib.rs) |
@@ -95,7 +95,7 @@ rustup target add wasm32-unknown-unknown   # once
 cargo run --release -p play-it-in-web      # writes 33-play-it-in/web/dist/play-it-in.html
 ```
 
-The result is one HTML file of about 590 KB with everything in it. Put it on any web host, or double-click it. It
+The result is one HTML file of about 530 KB with everything in it. Put it on any web host, or double-click it. It
 loads nothing from anywhere and sends nothing.
 
 Press **Play**: four bars go round with a click on every beat. Play over them: the letters `A W S E D …` are piano
@@ -243,7 +243,7 @@ What this app needed and does not have. The first part is for the crates' owners
 | In the MIDI file a note that goes on over the end is two notes. | A file has no round. |
 | No drawing or dragging of notes, no tempo found from the playing, no groove taken from another phrase. | Drawing is the piano roll's subject. |
 | The synth kit is built without its `portable-math` here, so it uses each system's own maths, and samples can differ in the last places between systems. Where a note lies is whole numbers everywhere. | Nothing here compares sound across systems. |
-| The cost of the callback was not measured. | It plays at most 16 voices and reads three queues. On the page, 20 s with all 16 voices are rendered far faster than they are heard: `test.html` says how fast. |
+| The cost of a call was measured on one computer, an Apple M1, with no device. A call of 128 frames takes 2.8 µs with the beat alone, 15 µs with 64 notes and a hand that plays, and 34 µs with all 16 voices sounding all the time: 0.1 %, 0.6 % and 1.3 % of the time it has. With 16 voices one call in a hundred takes 51 µs or more, and the slowest of all took 72 µs, 2.7 %. A turn of Tighten is work of the control side: 3.3 µs for the view and 12.5 µs for the sequencer with 64 notes, 48 µs and 46 µs with 1024. | `cargo run --release -p play-it-in --example cost` prints them. These are the medians of five runs of it at commit `f49ea74`, with a load of 2.3 on the computer. What a browser or a driver does around the call is not in them. On the page, `test.html` says how fast 20 s with all 16 voices are rendered. |
 | Nobody has heard it. The instrument and the beat are our own numbers, new, and not yet judged by ear. | The checks measure frames and ticks. |
 
 ## License

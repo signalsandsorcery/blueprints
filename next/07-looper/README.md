@@ -20,8 +20,8 @@ part** = looper. Every component is a Rust crate that you can use in your own ap
 | Component | It gives | What it does here | Where |
 | --- | --- | --- | --- |
 | [`orrery-time`](https://github.com/signalsandsorcery/orrery-musical-time/tree/8f1e3c6bc7352d15419ccaefa1fafea9d39708bd/crates/orrery-time) at `8f1e3c6` | Musical time | Says on which frame every bar begins, with no error that grows. | [`src/clock.rs`](src/clock.rs) |
-| [`cantrips-synth`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/b5a6abf9b870975451c5b6f2e52d2167bf1e9650/crates/cantrips-synth) at `b5a6abf` | A synth kit | Plays the pads: oscillators, noise, filter and envelope, eight notes at once, each on its frame. Its glide moves the level of a layer without a click. | [`src/voice.rs`](src/voice.rs) |
-| [`cantrips`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/b5a6abf9b870975451c5b6f2e52d2167bf1e9650/crates/cantrips) at `b5a6abf` | A limiter | Keeps four layers, your hands and the beat together below full level. | [`src/engine.rs`](src/engine.rs) |
+| [`cantrips-synth`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/7b56e3a5dd43ae0b6cbf5ff5623dccac33933b03/crates/cantrips-synth) at `7b56e3a` | A synth kit | Plays the pads: oscillators, noise, filter and envelope, eight notes at once, each on its frame. Its glide moves the level of a layer without a click. | [`src/voice.rs`](src/voice.rs) |
+| [`cantrips`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/7b56e3a5dd43ae0b6cbf5ff5623dccac33933b03/crates/cantrips) at `7b56e3a` | A limiter | Keeps four layers, your hands and the beat together below full level. | [`src/engine.rs`](src/engine.rs) |
 | [`aethergate`](https://crates.io/crates/aethergate) 0.1.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | The audio callback | Is the one interface the engine is written for. It also runs the engine with no device, for tests and for the file. | [`src/engine.rs`](src/engine.rs) |
 | [`aethergate-cpal`](https://crates.io/crates/aethergate-cpal) 0.1.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | Loudspeakers on a computer | Plays the engine on Windows, macOS and Linux. | [`src/main.rs`](src/main.rs) |
 | [`aethergate-web`](https://crates.io/crates/aethergate-web) 0.1.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | Loudspeakers in a browser | Plays the same engine in a web page. | [`web/src/lib.rs`](web/src/lib.rs) |
@@ -141,7 +141,7 @@ is 114 frames off after a thousand rounds, and that has to be noticed.
 | Undo | Pressed in the middle of a block: nothing changes before it, 10 ms later the layer is gone, and after Redo every sample is as if nothing had been pressed. |
 | Odd moments | Undo while a layer waits, while it is recorded, and in the 10 ms in which it already comes back. A fifth layer, a level that is no number, Stop, Play, Clear. Every tape comes back. |
 | Block sizes | Blocks of 64, 97, 256 and 1024 frames give the same audio, bit for bit, and the same reports. |
-| The demo | It is loud enough and never too loud, nothing is lost, and a fingerprint. |
+| The demo | It is loud enough and never too loud, nothing is lost, and every bar is as loud as written in the test. |
 | Allocations | A minute in which everything is pressed asks for no memory in the callback, and frees none. |
 
 ## Gaps

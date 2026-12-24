@@ -64,7 +64,7 @@ cargo run --release -p play-it-in -- --keys strokes.txt --tighten 50
 
 ## Step 2: an instrument from one voice
 
-Component: [`cantrips-synth`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/b5a6abf9b870975451c5b6f2e52d2167bf1e9650/crates/cantrips-synth), a synth kit.
+Component: [`cantrips-synth`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/7b56e3a5dd43ae0b6cbf5ff5623dccac33933b03/crates/cantrips-synth), a synth kit.
 
 You write what one note sounds like. The kit makes an instrument of it: many notes at once, each beginning and
 ending on its exact frame, and a ceiling over the sum.
@@ -215,7 +215,7 @@ The first five lines say how far the furthest note lies from where it was heard.
 
 ## Step 7: a MIDI file
 
-Component: [`scriptorium-midi`](https://github.com/signalsandsorcery/scriptorium-audio-media/tree/406ef72d53baaa439127a758f9b4979cf03eef91/crates/scriptorium-midi), MIDI files.
+Component: [`scriptorium-midi`](https://github.com/signalsandsorcery/scriptorium-audio-media/tree/f2d5139b9c338bce6f1a287b4546b2123a31b673/crates/scriptorium-midi), MIDI files.
 
 The notes that sound are written as a MIDI file, with the tempo and the length of the four bars. A file has no round,
 so a note that goes on over the end is written as two.

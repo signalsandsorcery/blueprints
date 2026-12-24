@@ -24,7 +24,7 @@ part** = a synthesizer. Every component is a Rust crate that you can use in your
 
 | Component | It gives | What it does here | Where |
 | --- | --- | --- | --- |
-| [`cantrips-synth`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/b5a6abf9b870975451c5b6f2e52d2167bf1e9650/crates/cantrips-synth) at `b5a6abf` | A synth kit | Gives the voice its oscillator, noise, filter, envelope and LFO. Turns that one voice into sixteen: chords, stealing, exact frames, smooth controls, a limiter. | [`src/voice.rs`](src/voice.rs) |
+| [`cantrips-synth`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/7b56e3a5dd43ae0b6cbf5ff5623dccac33933b03/crates/cantrips-synth) at `7b56e3a` | A synth kit | Gives the voice its oscillator, noise, filter, envelope and LFO. Turns that one voice into sixteen: chords, stealing, exact frames, smooth controls, a limiter. | [`src/voice.rs`](src/voice.rs) |
 | [`aethergate`](https://crates.io/crates/aethergate) 0.1.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | The audio callback | Is the one interface the engine is written for. It also runs the engine with no device, for WAV files and tests. | [`src/engine.rs`](src/engine.rs) |
 | [`runecraft-core`](https://crates.io/crates/runecraft-core) 0.4.1 ([source](https://github.com/signalsandsorcery/runecraft-audio-core)) | A queue with no lock | Carries keys and knobs to the audio thread, which never waits. | [`src/engine.rs`](src/engine.rs) |
 | [`aethergate-cpal`](https://crates.io/crates/aethergate-cpal) 0.1.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | Loudspeakers on a computer | Plays the engine on Windows, macOS and Linux. | [`src/main.rs`](src/main.rs) |
@@ -82,7 +82,7 @@ disagree with the sound.
 
 **The widgets are [Glyphwork](https://github.com/signalsandsorcery/glyphwork-audio-ui)'s:** a knob for every
 control, piano keys that also play from the computer's letters, and a line view for each of the two drawings. The build
-puts Glyphwork's one file into the page. A knob and a slider have the same call, so a page that wants sliders changes
+puts the widgets that the page names into it. A knob and a slider have the same call, so a page that wants sliders changes
 one word in [`web/page/app.js`](web/page/app.js).
 
 The build also writes `web/dist/test.html`, the same page with one more button. It works the real controls and
@@ -192,7 +192,7 @@ What this app needed and does not have. The first part is for the crates' owners
 | Gap | What the app does instead |
 | --- | --- |
 | `cantrips-synth` is not on crates.io. | The app is in `next/` and names it by a commit. |
-| Glyphwork is not published as a package. | [`crates/blueprint-web`](../../crates/blueprint-web/) keeps an unchanged copy of its built file, with the commit it is from, and a test of its hash. |
+| Glyphwork is not published as a package. | [`crates/blueprint-web`](../../crates/blueprint-web/) keeps unchanged copies of its built files, with the commit they are from, and a test of their hashes. |
 | The voice count and the glide time are settings of the kit's frame, not controls of its table. | `Audio::block` reads the two controls at the start of each block and tells the frame. |
 | The kit's `Instrument` does not say how far its limiter turned the sound down. | The app shows no such figure. |
 | There is no ready-made way to hand a block to a device with one channel or with more than two. | Ten lines at the end of `Audio::block`, the same as in other blueprints. A candidate for `aethergate`. |
