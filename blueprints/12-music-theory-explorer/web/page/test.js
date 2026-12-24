@@ -23,6 +23,30 @@ function sayings() {
   check('and says why C is next', $('why').textContent.startsWith('G → C Tension goes home.'), $('why').textContent);
 }
 
+// A finger needs keys that are wide enough, and every key must be in reach.
+function pianoForFingers() {
+  const wide = (number) => pianoKeys.get(number).getBoundingClientRect().width;
+  if (innerWidth > 720) return;
+  check('a finger can hit the keys of the piano', wide(43) >= 40 && wide(44) >= 30, `white ${wide(43).toFixed(0)}, black ${wide(44).toFixed(0)} pixels`);
+  const box = $('piano').getBoundingClientRect();
+  const seen = new Set();
+  const look = () => {
+    for (const [number, button] of pianoKeys) {
+      const { left, right } = button.getBoundingClientRect();
+      if (left >= box.left - 1 && right <= box.right + 1) seen.add(number);
+    }
+  };
+  for (let left = 0; left <= $('piano').scrollWidth; left += Math.floor(box.width / wide(43)) * wide(43)) {
+    movePiano(left, 'instant');
+    look();
+  }
+  check('and all of them can be brought into view', seen.size === pianoKeys.size, `${seen.size} of ${pianoKeys.size}`);
+  on = -1;
+  press(0);
+  const chord = [...pianoKeys].filter(([number, button]) => number >= 52 && button.classList.contains('on')).map(([, button]) => button.getBoundingClientRect());
+  check('a chord moves the piano to its keys', chord.length > 2 && chord.every(({ left, right }) => left >= box.left - 1 && right <= box.right + 1), `${chord.length} keys in view`);
+}
+
 // Where every beat must sound, worked out here from the tempo and the meters and nothing else.
 function beatsOf({ bars, tempo }, rate) {
   const beats = [];
@@ -93,6 +117,7 @@ const restore = () => change(() => { song = mine; });
 
 async function checks() {
   sayings();
+  pianoForFingers();
   await exactBeats('10 24 32', 120, 48000);
   await exactBeats('14 43 11', 133, 44100);
   links();

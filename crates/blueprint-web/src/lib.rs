@@ -3,9 +3,10 @@
 //! - [`Lights`], for the worklet: which step begins on which frame, told to the page a little ahead of the audio.
 //! - `build`, for your computer: a web crate and its `page/` folder as one HTML file.
 //! - `page/`, the scripts every page starts with: `sound.js` (starting the sound, and the clock of what is *heard*),
-//!   `worklet.js` (running an engine in an AudioWorklet) and `test.js` (measuring both in the browser).
-//! - `page/glyphwork.js`, Glyphwork's widgets for a page that uses them: a copy that nobody edits, see
-//!   `page/glyphwork.from`.
+//!   `worklet.js` (running an engine in an AudioWorklet), `test.js` (measuring both in the browser) and `slider.js`
+//!   (Glyphwork's slider, a copy).
+//! - `page/glyphwork.js`, all of Glyphwork's widgets for a page that names `Glyphwork`, in place of the slider alone: a
+//!   copy that nobody edits, see `page/glyphwork.from`.
 
 #[cfg(not(target_family = "wasm"))]
 pub mod build;

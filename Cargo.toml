@@ -14,6 +14,11 @@ members = [
     "blueprints/06-count-in-recorder",
     "blueprints/12-music-theory-explorer",
     "blueprints/12-music-theory-explorer/web",
+    "blueprints/13-adaptive-soundtrack",
+    "blueprints/13-adaptive-soundtrack/web",
+    "blueprints/15-mastering-command-line",
+    "blueprints/17-sound-check",
+    "blueprints/17-sound-check/web",
 ]
 
 [workspace.package]
@@ -33,11 +38,14 @@ aethergate = "0.1.0"
 aethergate-cpal = "0.1.0"
 aethergate-web = "0.1.0"
 cantrips = "0.5.0"
+leyline-audio-graph = "0.2.0"
 orrery-time = "0.4.0"
 procession = "0.1.0"
 runecraft-core = "0.4.1"
 runecraft-rt = "0.4.1"
+runepact = "0.1.0"
 scriptorium-codec = "0.1.0"
+wayfinder-music = "0.1.0"
 
 blueprint-testkit = { path = "crates/blueprint-testkit" }
 blueprint-web = { path = "crates/blueprint-web" }

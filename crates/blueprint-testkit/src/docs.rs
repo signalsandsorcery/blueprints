@@ -49,6 +49,14 @@ fn read(path: &Path) -> Result<String, String> {
     Ok(text.replace("\r\n", "\n"))
 }
 
+/// Whether a document still has a mark like `@@SIZE@@`, which stands where a measured figure is to be filled in.
+fn finished(name: &str, text: &str) -> Result<(), String> {
+    match text.lines().find(|line| line.contains("@@")) {
+        Some(line) => Err(format!("{name} is not finished: {}", line.trim())),
+        None => Ok(()),
+    }
+}
+
 /// The text of the section with this heading, up to the next heading of the same level.
 fn section<'a>(text: &'a str, heading: &str) -> Option<&'a str> {
     let (_, rest) = text.split_once(&format!("\n## {heading}\n"))?;
@@ -169,8 +177,19 @@ fn workspace(folder: &Path) -> Result<String, String> {
     Err(format!("{}: in no workspace", folder.display()))
 }
 
+/// The name by which Rust code uses a component. Two of them have a longer name on crates.io, where the short one was
+/// taken.
+fn library(component: &str) -> String {
+    match component {
+        "leyline-audio-graph" => "leyline::".into(),
+        "wayfinder-music" => "wayfinder::".into(),
+        _ => component.replace('-', "_"),
+    }
+}
+
 fn formula(folder: &Path) -> Result<BTreeMap<String, Row>, String> {
     let readme = read(&folder.join("README.md"))?;
+    finished("README.md", &readme)?;
     let table =
         section(&readme, "The formula").ok_or("README.md has no section \"The formula\"")?;
     let mut rows = BTreeMap::new();
@@ -246,7 +265,7 @@ pub fn check_formula(folder: &str) -> Outcome {
             }
             None => return Err(format!("{name} is not in the workspace's Cargo.toml")),
         }
-        if !read(&folder.join(&row.file))?.contains(&name.replace('-', "_")) {
+        if !read(&folder.join(&row.file))?.contains(&library(name)) {
             return Err(format!("{} does not use {name}", row.file));
         }
     }
@@ -261,6 +280,7 @@ pub fn check_tutorial(folder: &str) -> Outcome {
     let folder = Path::new(folder);
     let components: BTreeSet<String> = formula(folder)?.into_keys().collect();
     let text = read(&folder.join("TUTORIAL.md"))?;
+    finished("TUTORIAL.md", &text)?;
     steps(&text, &components, |file| read(&folder.join(file)))
 }
 
@@ -439,6 +459,16 @@ mod tests {
         assert_eq!(
             unknown,
             Err("Step 3: with [`c`](https://crates.io/crates/c): c is not in the formula".into())
+        );
+    }
+
+    #[test]
+    fn a_mark_that_is_left_is_found() {
+        assert!(finished("README.md", "The page is 1 MB.\n").is_ok());
+        let left = finished("README.md", "# A\nThe page is @@SIZE@@.\n");
+        assert_eq!(
+            left.unwrap_err(),
+            "README.md is not finished: The page is @@SIZE@@."
         );
     }
 

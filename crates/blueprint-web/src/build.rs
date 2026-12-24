@@ -2,11 +2,13 @@
 //!
 //! There is no bundler. A web crate has a folder `page/` with `index.html`, `style.css`, `worklet.js`, `app.js` and
 //! `test.js`. [`page`] compiles the crate's library to WebAssembly and puts it and the texts into `index.html` where the
-//! page names them. The three scripts come after the shared ones of the same purpose in this crate's `page/`.
+//! page names them. The three scripts come after the shared ones of the same purpose in this crate's `page/`, and
+//! Glyphwork comes first of all.
 //! `test.html` is the same page with the tests at the end of its script.
 //!
-//! A page whose `app.js` names `Glyphwork` gets Glyphwork's widgets first of all: `page/glyphwork.js`, a copy that
-//! nobody edits. `page/glyphwork.from` says where it is from, and a test compares the copy with the hash written there.
+//! Of Glyphwork a page gets the slider alone, `page/slider.js`. A page whose `app.js` names `Glyphwork` gets all of its
+//! widgets instead: `page/glyphwork.js`, a copy that nobody edits. `page/glyphwork.from` says where it is from, and a
+//! test compares the copy with the hash written there.
 
 use std::path::Path;
 use std::process::Command;
@@ -44,10 +46,11 @@ fn run(web: &Path, library: &str, name: &str) -> Result<(), String> {
 
     let wasm = compile(web, library)?;
     let app = both("sound.js", "app.js")?;
-    let app = match text(web, "app.js")?.contains("Glyphwork") {
-        true => format!("{}\n{app}", text(shared, "glyphwork.js")?),
-        false => app,
+    let widgets = match text(web, "app.js")?.contains("Glyphwork") {
+        true => "glyphwork.js",
+        false => "slider.js",
     };
+    let app = format!("{}\n{app}", text(shared, widgets)?);
     let shell = text(web, "index.html")?;
     let shell = put(&shell, "/* style.css */", &text(web, "style.css")?)?;
     let shell = put(

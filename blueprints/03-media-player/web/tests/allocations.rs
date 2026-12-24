@@ -1,9 +1,9 @@
-//! The worklet's callback allocates nothing.
+//! The worklet's callback asks for no memory and frees none.
 //!
 //! `runecraft-rt`'s guarded allocator does not build for the browser, so this runs the same exported functions
 //! natively, in the order `worklet.js` calls them, and counts there. No test harness: nothing else may be running.
 
-use blueprint_testkit::{AllocWatch, Report};
+use blueprint_testkit::{AllocWatch, Report, as_callback};
 use media_player_web as web;
 
 #[global_allocator]
@@ -39,11 +39,13 @@ fn main() {
         if block % 1_000 == 500 && block < 10_000 {
             web::seek(block * 80);
         }
-        web::render(128);
-        while web::next_light() {
-            reports += 1;
-            ended |= web::ended() && web::track() == 1;
-        }
+        as_callback(|| {
+            web::render(128);
+            while web::next_light() {
+                reports += 1;
+                ended |= web::ended() && web::track() == 1;
+            }
+        });
     }
     report.check("a minute in blocks of 128 frames", watch.check_none());
     let text = format!("{reports} reports, the end of the second file reached: {ended}");

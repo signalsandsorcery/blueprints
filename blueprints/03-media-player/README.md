@@ -146,6 +146,10 @@ side frees the track later, once its handle is the last.
 exits 0 only if all pass. `cargo test` runs it too. The files are noise, in which every frame differs from every other, so a
 sample says which frame of which file it is.
 
+**Its role among the blueprints:** this one tests the join between two files. One ends and the next begins inside one block of the
+audio device, at the same or another sample rate, and not a frame may be missing. No other blueprint tests that. **The
+deliberate break** is in the second scenario: one frame of silence at the cut has to be noticed.
+
 | Scenario | What it proves |
 | --- | --- |
 | No gap | Two files in blocks of 128, 256 and ragged sizes: the output is both, bit for bit, on both channels, and then silence. |

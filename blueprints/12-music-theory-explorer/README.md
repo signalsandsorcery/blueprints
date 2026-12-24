@@ -86,7 +86,8 @@ It loads nothing from anywhere and sends nothing.
   chord leads there. Point at a card to read the reason before you press it.
 - **Add** puts the chord you heard last at the end of the loop. Press a bar and then a chord to change that bar. Each bar
   has a menu for its meter.
-- `1` to `7` play the chords, Space plays and stops. The piano's keys sound as well.
+- `1` to `7` play the chords, Space plays and stops. The piano's keys sound as well. On a phone they
+  are as wide as a finger, and two buttons move along them.
 - The key and the bars are kept when the page is closed. The page's address holds them too, so **Copy link** shares them.
 
 | Browser | Checked |
@@ -103,6 +104,9 @@ with the same shared parts from [`crates/blueprint-web`](../../crates/blueprint-
 **The page knows no theory.** It starts the same WebAssembly module a second time, on its own thread, and calls one
 function: `describe` gives a key's scale, its chords, and the move from each chord to each other as JSON. So there is one
 theory, it is in Rust, and `cargo test` covers it.
+
+**The sliders are [Glyphwork](https://github.com/signalsandsorcery/glyphwork-audio-ui)'s,** our component for audio controls.
+A double press sets one back, and a screen reader speaks its value with the unit.
 
 **The light follows the loudspeaker.** The beat, the chord card and the piano change when the sound is heard, not when it
 is computed.
@@ -166,6 +170,10 @@ and the app has no code for that.
 `--self-test` builds the same engine, renders with no device and checks what came out. It prints one line per check and
 exits 0 only if all pass. `cargo test` runs it too.
 
+**Its role among the blueprints:** this one tests the join between musical time and a loop whose bars have different meters, up to a
+continuous piece from 7/8 into 5/4 and back to the start. No other blueprint tests that. **The deliberate break** is in
+the first scenario: one note is moved by a single frame, and the null test has to notice.
+
 | Scenario | What it proves |
 | --- | --- |
 | Four chords | C, G, Am, F. Every note starts and ends on the frame worked out from whole numbers, and the audio equals a reference to 90 dB or better. |
@@ -195,6 +203,7 @@ What this app needed and does not have. The first part is for the crates' owners
 | Shifting to a new length of the loop while it plays past the new end is left to the app. | `Control::apply` stops and starts it on one frame. |
 | `aethergate-web` has no worklet that runs a `Process`, and no clock for what is heard. | [`crates/blueprint-web`](../../crates/blueprint-web/). |
 | No piano widget is published. | Plain HTML and CSS in `web/page/`. |
+| Glyphwork is not published as a package, and has no compiled file. | A compiled copy of its slider in [`crates/blueprint-web`](../../crates/blueprint-web/page/slider.js). |
 
 | Limit | Why |
 | --- | --- |

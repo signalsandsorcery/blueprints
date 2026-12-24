@@ -127,6 +127,7 @@ function build() {
   const white = (pitch) => [0, 2, 4, 5, 7, 9, 11].includes(pitch % 12);
   const whites = Array.from({ length: 27 }, (_, i) => 43 + i).filter(white).length;
   let left = 0;
+  const strip = make('div', 'strip');
   for (let number = 43; number <= 69; number++) {
     const button = make('button', white(number) ? 'white' : 'black', { tabindex: -1 }, make('span', ''));
     if (!white(number)) button.style.left = `${(100 * left) / whites}%`;
@@ -134,8 +135,9 @@ function build() {
     button.addEventListener('pointerdown', (event) => { if (event.button === 0) strike(number); });
     button.addEventListener('click', (event) => { if (event.detail === 0) strike(number); });
     pianoKeys.set(number, button);
-    $('piano').append(button);
+    strip.append(button);
   }
+  $('piano').append(strip);
 }
 
 function show() {
@@ -175,7 +177,7 @@ function show() {
   $('sevenths').ariaPressed = song.sevenths;
   $('chordsOn').ariaPressed = song.chords;
   $('clicksOn').ariaPressed = song.clicks;
-  dial('tempo', song.tempo, 'bpm');
+  tempo.show(song.tempo);
   showBars();
   showChord();
 }
@@ -238,6 +240,34 @@ function lightPiano(numbers) {
   const hue = on >= 0 ? FUNCTIONS[key.chords[on].function].hue : 0;
   $('piano').style.setProperty('--hue', hue);
   for (const [number, button] of pianoKeys) button.classList.toggle('on', numbers.includes(number));
+  // On a phone not all keys are in view. The chord is what matters, not the bass far below it.
+  if (numbers.length) showKey(Math.max(...numbers));
+}
+
+// Where the piano is moved to, if it is wider than its place.
+function movePiano(left, behavior) {
+  const piano = $('piano');
+  const end = piano.scrollWidth - piano.clientWidth;
+  left = Math.min(Math.max(left, 0), end);
+  piano.scrollTo({ left, behavior });
+  $('lower').disabled = left <= 0;
+  $('higher').disabled = left >= end;
+}
+
+// Move it so that this key is the last one in view, unless it is well in view already.
+function showKey(number) {
+  const { clientWidth, scrollLeft } = $('piano');
+  const { offsetLeft, offsetWidth } = pianoKeys.get(number);
+  const after = offsetLeft + offsetWidth;
+  const seen = after <= scrollLeft + clientWidth && after - scrollLeft > 0.7 * clientWidth;
+  movePiano(seen ? scrollLeft : after - clientWidth, 'instant');
+}
+
+// The next keys: as many whole ones as are in view.
+function turnPiano(way) {
+  const { clientWidth, scrollLeft } = $('piano');
+  const wide = pianoKeys.get(43).offsetWidth;
+  movePiano(scrollLeft + way * Math.floor(clientWidth / wide) * wide, matchMedia('(prefers-reduced-motion)').matches ? 'instant' : 'smooth');
 }
 
 function sentence(a, b, text) {
@@ -264,14 +294,6 @@ function moveTo(degree) {
   if (degree !== on) from = on;
   on = degree;
   showChord();
-}
-
-function dial(id, value, unit) {
-  const input = $(id);
-  input.value = value;
-  input.style.setProperty('--at', `${(100 * (value - input.min)) / (input.max - input.min)}%`);
-  $(`${id}Text`).replaceChildren(`${value} `, make('small', '', {}, unit));
-  input.setAttribute('aria-valuetext', `${value} ${unit}`);
 }
 
 function change(edit) {
@@ -384,16 +406,18 @@ function typed(event) {
 
 build();
 $('volume').value = store.get('volume') ?? 80;
-dial('volume', $('volume').value, '%');
+const tempo = bindSlider($('tempo'), $('tempoText'), {
+  unit: 'bpm', home: 100, onInput: (value) => change(() => { song.tempo = value; }),
+});
+bindSlider($('volume'), $('volumeText'), {
+  unit: '%', home: 80, onInput: (value) => { store.set('volume', value); setLevel(); },
+});
 show();
+movePiano($('piano').scrollLeft, 'instant');
 
 $('play').onclick = toggle;
-$('tempo').oninput = () => change(() => { song.tempo = +$('tempo').value; });
-$('volume').oninput = () => {
-  dial('volume', $('volume').value, '%');
-  store.set('volume', $('volume').value);
-  setLevel();
-};
+$('lower').onclick = () => turnPiano(-1);
+$('higher').onclick = () => turnPiano(1);
 $('sevenths').onclick = () => change(() => { song.sevenths = !song.sevenths; });
 $('chordsOn').onclick = () => change(() => { song.chords = !song.chords; });
 $('clicksOn').onclick = () => change(() => { song.clicks = !song.clicks; });
