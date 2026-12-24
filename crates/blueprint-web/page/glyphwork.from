@@ -1,6 +1,6 @@
 files    dist/glyphwork.js, and dist/parts/ as glyphwork/, unchanged
 from     https://github.com/signalsandsorcery/glyphwork-audio-ui
-commit   3802fbe35cd48c5aa3ffda77b3f3c4609785402f
+commit   1ed4877995bda97dd2f0457732fcbb203de8876b
 license  MIT
 sha256   fa1bd8937f3d0c9dd0f0f1bd1204a75494505f00f25dbda7e4db12ea6a8b5bd5  glyphwork.js
 sha256   a9329f9e1ce9bcbdf26bd7e943c1e189198bba1f970b6968c3eb03bf21a0cf79  glyphwork/curve.js

@@ -2,7 +2,9 @@
 //!
 //! The sound is new and has not been judged by ear. The beat is the same instrument, played high and short.
 
-use cantrips_synth::{Envelope, Filter, Instrument, Oscillator, Playing, Shape, Voice};
+use cantrips_synth::{
+    Envelope, Filter, Instrument, InstrumentError, Oscillator, Playing, Shape, Voice,
+};
 
 /// Notes that sound at once. Beyond that the kit fades the oldest out.
 pub const VOICES: usize = 16;
@@ -59,6 +61,6 @@ impl Voice for Tone {
 }
 
 /// The instrument for a sample rate. It allocates, so make it before any sound.
-pub fn instrument(rate: u32) -> Instrument<Tone> {
+pub fn instrument(rate: u32) -> Result<Instrument<Tone>, InstrumentError> {
     Instrument::new(rate, &[], VOICES, |_| Tone::new(rate))
 }

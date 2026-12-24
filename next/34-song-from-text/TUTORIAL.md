@@ -75,7 +75,7 @@ cargo run --release -p song-from-text -- 34-song-from-text/tunes/night-drive.txt
 
 ## Step 3: one note
 
-Component: [`cantrips-synth`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/b5a6abf9b870975451c5b6f2e52d2167bf1e9650/crates/cantrips-synth), a synth kit.
+Component: [`cantrips-synth`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/7b56e3a5dd43ae0b6cbf5ff5623dccac33933b03/crates/cantrips-synth), a synth kit.
 
 A voice is what one note sounds like. The kit makes sixteen of them into an instrument. What matters here is how a note
 begins: always from the same state. Then it sounds the same in a scene by itself and in the middle of the tune.

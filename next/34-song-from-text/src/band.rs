@@ -81,7 +81,9 @@ impl Node for Desk {
     fn make_state(&self, env: &Env) -> Self::State {
         let (rate, sound) = (env.sample_rate, self.0.sound);
         // A song that is too loud is refused, not turned down in silence.
-        Instrument::new(rate, &[], VOICES, |_| Player::new(rate, sound)).without_limiter()
+        Instrument::new(rate, &[], VOICES, |_| Player::new(rate, sound))
+            .expect("a song has one sample rate, and an instrument plays at it")
+            .without_limiter()
     }
 
     fn process(&self, instrument: &mut Self::State, cx: &mut Process<'_, What>) {

@@ -64,7 +64,7 @@ cargo run --release -p piano-roll -- --self-test
 
 ## Step 3: a piano
 
-Component: [`cantrips`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/b5a6abf9b870975451c5b6f2e52d2167bf1e9650/crates/cantrips),
+Component: [`cantrips`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/7b56e3a5dd43ae0b6cbf5ff5623dccac33933b03/crates/cantrips),
 a sampler and a limiter.
 
 The piano is one tone for every six keys. The sampler plays the nearest one faster or slower. A note keeps the number it began
@@ -185,7 +185,7 @@ cargo run --release -p piano-roll -- --render notes.wav
 
 ## Step 9: a MIDI file
 
-Component: [`scriptorium-midi`](https://github.com/signalsandsorcery/scriptorium-audio-media/tree/406ef72d53baaa439127a758f9b4979cf03eef91/crates/scriptorium-midi),
+Component: [`scriptorium-midi`](https://github.com/signalsandsorcery/scriptorium-audio-media/tree/b3061774fafe8988f715ecc92a9515c809b6e21b/crates/scriptorium-midi),
 MIDI files.
 
 A MIDI file holds notes as two events each, a key down and a key up, at whole ticks. The crate pairs them into notes with

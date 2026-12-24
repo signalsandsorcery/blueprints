@@ -9,7 +9,7 @@ whenever it needs the next frames. A **node** is one part of the graph, such as 
 
 ## Step 1: a strip
 
-Component: [`cantrips`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/b5a6abf9b870975451c5b6f2e52d2167bf1e9650/crates/cantrips), small effects that work on plain buffers.
+Component: [`cantrips`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/7b56e3a5dd43ae0b6cbf5ff5623dccac33933b03/crates/cantrips), small effects that work on plain buffers.
 
 A strip is a fader, then the pan, then a meter. Each is a processor that is called with the next frames. Set a new value and
 it glides there by itself.

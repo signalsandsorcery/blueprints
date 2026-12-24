@@ -9,7 +9,7 @@ graph that sound goes through. The **callback** is the function the audio device
 
 ## Step 1: four effects in boxes
 
-Component: [`cantrips`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/b5a6abf9b870975451c5b6f2e52d2167bf1e9650/crates/cantrips), effects.
+Component: [`cantrips`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/7b56e3a5dd43ae0b6cbf5ff5623dccac33933b03/crates/cantrips), effects.
 
 A compressor, a drive, an equalizer and an echo have one thing in common here: they change a left and a right buffer in
 place. So each fits into the same box.

@@ -37,7 +37,7 @@ cargo run --release -p slow-downer -- --speed 100 --render solo.wav
 
 ## Step 2: slower, at the same pitch
 
-Component: [`cantrips`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/b5a6abf9b870975451c5b6f2e52d2167bf1e9650/crates/cantrips), the time-stretch.
+Component: [`cantrips`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/7b56e3a5dd43ae0b6cbf5ff5623dccac33933b03/crates/cantrips), the time-stretch.
 
 Turn a record slower and it gets lower. `Stretch` copies short pieces of the song instead and lets them overlap, so the
 waves keep their length. It reads the whole song and fills a few frames at a time.
@@ -64,7 +64,7 @@ cargo run --release -p slow-downer -- --speed 50 --render slow.wav
 
 ## Step 3: another pitch, at the same speed
 
-Component: [`cantrips`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/b5a6abf9b870975451c5b6f2e52d2167bf1e9650/crates/cantrips) again, its pitch.
+Component: [`cantrips`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/7b56e3a5dd43ae0b6cbf5ff5623dccac33933b03/crates/cantrips) again, its pitch.
 
 To go higher, `Stretch` makes the song longer first and then reads it faster, so it ends as long as it was. It wants a ratio:
 2 is an octave. A knob says semitones, so the app multiplies.
@@ -83,7 +83,7 @@ cargo run --release -p slow-downer -- --speed 100 --pitch 3 --render higher.wav
 
 ## Step 4: the hard part, again and again
 
-Component: [`cantrips`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/b5a6abf9b870975451c5b6f2e52d2167bf1e9650/crates/cantrips) again, its loop.
+Component: [`cantrips`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/7b56e3a5dd43ae0b6cbf5ff5623dccac33933b03/crates/cantrips) again, its loop.
 
 You drag by hand, so a part never ends where it fits. `Stretch` repeats the part and joins its end to its beginning: in the
 last 10 ms of each round it fades in what comes before the part. When the part begins again the change is over, and its first
@@ -104,7 +104,7 @@ cargo run --release -p slow-downer -- --run --speed 50 --render bar.wav
 
 ## Step 5: a little faster each time
 
-Component: [`cantrips`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/b5a6abf9b870975451c5b6f2e52d2167bf1e9650/crates/cantrips) again. When to get faster is the app's own part.
+Component: [`cantrips`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/7b56e3a5dd43ae0b6cbf5ff5623dccac33933b03/crates/cantrips) again. When to get faster is the app's own part.
 
 How does the app know that a new round has begun? Every 64 frames it looks where in the song it is. If that is further back than
 before, it went round:

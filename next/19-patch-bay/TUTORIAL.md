@@ -25,7 +25,7 @@ cargo run --release -p patch-bay -- --render step.wav --at 1 "echo1 > echo1"
 
 ## Step 1: a module that makes a sound
 
-Component: [`cantrips-synth`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/ba08b32d1fdec4b4f10f52f405623397f75490b6/crates/cantrips-synth) at `ba08b32`, the synth kit.
+Component: [`cantrips-synth`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/7b56e3a5dd43ae0b6cbf5ff5623dccac33933b03/crates/cantrips-synth) at `7b56e3a`, the synth kit.
 
 The oscillator repeats one shape many times a second, and the envelope gives each hit a beginning and an end. Every knob
 is a `Glide`: `turn(0)` gives the pitch for this one sample, on its way to where the knob stands.

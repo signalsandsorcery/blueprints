@@ -104,7 +104,7 @@ pub extern "C" fn start(sample_rate: u32) -> bool {
     let (process, ready) = engine::deferred();
     // `WebRunner::new` prepares the process, and that sends the control side back.
     let runner = WebRunner::new(process, sample_rate, 2, MAX_FRAMES);
-    let Ok(control) = ready.try_recv() else {
+    let Ok(Ok(control)) = ready.try_recv() else {
         return false;
     };
     MACHINE.set(Some(Machine {

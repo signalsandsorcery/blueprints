@@ -267,7 +267,8 @@ mod tests {
     fn every_pad_of_every_sound_is_heard_and_dies_away() {
         for sound in Sound::ALL {
             for pad in 0..PADS {
-                let mut all = Instrument::new(48_000, &TABLE, 8, |n| Note::new(48_000, sound, n));
+                let mut all =
+                    Instrument::new(48_000, &TABLE, 8, |n| Note::new(48_000, sound, n)).unwrap();
                 assert!(
                     all.note_on(NoteId(1), sound.key(pad), 0.8, 0)
                         && all.note_off(NoteId(1), 9_600)

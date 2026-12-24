@@ -17,7 +17,7 @@ use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 use std::sync::mpsc;
 
 use aethergate::{Granted, Io, Offline, Process};
-use cantrips_synth::{Instrument, Mode, NoteId};
+use cantrips_synth::{Instrument, InstrumentError, Mode, NoteId};
 use runecraft_core::handoff::{Consumer, Producer, ring};
 
 use crate::tune::Tune;
@@ -280,15 +280,19 @@ impl Audio {
 
 /// The [`Process`] given to the device. It builds the engine when the grant is known.
 struct Deferred {
-    ready: mpsc::Sender<Control>,
+    ready: mpsc::Sender<Result<Control, InstrumentError>>,
     audio: Option<Audio>,
 }
 
 impl Process for Deferred {
     fn prepare(&mut self, granted: &Granted) {
         // The opening thread, not the audio thread: allocating is fine here.
-        let (control, audio) = build(granted.rate, granted.max_frames_per_call);
-        self.audio = Some(audio);
+        let built = build(granted.rate, granted.max_frames_per_call);
+        let (control, audio) = match built {
+            Ok((control, audio)) => (Ok(control), Some(audio)),
+            Err(error) => (Err(error), None),
+        };
+        self.audio = audio;
         let _ = self.ready.send(control);
     }
 
@@ -307,7 +311,10 @@ impl Process for Deferred {
 }
 
 /// A process to open a device with, and the channel the [`Control`] arrives on once the device has granted a rate.
-pub fn deferred() -> (Box<dyn Process>, mpsc::Receiver<Control>) {
+pub fn deferred() -> (
+    Box<dyn Process>,
+    mpsc::Receiver<Result<Control, InstrumentError>>,
+) {
     let (ready, arrives) = mpsc::channel();
     (Box::new(Deferred { ready, audio: None }), arrives)
 }
@@ -320,14 +327,15 @@ pub fn offline(rate: u32, max_frames: u32) -> Result<(Offline, Control), String>
     let renderer = Offline::new(rate, 2, max_frames, process);
     let control = arrives
         .try_recv()
-        .map_err(|_| "the engine was not prepared".to_string())?;
+        .map_err(|_| "the engine was not prepared".to_string())?
+        .map_err(|e| e.to_string())?;
     Ok((renderer, control))
 }
 
-fn build(rate: u32, max_frames: u32) -> (Control, Audio) {
+fn build(rate: u32, max_frames: u32) -> Result<(Control, Audio), InstrumentError> {
     let block = max_frames.clamp(MIN_BLOCK, MAX_BLOCK) as usize;
     // The kit makes every voice here, before the first note.
-    let mut synth = Instrument::new(rate, &TABLE, NOTES, |number| MyVoice::new(rate, number));
+    let mut synth = Instrument::new(rate, &TABLE, NOTES, |number| MyVoice::new(rate, number))?;
     synth.set_glide(TABLE[GLIDE].default);
     let (to_audio, from_control) = ring::<Message>(MESSAGES);
     let shared = Arc::new(Shared::default());
@@ -347,7 +355,7 @@ fn build(rate: u32, max_frames: u32) -> (Control, Audio) {
         refused: 0,
         shared,
     };
-    (control, audio)
+    Ok((control, audio))
 }
 
 #[cfg(test)]

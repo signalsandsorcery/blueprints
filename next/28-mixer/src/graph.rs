@@ -128,7 +128,7 @@ pub enum Effect {
     /// A compressor.
     Squeeze(Box<Compressor>),
     /// A short echo.
-    Slap(StereoDelay),
+    Slap(Box<StereoDelay>),
 }
 
 impl Effect {
@@ -160,7 +160,7 @@ impl Effect {
                     damping: 0.0,
                     mix: 0.35,
                 };
-                Effect::Slap(StereoDelay::new(delay_samples, config))
+                Effect::Slap(Box::new(StereoDelay::new(delay_samples, config)))
             }
         }
     }

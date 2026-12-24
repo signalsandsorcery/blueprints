@@ -216,7 +216,7 @@ dependencies = [
 [[package]]
 name = "cantrips"
 version = "0.6.0"
-source = "git+https://github.com/signalsandsorcery/cantrips-audio-dsp?rev=b5a6abf9b870975451c5b6f2e52d2167bf1e9650#b5a6abf9b870975451c5b6f2e52d2167bf1e9650"
+source = "git+https://github.com/signalsandsorcery/cantrips-audio-dsp?rev=7b56e3a5dd43ae0b6cbf5ff5623dccac33933b03#7b56e3a5dd43ae0b6cbf5ff5623dccac33933b03"
 dependencies = [
  "libm",
 ]
@@ -224,7 +224,7 @@ dependencies = [
 [[package]]
 name = "cantrips-synth"
 version = "0.1.0"
-source = "git+https://github.com/signalsandsorcery/cantrips-audio-dsp?rev=b5a6abf9b870975451c5b6f2e52d2167bf1e9650#b5a6abf9b870975451c5b6f2e52d2167bf1e9650"
+source = "git+https://github.com/signalsandsorcery/cantrips-audio-dsp?rev=7b56e3a5dd43ae0b6cbf5ff5623dccac33933b03#7b56e3a5dd43ae0b6cbf5ff5623dccac33933b03"
 dependencies = [
  "cantrips 0.6.0",
 ]
@@ -1192,7 +1192,7 @@ source = "git+https://github.com/signalsandsorcery/scriptorium-audio-media?rev=a
 [[package]]
 name = "scriptorium-midi"
 version = "0.3.0"
-source = "git+https://github.com/signalsandsorcery/scriptorium-audio-media?rev=406ef72d53baaa439127a758f9b4979cf03eef91#406ef72d53baaa439127a758f9b4979cf03eef91"
+source = "git+https://github.com/signalsandsorcery/scriptorium-audio-media?rev=b3061774fafe8988f715ecc92a9515c809b6e21b#b3061774fafe8988f715ecc92a9515c809b6e21b"
 
 [[package]]
 name = "semver"

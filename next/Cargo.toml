@@ -63,11 +63,11 @@ blueprint-web = { path = "../crates/blueprint-web" }
 
 # New crates that are not on crates.io yet, each by a commit on its public main branch:
 # name = { git = "https://github.com/signalsandsorcery/<repository>", rev = "<commit>" }
-cantrips-synth = { git = "https://github.com/signalsandsorcery/cantrips-audio-dsp", rev = "b5a6abf9b870975451c5b6f2e52d2167bf1e9650" }
+cantrips-synth = { git = "https://github.com/signalsandsorcery/cantrips-audio-dsp", rev = "7b56e3a5dd43ae0b6cbf5ff5623dccac33933b03" }
 minstrel-engine = { git = "https://github.com/signalsandsorcery/minstrel-audio-player", rev = "1b517dc656171a64648a786ec097a81efca71285" }
 runepact-reader = { git = "https://github.com/signalsandsorcery/runepact-contract", rev = "28198f2483c5ac39b9c1cf2af73cc41d5f59641f" }
 runepact-writer = { git = "https://github.com/signalsandsorcery/runepact-contract", rev = "28198f2483c5ac39b9c1cf2af73cc41d5f59641f" }
-scriptorium-midi = { git = "https://github.com/signalsandsorcery/scriptorium-audio-media", rev = "406ef72d53baaa439127a758f9b4979cf03eef91" }
+scriptorium-midi = { git = "https://github.com/signalsandsorcery/scriptorium-audio-media", rev = "b3061774fafe8988f715ecc92a9515c809b6e21b" }
 summoner = { git = "https://github.com/signalsandsorcery/summoner-plugin-host", rev = "515fbb026768d2ddaf844e771ee6767098d6a203" }
 summoner-proto = { git = "https://github.com/signalsandsorcery/summoner-plugin-host", rev = "515fbb026768d2ddaf844e771ee6767098d6a203" }
 summoner-rt = { git = "https://github.com/signalsandsorcery/summoner-plugin-host", rev = "515fbb026768d2ddaf844e771ee6767098d6a203" }
@@ -77,7 +77,7 @@ summoner-testkit = { git = "https://github.com/signalsandsorcery/summoner-plugin
 # Released crates with parts that are not released yet, each by a commit on its public main branch.
 # One line here and every crate in the build sees the same one.
 [patch.crates-io]
-cantrips = { git = "https://github.com/signalsandsorcery/cantrips-audio-dsp", rev = "b5a6abf9b870975451c5b6f2e52d2167bf1e9650" }
+cantrips = { git = "https://github.com/signalsandsorcery/cantrips-audio-dsp", rev = "7b56e3a5dd43ae0b6cbf5ff5623dccac33933b03" }
 orrery-time = { git = "https://github.com/signalsandsorcery/orrery-musical-time", rev = "8f1e3c6bc7352d15419ccaefa1fafea9d39708bd" }
 
 # Minstrel names Aethergate by a commit. Here it takes the released one, so that its player fits the released device crate.

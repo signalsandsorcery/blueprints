@@ -905,7 +905,7 @@ fn build(log: bool, rate: u32, max_frames: u32) -> Result<(Control, Audio), Stri
             lanes: LANES,
         }),
         voices: Voices {
-            synth: sound::instrument(rate),
+            synth: sound::instrument(rate).map_err(|e| e.to_string())?,
             next: 0,
             held: [None; LANES],
             over: [None; LANES],
