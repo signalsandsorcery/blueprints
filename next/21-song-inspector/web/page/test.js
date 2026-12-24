@@ -66,6 +66,10 @@ async function checks() {
   await drop(new File(['RIFF....WAVE'], 'song.wav'));
   check('a file of another kind is no song', /not a song/.test(said()), said().replace(/\s+/g, ' '));
 
+  const huge = hugeFile('huge.sasplay');
+  await take(huge);
+  checkHuge(huge, `${said()} ${report}`.replace(/\s+/g, ' '));
+
   // Two at once: the page shows the last one.
   inspect('slow.sasplay', song);
   await inspect('last.sasplay', new Uint8Array());

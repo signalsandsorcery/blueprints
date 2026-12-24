@@ -7,6 +7,7 @@
 //!   (Glyphwork's slider, a copy).
 //! - `page/glyphwork.js`, all of Glyphwork's widgets for a page that names `Glyphwork`, in place of the slider alone: a
 //!   copy that nobody edits, see `page/glyphwork.from`.
+//! - `page/file.js`, for a page that opens a person's files: it asks a file's size before its bytes.
 
 #[cfg(not(target_family = "wasm"))]
 pub mod build;

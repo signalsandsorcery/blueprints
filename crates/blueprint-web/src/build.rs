@@ -12,6 +12,9 @@
 //! Of Glyphwork a page gets the slider alone, `page/slider.js`. A page whose `app.js` names `Glyphwork` gets all of its
 //! widgets instead: `page/glyphwork.js`, a copy that nobody edits. `page/glyphwork.from` says where it is from, and a
 //! test compares the copy with the hash written there.
+//!
+//! A page whose `app.js` names `fileBytes` reads files. It gets `page/file.js`, which asks a file's size before its bytes, and
+//! its test gets `page/file-test.js`. That is so for a page without sound, too.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -88,6 +91,14 @@ fn run(web: &Path, library: &str, name: &str, quiet: Option<&[&str]>) -> Result<
             let app = format!("{}\n{}", text(web, "reader.js")?, text(web, "app.js")?);
             (shell, app, format!("\n{}", text(web, "test.js")?))
         }
+    };
+
+    let (app, tests) = match text(web, "app.js")?.contains("fileBytes(") {
+        true => (
+            format!("{}\n{app}", text(shared, "file.js")?),
+            format!("\n{}{tests}", text(shared, "file-test.js")?),
+        ),
+        false => (app, tests),
     };
 
     let shell = match shell.contains(FORMULA) {

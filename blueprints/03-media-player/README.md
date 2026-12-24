@@ -182,6 +182,7 @@ What this app needed and does not have. The first part is for the crates' owners
 
 | Limit | Why |
 | --- | --- |
+| In the page a file can have at most 1 GiB. | The page asks for the size first, so a larger file is never read. |
 | Of files with more than two channels, the first two are played. | They are the front left and right. A true mixdown needs the file's channel layout. |
 | The list is not kept when the page is closed. | A page may not open files again by itself. |
 

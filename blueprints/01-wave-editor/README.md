@@ -196,6 +196,7 @@ What this app needed and does not have. The first part is for the crates' owners
 
 | Limit | Why |
 | --- | --- |
+| In the page a file can have at most 1 GiB. | The page asks for the size first, so a larger file is never read. |
 | A file can be 30 million frames long: a little over ten minutes at 48 kHz. | It is held in memory whole, and in a page twice. |
 | Of files with more than two channels, the first two are kept. | They are the front left and right. A true mixdown needs the file's channel layout. |
 | Names, markers and other notes in a file are not saved again. | Only the sound is read. |

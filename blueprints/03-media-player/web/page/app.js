@@ -25,10 +25,10 @@ async function work() {
   reading = false;
 }
 
+const MOST_BYTES = 2 ** 30;
 // Reads a file's header. Throws an error with a sentence for a person.
 async function openFile(blob) {
-  if (blob.size > 2 ** 30) throw new Error('larger than 1 GB');
-  const bytes = new Uint8Array(await blob.arrayBuffer());
+  const bytes = await fileBytes(blob, MOST_BYTES);
   // The address first: asking for it can move the memory.
   const room = files.file_room(bytes.length);
   new Uint8Array(files.memory.buffer, room, bytes.length).set(bytes);

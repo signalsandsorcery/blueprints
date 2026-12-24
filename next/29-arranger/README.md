@@ -175,6 +175,7 @@ What this app needed and does not have. The first part is for the crates' owners
 
 | Limit | Why |
 | --- | --- |
+| In the page a file can have at most 1 GiB. | The page asks for the size first, so a larger file is never read. |
 | An arrangement is not kept when the page is closed, and cannot be saved as one. Only its sound can. | It would need a file format, with the sounds in it. |
 | The tempo is only a grid. It does not change the sounds. | That needs a time-stretch. |
 | Where two clips fade into each other they cannot be cut. | Each part would need its own share of that fade. |
