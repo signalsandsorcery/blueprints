@@ -62,7 +62,9 @@ double-click it. It loads nothing from anywhere and sends nothing.
 
 | Browser | Checked |
 | --- | --- |
-@@BROWSERS@@
+| Chrome 159 on macOS | All of `test.html`, and playing from a double-clicked file |
+| WebKit 26 on macOS (Playwright's build, not the Safari app) | All of `test.html`, and playing from a double-clicked file |
+| Firefox, Safari itself, Edge, a real phone | Not yet. If a browser refuses the sound, the page says so. |
 
 ## How it works
 
@@ -72,6 +74,10 @@ double-click it. It loads nothing from anywhere and sends nothing.
  Clip ──► Timeline ──► Sequencer ─── ring ───►  Player ──► instrument ──► limiter ──► device
  a key pressed by hand ───────────── ring ──────────────►
 ```
+
+**The notes on the screen are drawn by [Glyphwork](https://github.com/signalsandsorcery/glyphwork-audio-ui)'s piano roll,**
+our component for audio controls. It draws what it is given and says what a hand does: draw, move, lengthen, listen. The
+engine makes the change and gives the notes back, so there is one set of rules, it is in Rust, and `cargo test` covers it.
 
 In a browser the same module runs twice. On the page it holds the notes and makes the changes. On the audio thread it plays
 them. After each change the page sends all notes across, up to 1,024 of them.
@@ -119,6 +125,7 @@ What this app needed and does not have. The first part is for the crates' owners
 | Limit | Why |
 | --- | --- |
 | No MIDI files yet, in or out. | There is no released crate for them. It is what this blueprint waits for in `next/`. |
+| The page keeps no notes when it is reloaded. | They are to be saved as files. Until then the page asks before it is left. |
 | A change of notes asks for memory on the browser's audio thread, between two callbacks. | The sequencer lives there. The callback itself asks for none. |
 | One sound. | This blueprint is about the notes. |
 
