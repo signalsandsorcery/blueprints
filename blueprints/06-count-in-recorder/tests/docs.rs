@@ -1,9 +1,15 @@
-//! The README's formula says what the app is made of.
+//! The README's formula and the tutorial say what the code does.
 
 use blueprint_testkit::docs;
 
+const FOLDER: &str = env!("CARGO_MANIFEST_DIR");
+
 #[test]
 fn the_formula_lists_the_components_in_cargo_toml() {
-    let folder = env!("CARGO_MANIFEST_DIR");
-    println!("{}", docs::check_formula(folder).unwrap());
+    println!("{}", docs::check_formula(FOLDER).unwrap());
+}
+
+#[test]
+fn the_tutorial_shows_code_that_is_in_the_source() {
+    println!("{}", docs::check_tutorial(FOLDER).unwrap());
 }
