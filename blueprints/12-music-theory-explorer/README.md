@@ -178,6 +178,10 @@ exits 0 only if all pass. `cargo test` runs it too.
 
 The reference is a second sampler that knows nothing of sequencers: it is told each note's frames directly.
 
+The first scenario also compares a fingerprint of the rendered audio with the one written down in
+[`src/selftest.rs`](src/selftest.rs), bit for bit. It is the same on Windows (x86_64), Ubuntu (x86_64) and macOS (Apple
+silicon). If this check fails on your machine, that is worth an issue, with your platform in it.
+
 ## Gaps
 
 What this app needed and does not have. The first part is for the crates' owners, the second is the app's own limits.

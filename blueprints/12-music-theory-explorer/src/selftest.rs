@@ -10,8 +10,8 @@ use std::sync::Arc;
 
 use aethergate::Offline;
 use blueprint_testkit::{
-    AllocWatch, Outcome, Report, check_identical, check_no_clicks, check_null, check_same,
-    check_silent, fingerprint, peak,
+    AllocWatch, Outcome, Report, check_fingerprint, check_identical, check_no_clicks, check_null,
+    check_same, check_silent, peak,
 };
 use cantrips::sampler::{Note, NoteId, Pool, SamplerConfig};
 use procession::PPQ;
@@ -298,10 +298,9 @@ fn four_chords(report: &mut Report) -> Result<(), String> {
     let name = "four chords";
     let song = Song::demo();
     let rig = prove(report, name, &song, 22)?;
-    // A note and not a check until other platforms have rendered it too.
-    report.note(
+    report.check(
         format!("{name}: fingerprint"),
-        format!("{:016x}", fingerprint(&rig.left)),
+        check_fingerprint(&rig.left, 0x7273_f6f5_f45d_af6c),
     );
     // By hand: a beat at 100 a minute is 28 800 frames, so a bar is 115 200. Middle C is in C, Am and F.
     let origin = rig.log.iter().map(|h| h.frame).min().unwrap_or(0);

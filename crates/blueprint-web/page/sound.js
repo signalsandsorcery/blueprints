@@ -2,7 +2,7 @@
 //
 // The page's own script says how it looks. It has: first(), the messages the engine takes before its first block;
 // level(), the volume from 0 to 1; light(step), to move the light from `lit` to a step, -1 for none; showPlaying(), to
-// draw `playing`; and say(text), for a line of text.
+// draw `playing`; and say(text), for a line of text. light() also gets the whole message, for a worklet with about().
 
 const $ = (id) => document.getElementById(id);
 
@@ -127,8 +127,8 @@ function toggle() {
   if (playing) requestAnimationFrame(follow);
 }
 
-function move(step) {
-  light(step);
+function move(step, message) {
+  light(step, message);
   lit = step;
 }
 
@@ -138,7 +138,7 @@ function follow() {
     const heard = heardFrame(live);
     let next;
     while (coming.length && coming[0].frame <= heard) next = coming.shift();
-    if (next) move(next.step);
+    if (next) move(next.step, next);
   }
   if (playing || lit >= 0 || coming.length) requestAnimationFrame(follow);
 }
