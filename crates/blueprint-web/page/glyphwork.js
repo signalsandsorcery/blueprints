@@ -1,4 +1,4 @@
-/* Glyphwork 0.1.0, MIT, https://github.com/signalsandsorcery/glyphwork-audio-ui. Built by scripts/build.mjs from sources d339b1dee1a7e132b3e2a703f19d7e60f9218b9c126e30ac4a0ac53b81461e85 */
+/* Glyphwork 0.1.0, MIT, https://github.com/signalsandsorcery/glyphwork-audio-ui. Built by scripts/build.mjs from sources c2f9d68af92a2b1d19cc862d77d2deeb206e646ab65346878742b8b4bb102b58 */
 var Glyphwork = (() => {
 "use strict";
 const place = (() => {
@@ -2219,11 +2219,12 @@ function bindWaveform(host, on, options) {
     const nudge = (event) => {
         const way = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
         const cut = cutBy(nudged ?? head ?? 0);
-        if (!way || !cut || !on.cut || event.ctrlKey || event.metaKey || event.shiftKey)
+        if (!way || !on.cut || event.ctrlKey || event.metaKey || event.shiftKey)
             return;
+        // Also without a cut: a browser goes back a page with these keys.
         event.preventDefault();
         event.stopPropagation();
-        if (hold)
+        if (!cut || hold)
             return; // a hand has one already
         const to = inside(cut.from + way * Math.max(1, Math.round(wave.step / 10)));
         on.cut(parts.indexOf(cut), to);
