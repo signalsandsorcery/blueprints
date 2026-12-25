@@ -94,6 +94,8 @@ A blueprint shows the components at work, so its documents have the same parts e
 - **Gaps**: what the crates do not give yet.
 - **One test role.** Each blueprint tests a join between crates that no other one tests, and its README names it. Its
   self-test also breaks something on purpose and has to notice.
+- **Pages that fit.** `node tests/pages-fit.js` opens every web page you have built, in Chrome and in WebKit, on a phone, on a
+  tablet and enlarged fourfold, and is red if a script stops or a control cannot be reached. It needs Node and Playwright.
 - **A test for all of it.** `tests/docs.rs` compares the formula with the `Cargo.toml` files and finds each piece of the
   tutorial's code in the source, so neither can go out of date unseen. The self-test proves the sound.
 
