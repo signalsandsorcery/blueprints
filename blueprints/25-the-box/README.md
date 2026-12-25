@@ -21,8 +21,8 @@ changed. It brings the sampler, the sequencer, the musical time, the queue and t
 
 | Component | It gives | What it does here | Where |
 | --- | --- | --- | --- |
-| [`aethergate`](https://crates.io/crates/aethergate) 0.1.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | The audio callback | Says when the sound card is gone, and lets the test put a pretended card in the place of the real one. | [`src/machine.rs`](src/machine.rs) |
-| [`aethergate-cpal`](https://crates.io/crates/aethergate-cpal) 0.1.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | Loudspeakers on a computer | Plays through ALSA on a small Linux computer, and on Windows and macOS. | [`src/main.rs`](src/main.rs) |
+| [`aethergate`](https://crates.io/crates/aethergate) 0.2.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | The audio callback | Says when the sound card is gone, and lets the test put a pretended card in the place of the real one. | [`src/machine.rs`](src/machine.rs) |
+| [`aethergate-cpal`](https://crates.io/crates/aethergate-cpal) 0.2.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | Loudspeakers on a computer | Plays through ALSA on a small Linux computer, and on Windows and macOS. | [`src/main.rs`](src/main.rs) |
 | [`runecraft-rt`](https://crates.io/crates/runecraft-rt) 0.4.1 ([source](https://github.com/signalsandsorcery/runecraft-audio-core)) | A guard for the audio thread | Shows that hours of playing take no more memory than the first minute. | [`src/main.rs`](src/main.rs) |
 
 ### The app's own part

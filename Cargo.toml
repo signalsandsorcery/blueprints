@@ -9,9 +9,15 @@ members = [
     "blueprints/01-wave-editor/web",
     "blueprints/03-media-player",
     "blueprints/03-media-player/web",
+    "blueprints/04-slow-downer",
+    "blueprints/04-slow-downer/web",
     "blueprints/05-all-platform-drum-machine",
     "blueprints/05-all-platform-drum-machine/web",
     "blueprints/06-count-in-recorder",
+    "blueprints/07-looper",
+    "blueprints/07-looper/web",
+    "blueprints/08-pedalboard",
+    "blueprints/08-pedalboard/web",
     "blueprints/12-music-theory-explorer",
     "blueprints/12-music-theory-explorer/web",
     "blueprints/13-adaptive-soundtrack",
@@ -20,9 +26,33 @@ members = [
     "blueprints/17-sound-check",
     "blueprints/17-sound-check/web",
     "blueprints/18-unbreakable-sketchpad",
+    "blueprints/19-patch-bay",
+    "blueprints/19-patch-bay/web",
+    "blueprints/20-demo-tape",
+    "blueprints/20-demo-tape/web",
+    "blueprints/21-song-inspector",
+    "blueprints/21-song-inspector/web",
     "blueprints/25-the-box",
+    "blueprints/26-piano-roll",
+    "blueprints/26-piano-roll/web",
     "blueprints/27-sampler",
     "blueprints/27-sampler/web",
+    "blueprints/28-mixer",
+    "blueprints/28-mixer/web",
+    "blueprints/29-arranger",
+    "blueprints/29-arranger/web",
+    "blueprints/30-clip-launcher",
+    "blueprints/30-clip-launcher/web",
+    "blueprints/31-automation",
+    "blueprints/31-automation/web",
+    "blueprints/32-build-your-own-synth",
+    "blueprints/32-build-your-own-synth/web",
+    "blueprints/33-play-it-in",
+    "blueprints/33-play-it-in/web",
+    "blueprints/35-best-take",
+    "blueprints/35-best-take/web",
+    "blueprints/37-tempo-track",
+    "blueprints/37-tempo-track/web",
 ]
 
 [workspace.package]
@@ -38,19 +68,22 @@ publish = false
 # No path or git dependency on a component repository. What a blueprint needs and cannot get this way is a gap,
 # listed in that blueprint's README for the crate's owner.
 [workspace.dependencies]
-aethergate = "0.1.0"
-aethergate-cpal = "0.1.0"
-aethergate-web = "0.1.0"
-cantrips = "0.5.0"
-leyline-audio-graph = "0.2.0"
-orrery-time = "0.4.0"
-procession = "0.1.0"
+aethergate = "0.2.0"
+aethergate-cpal = "0.2.0"
+aethergate-web = "0.2.0"
+cantrips = "0.6.0"
+cantrips-synth = "0.1.0"
+leyline-audio-graph = "0.6.0"
+orrery-time = "0.4.1"
+procession = "0.2.0"
 runecraft-core = "0.4.1"
 runecraft-rt = "0.4.1"
 runepact = "0.1.0"
-scriptorium-codec = "0.1.0"
+runepact-reader = "0.1.0"
+scriptorium-codec = "0.3.0"
+scriptorium-midi = "0.3.0"
 tapestry-store = { version = "0.1.0", default-features = false }
-wayfinder-music = "0.1.0"
+wayfinder-music = "0.2.0"
 
 blueprint-testkit = { path = "crates/blueprint-testkit" }
 blueprint-web = { path = "crates/blueprint-web" }

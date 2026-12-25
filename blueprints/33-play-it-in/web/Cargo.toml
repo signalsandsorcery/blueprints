@@ -1,0 +1,43 @@
+[package]
+name = "play-it-in-web"
+description = "Blueprint 33 in a web page: play notes over a beat with the computer's keys, and tighten them afterwards. WebAssembly in an AudioWorklet."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+default-run = "build-play-it-in-page"
+
+# `cdylib` is the WebAssembly module. `rlib` lets the tests call the same functions natively.
+[lib]
+name = "play_it_in_web"
+path = "src/lib.rs"
+crate-type = ["cdylib", "rlib"]
+
+# Builds the module and writes the page as one HTML file.
+[[bin]]
+name = "build-play-it-in-page"
+path = "src/bin/build-page.rs"
+
+[[test]]
+name = "allocations"
+path = "tests/allocations.rs"
+harness = false
+
+[dependencies]
+# By the same commit as the blueprint.
+aethergate-web.workspace = true
+blueprint-web.workspace = true
+play-it-in = { path = ".." }
+
+[target.'cfg(not(target_family = "wasm"))'.dev-dependencies]
+blueprint-testkit.workspace = true
+runecraft-rt.workspace = true
+
+# The workspace's lints, but `deny` where it says `forbid`: Rust counts giving a function a fixed export name as
+# unsafe code, and JavaScript finds the functions by name. src/lib.rs allows it for that and has no `unsafe` block.
+[lints.rust]
+unsafe_code = "deny"
+missing_docs = "warn"

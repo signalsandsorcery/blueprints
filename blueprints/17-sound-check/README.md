@@ -16,10 +16,10 @@ a Rust crate that you can use in your own app.
 
 | Component | It gives | What it does here | Where |
 | --- | --- | --- | --- |
-| [`aethergate`](https://crates.io/crates/aethergate) 0.1.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | The audio callback, and its counters | Is the one interface the tone is written for. Its counters say how many calls came late. | [`src/watch.rs`](src/watch.rs) |
-| [`aethergate-cpal`](https://crates.io/crates/aethergate-cpal) 0.1.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | Loudspeakers on a computer | Plays the tone, counts the gaps, and says what the device granted. | [`src/main.rs`](src/main.rs) |
-| [`aethergate-web`](https://crates.io/crates/aethergate-web) 0.1.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | Loudspeakers in a browser | Plays the same tone in a web page. | [`web/src/lib.rs`](web/src/lib.rs) |
-| [`cantrips`](https://crates.io/crates/cantrips) 0.5.0 ([source](https://github.com/signalsandsorcery/cantrips-audio-dsp)) | A gain that glides | Lets the tone come and go with no click, and holds it at its level. | [`src/tone.rs`](src/tone.rs) |
+| [`aethergate`](https://crates.io/crates/aethergate) 0.2.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | The audio callback, and its counters | Is the one interface the tone is written for. Its counters say how many calls came late. | [`src/watch.rs`](src/watch.rs) |
+| [`aethergate-cpal`](https://crates.io/crates/aethergate-cpal) 0.2.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | Loudspeakers on a computer | Plays the tone, counts the gaps, and says what the device granted. | [`src/main.rs`](src/main.rs) |
+| [`aethergate-web`](https://crates.io/crates/aethergate-web) 0.2.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | Loudspeakers in a browser | Plays the same tone in a web page. | [`web/src/lib.rs`](web/src/lib.rs) |
+| [`cantrips`](https://crates.io/crates/cantrips) 0.6.0 ([source](https://github.com/signalsandsorcery/cantrips-audio-dsp)) | A gain that glides | Lets the tone come and go with no click, and holds it at its level. | [`src/tone.rs`](src/tone.rs) |
 | [`runecraft-rt`](https://crates.io/crates/runecraft-rt) 0.4.1 ([source](https://github.com/signalsandsorcery/runecraft-audio-core)) | A guard for the audio thread | Stops the program if the audio callback ever asks for memory. | [`src/main.rs`](src/main.rs) |
 
 ### The app's own part

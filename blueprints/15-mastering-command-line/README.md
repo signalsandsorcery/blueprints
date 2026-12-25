@@ -17,8 +17,8 @@ can use in your own app.
 
 | Component | It gives | What it does here | Where |
 | --- | --- | --- | --- |
-| [`scriptorium-codec`](https://crates.io/crates/scriptorium-codec) 0.1.0 ([source](https://github.com/signalsandsorcery/scriptorium-audio-media)) | Audio files | Reads your songs and writes the new ones block by block. | [`src/sound.rs`](src/sound.rs) |
-| [`cantrips`](https://crates.io/crates/cantrips) 0.5.0 ([source](https://github.com/signalsandsorcery/cantrips-audio-dsp)) | Meters and a limiter | Measures loudness and true peak, and holds the peaks under the ceiling. | [`src/master.rs`](src/master.rs) |
+| [`scriptorium-codec`](https://crates.io/crates/scriptorium-codec) 0.3.0 ([source](https://github.com/signalsandsorcery/scriptorium-audio-media)) | Audio files | Reads your songs and writes the new ones block by block. | [`src/sound.rs`](src/sound.rs) |
+| [`cantrips`](https://crates.io/crates/cantrips) 0.6.0 ([source](https://github.com/signalsandsorcery/cantrips-audio-dsp)) | Meters and a limiter | Measures loudness and true peak, and holds the peaks under the ceiling. | [`src/master.rs`](src/master.rs) |
 
 ### The app's own part
 

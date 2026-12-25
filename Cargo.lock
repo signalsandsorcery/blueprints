@@ -32,18 +32,18 @@ dependencies = [
 
 [[package]]
 name = "aethergate"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "846bdc4c19ad840684ecf3a8fc6b1a7c18f9c914b09f228321cf14cca2fd5982"
+checksum = "9d7521a10f70d33ebc3534f4a3dbea06ba1fc7d3d46c6c6f8da127e0e8c18c8b"
 dependencies = [
  "runecraft-core",
 ]
 
 [[package]]
 name = "aethergate-cpal"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8620b265dee457fc5b02081ab3a30a03e912a87a737799b6741dcf4df30bdb9e"
+checksum = "888cec4b690a430849486f2abfba43fc58ece25eea2d40ff13bf6a390ab9d7ff"
 dependencies = [
  "aethergate",
  "cpal",
@@ -52,9 +52,9 @@ dependencies = [
 
 [[package]]
 name = "aethergate-web"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "622e395cb356f189a4015878d00f25c0bb0f5fe3d5577b617525cf2979865ddb"
+checksum = "4e0b9c1db5d9ed4740c9835ca265bca5b4bb34ecd8ef476b73c7147872418757"
 dependencies = [
  "aethergate",
 ]
@@ -106,10 +106,85 @@ dependencies = [
 ]
 
 [[package]]
+name = "arranger"
+version = "0.1.0"
+dependencies = [
+ "aethergate",
+ "aethergate-cpal",
+ "blueprint-testkit",
+ "cantrips",
+ "runecraft-core",
+ "runecraft-rt",
+ "scriptorium-codec",
+]
+
+[[package]]
+name = "arranger-web"
+version = "0.1.0"
+dependencies = [
+ "aethergate-web",
+ "arranger",
+ "blueprint-testkit",
+ "blueprint-web",
+ "runecraft-rt",
+]
+
+[[package]]
 name = "autocfg"
 version = "1.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53"
+
+[[package]]
+name = "automation"
+version = "0.1.0"
+dependencies = [
+ "aethergate",
+ "aethergate-cpal",
+ "blueprint-testkit",
+ "cantrips",
+ "cantrips-synth",
+ "orrery-time",
+ "procession",
+ "runecraft-core",
+ "runecraft-rt",
+ "scriptorium-codec",
+]
+
+[[package]]
+name = "automation-web"
+version = "0.1.0"
+dependencies = [
+ "aethergate-web",
+ "automation",
+ "blueprint-testkit",
+ "blueprint-web",
+ "runecraft-rt",
+]
+
+[[package]]
+name = "best-take"
+version = "0.1.0"
+dependencies = [
+ "aethergate",
+ "aethergate-cpal",
+ "blueprint-testkit",
+ "cantrips",
+ "runecraft-core",
+ "runecraft-rt",
+ "scriptorium-codec",
+]
+
+[[package]]
+name = "best-take-web"
+version = "0.1.0"
+dependencies = [
+ "aethergate-web",
+ "best-take",
+ "blueprint-testkit",
+ "blueprint-web",
+ "runecraft-rt",
+]
 
 [[package]]
 name = "bitflags"
@@ -148,6 +223,19 @@ name = "blueprint-web"
 version = "0.1.0"
 
 [[package]]
+name = "build-your-own-synth"
+version = "0.1.0"
+dependencies = [
+ "aethergate",
+ "aethergate-cpal",
+ "blueprint-testkit",
+ "cantrips-synth",
+ "runecraft-core",
+ "runecraft-rt",
+ "scriptorium-codec",
+]
+
+[[package]]
 name = "bumpalo"
 version = "3.20.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -161,11 +249,20 @@ checksum = "776dfebd015e2d8732c684a2c71003674ccb49457b539b9e82151ba38e96dd7c"
 
 [[package]]
 name = "cantrips"
-version = "0.5.0"
+version = "0.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "47fb8b0717dda5032196c5514a1804dbc65d737881135a418399fa12f470a92b"
+checksum = "62c60ed813fee7b4d511c41a14f41c30c49c89401b25738db3275f3a5d28ed74"
 dependencies = [
  "libm",
+]
+
+[[package]]
+name = "cantrips-synth"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "28abfb3495f71fa5c0fc9661ae5397320164cb7daa02c98e2641bf4533431a67"
+dependencies = [
+ "cantrips",
 ]
 
 [[package]]
@@ -173,6 +270,31 @@ name = "cfg-if"
 version = "1.0.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
+
+[[package]]
+name = "clip-launcher"
+version = "0.1.0"
+dependencies = [
+ "aethergate",
+ "aethergate-cpal",
+ "blueprint-testkit",
+ "cantrips",
+ "orrery-time",
+ "runecraft-core",
+ "runecraft-rt",
+ "scriptorium-codec",
+]
+
+[[package]]
+name = "clip-launcher-web"
+version = "0.1.0"
+dependencies = [
+ "aethergate-web",
+ "blueprint-testkit",
+ "blueprint-web",
+ "clip-launcher",
+ "runecraft-rt",
+]
 
 [[package]]
 name = "combine"
@@ -266,6 +388,33 @@ name = "dasp_sample"
 version = "0.11.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0c87e182de0887fd5361989c677c4e8f5000cd9491d6d563161a8f3a5519fc7f"
+
+[[package]]
+name = "demo-tape"
+version = "0.1.0"
+dependencies = [
+ "aethergate",
+ "aethergate-cpal",
+ "blueprint-testkit",
+ "cantrips",
+ "cantrips-synth",
+ "orrery-time",
+ "runecraft-core",
+ "runecraft-rt",
+ "scriptorium-codec",
+]
+
+[[package]]
+name = "demo-tape-web"
+version = "0.1.0"
+dependencies = [
+ "aethergate-web",
+ "blueprint-testkit",
+ "blueprint-web",
+ "demo-tape",
+ "runecraft-rt",
+ "scriptorium-codec",
+]
 
 [[package]]
 name = "digest"
@@ -458,9 +607,9 @@ checksum = "20870f649af7073d53e38067b2a84312175d56ea15217e1b15bc83506ec50afb"
 
 [[package]]
 name = "leyline-audio-graph"
-version = "0.2.0"
+version = "0.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ef17ee4daec208a8c7489cdc45408a8f20c89d8ef4e0adecbb2259206739d904"
+checksum = "e5b90521b7afb0153c7fe96a5bdfc674db6326640e8dc5cd9a8d42bc623473f9"
 
 [[package]]
 name = "libc"
@@ -497,6 +646,32 @@ dependencies = [
  "scoped-tls",
  "tracing",
  "tracing-subscriber",
+]
+
+[[package]]
+name = "looper"
+version = "0.1.0"
+dependencies = [
+ "aethergate",
+ "aethergate-cpal",
+ "blueprint-testkit",
+ "cantrips",
+ "cantrips-synth",
+ "orrery-time",
+ "runecraft-core",
+ "runecraft-rt",
+ "scriptorium-codec",
+]
+
+[[package]]
+name = "looper-web"
+version = "0.1.0"
+dependencies = [
+ "aethergate-web",
+ "blueprint-testkit",
+ "blueprint-web",
+ "looper",
+ "runecraft-rt",
 ]
 
 [[package]]
@@ -554,6 +729,30 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
 
 [[package]]
+name = "mixer"
+version = "0.1.0"
+dependencies = [
+ "aethergate",
+ "aethergate-cpal",
+ "blueprint-testkit",
+ "cantrips",
+ "leyline-audio-graph",
+ "runecraft-rt",
+ "scriptorium-codec",
+]
+
+[[package]]
+name = "mixer-web"
+version = "0.1.0"
+dependencies = [
+ "aethergate-web",
+ "blueprint-testkit",
+ "blueprint-web",
+ "mixer",
+ "runecraft-rt",
+]
+
+[[package]]
 name = "music-theory-explorer"
 version = "0.1.0"
 dependencies = [
@@ -576,6 +775,17 @@ dependencies = [
  "blueprint-testkit",
  "blueprint-web",
  "music-theory-explorer",
+ "runecraft-rt",
+]
+
+[[package]]
+name = "my-synth-web"
+version = "0.1.0"
+dependencies = [
+ "aethergate-web",
+ "blueprint-testkit",
+ "blueprint-web",
+ "build-your-own-synth",
  "runecraft-rt",
 ]
 
@@ -757,9 +967,86 @@ checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
 
 [[package]]
 name = "orrery-time"
-version = "0.4.0"
+version = "0.4.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "24cfaaa23468b481bff7b0040132e487af51473f7cb91b5470e1032d7656b6e8"
+checksum = "0ff55cf7866135fb527adc03749a742df47869769b1ed8ad91429e4df190f869"
+
+[[package]]
+name = "patch-bay"
+version = "0.1.0"
+dependencies = [
+ "aethergate",
+ "aethergate-cpal",
+ "blueprint-testkit",
+ "cantrips",
+ "cantrips-synth",
+ "leyline-audio-graph",
+ "runecraft-rt",
+ "scriptorium-codec",
+]
+
+[[package]]
+name = "patch-bay-web"
+version = "0.1.0"
+dependencies = [
+ "aethergate-web",
+ "blueprint-testkit",
+ "blueprint-web",
+ "patch-bay",
+ "runecraft-rt",
+]
+
+[[package]]
+name = "pedalboard"
+version = "0.1.0"
+dependencies = [
+ "aethergate",
+ "aethergate-cpal",
+ "blueprint-testkit",
+ "cantrips",
+ "leyline-audio-graph",
+ "runecraft-core",
+ "runecraft-rt",
+ "scriptorium-codec",
+]
+
+[[package]]
+name = "pedalboard-web"
+version = "0.1.0"
+dependencies = [
+ "aethergate-web",
+ "blueprint-testkit",
+ "blueprint-web",
+ "pedalboard",
+ "runecraft-rt",
+]
+
+[[package]]
+name = "piano-roll"
+version = "0.1.0"
+dependencies = [
+ "aethergate",
+ "aethergate-cpal",
+ "blueprint-testkit",
+ "cantrips",
+ "orrery-time",
+ "procession",
+ "runecraft-core",
+ "runecraft-rt",
+ "scriptorium-codec",
+ "scriptorium-midi",
+]
+
+[[package]]
+name = "piano-roll-web"
+version = "0.1.0"
+dependencies = [
+ "aethergate-web",
+ "blueprint-testkit",
+ "blueprint-web",
+ "piano-roll",
+ "runecraft-rt",
+]
 
 [[package]]
 name = "pin-project-lite"
@@ -772,6 +1059,33 @@ name = "pkg-config"
 version = "0.3.34"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
+
+[[package]]
+name = "play-it-in"
+version = "0.1.0"
+dependencies = [
+ "aethergate",
+ "blueprint-testkit",
+ "cantrips",
+ "cantrips-synth",
+ "orrery-time",
+ "procession",
+ "runecraft-core",
+ "runecraft-rt",
+ "scriptorium-codec",
+ "scriptorium-midi",
+]
+
+[[package]]
+name = "play-it-in-web"
+version = "0.1.0"
+dependencies = [
+ "aethergate-web",
+ "blueprint-testkit",
+ "blueprint-web",
+ "play-it-in",
+ "runecraft-rt",
+]
 
 [[package]]
 name = "proc-macro-crate"
@@ -793,9 +1107,9 @@ dependencies = [
 
 [[package]]
 name = "procession"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ad746578f56226a77503470230a42a9846b13476f6afea854492f0796a81c4e9"
+checksum = "ece224af4f1fb453bb1abfbdf9b166e43c487158e50e4f3244d7c0ac3d207e33"
 dependencies = [
  "orrery-time",
 ]
@@ -855,6 +1169,17 @@ checksum = "d07dfa953b214db9a1959746162cbb32ce3f1c17289f85d6a000c192d5b0465f"
 dependencies = [
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "runepact-reader"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "521ce8edb5558e6993d8efec4c20df6cbf464cae023014d0e54dd8767aa11a09"
+dependencies = [
+ "scriptorium-flac",
+ "serde_json",
+ "sha2",
 ]
 
 [[package]]
@@ -926,9 +1251,21 @@ checksum = "e1cf6437eb19a8f4a6cc0f7dca544973b0b78843adbfeb3683d1a94a0024a294"
 
 [[package]]
 name = "scriptorium-codec"
-version = "0.1.0"
+version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0a7a4717acb79407aff5407900bd5ba7dbe30fcc06ab0e986db8956fa1563429"
+checksum = "ee23d1918772c3e7088612e4c83457775ee139f0fa1be2d4128173e835ac9573"
+
+[[package]]
+name = "scriptorium-flac"
+version = "0.3.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "02077415864e6745f780c5cf6277f95fde7e3ab2fab4e3d39bf15ec8cdf41843"
+
+[[package]]
+name = "scriptorium-midi"
+version = "0.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ca6fc81ab935f023d26df74c2f5fae96c0695085d627043a1d01e034b603bc6d"
 
 [[package]]
 name = "semver"
@@ -1021,10 +1358,50 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0c790de23124f9ab44544d7ac05d60440adc586479ce501c1d6d7da3cd8c9cf5"
 
 [[package]]
+name = "slow-downer"
+version = "0.1.0"
+dependencies = [
+ "aethergate",
+ "aethergate-cpal",
+ "blueprint-testkit",
+ "cantrips",
+ "runecraft-core",
+ "runecraft-rt",
+ "scriptorium-codec",
+]
+
+[[package]]
+name = "slow-downer-web"
+version = "0.1.0"
+dependencies = [
+ "aethergate-web",
+ "blueprint-testkit",
+ "blueprint-web",
+ "runecraft-rt",
+ "slow-downer",
+]
+
+[[package]]
 name = "smallvec"
 version = "1.16.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a45c9b37f353e2af7d6d19bee9af91fb0c46dec0cdf92fa014e882ee916cb56b"
+
+[[package]]
+name = "song-inspector"
+version = "0.1.0"
+dependencies = [
+ "blueprint-testkit",
+ "runepact-reader",
+]
+
+[[package]]
+name = "song-inspector-web"
+version = "0.1.0"
+dependencies = [
+ "blueprint-web",
+ "song-inspector",
+]
 
 [[package]]
 name = "sound-check"
@@ -1080,6 +1457,33 @@ dependencies = [
  "sha2",
  "unicode-normalization",
  "windows-sys 0.60.2",
+]
+
+[[package]]
+name = "tempo-track"
+version = "0.1.0"
+dependencies = [
+ "aethergate",
+ "blueprint-testkit",
+ "cantrips",
+ "cantrips-synth",
+ "orrery-time",
+ "procession",
+ "runecraft-core",
+ "runecraft-rt",
+ "scriptorium-codec",
+]
+
+[[package]]
+name = "tempo-track-web"
+version = "0.1.0"
+dependencies = [
+ "aethergate-web",
+ "blueprint-testkit",
+ "blueprint-web",
+ "orrery-time",
+ "runecraft-rt",
+ "tempo-track",
 ]
 
 [[package]]
@@ -1353,9 +1757,9 @@ dependencies = [
 
 [[package]]
 name = "wayfinder-music"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ff68b3b22ae9eb5926d8c8bbad42d39e175e54015ab66d087ba67f6f01ea6f9b"
+checksum = "90352cbd3433d438537cfe181d94cc1919fe134d041bc796f8ca76224ab2ffdb"
 dependencies = [
  "orrery-time",
 ]
