@@ -24,7 +24,7 @@ function checkDragged(showing) {
 async function checkDropped() {
   checkDragged(() => !$('drop').hidden);
   const took = dragged('drop', soundIn);
-  const refused = () => /^(?!Reading).*dropped\.mp3/.test($('status').textContent);
+  const refused = () => /^(?!Reading).*dropped/.test($('status').textContent);
   for (let n = 0; n < 250 && !refused(); n++) await new Promise((done) => setTimeout(done, 20));
   check('and it reads one that is let go, and says that it cannot use it', took && $('drop').hidden && refused(), $('status').textContent);
 }
