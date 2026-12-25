@@ -1,4 +1,4 @@
-/* Glyphwork 0.1.0, MIT, https://github.com/signalsandsorcery/glyphwork-audio-ui. Built by scripts/build.mjs from sources df2d1fbcdd6746a7acff002354c2ec0f89382f6fde35fab2553c30add0cec4b2 */
+/* Glyphwork 0.1.0, MIT, https://github.com/signalsandsorcery/glyphwork-audio-ui. Built by scripts/build.mjs from sources d339b1dee1a7e132b3e2a703f19d7e60f9218b9c126e30ac4a0ac53b81461e85 */
 var Glyphwork = Object.assign(Glyphwork || {}, (() => {
 "use strict";
 const scale = (() => {
@@ -16,15 +16,21 @@ const isBlack = (key) => [1, 3, 6, 8, 10].includes(key % 12);
 const LETTERS = ["KeyA", "KeyW", "KeyS", "KeyE", "KeyD", "KeyF", "KeyT", "KeyG", "KeyY", "KeyH", "KeyU", "KeyJ", "KeyK", "KeyO", "KeyL", "KeyP", "Semicolon"];
 const NAMES = ["C", "C sharp", "D", "D sharp", "E", "F", "F sharp", "G", "G sharp", "A", "A sharp", "B"];
 const LETTER_VELOCITY = 100;
+/** A key's name as it is spoken. The octave belongs to the letter: C♭ 4 is the key below C 4, and B♯ 3 is C 4 itself. */
+function spokenName(key, label) {
+    const name = label || NAMES[key % 12];
+    const over = key % 12 === 11 && /^C[♭b]/.test(name) ? 1 : key % 12 === 0 && /^B[♯#]/.test(name) ? -1 : 0;
+    return `${name.replace(/♭/g, " flat").replace(/[♯#]/g, " sharp")} ${Math.floor(key / 12) - 1 + over}`;
+}
 /** Where each key lies: `left` and `width` in white keys from the left. Black keys are drawn over the white ones. */
-function keyLayout(low, high) {
+function keyLayout(low, high, blackWidth = 0.6) {
     const from = isBlack(low) ? low - 1 : low;
     const to = isBlack(high) ? high + 1 : high;
     const keys = [];
     let whites = 0;
     for (let key = from; key <= to; key += 1) {
         const black = isBlack(key);
-        keys.push(black ? { key, black, left: whites - 0.3, width: 0.6 } : { key, black, left: whites, width: 1 });
+        keys.push(black ? { key, black, left: whites - blackWidth / 2, width: blackWidth } : { key, black, left: whites, width: 1 });
         if (!black)
             whites += 1;
     }
@@ -44,14 +50,14 @@ const STYLE = `
 `;
 /**
  * Fills `element` with the keys from `low` to `high`. They are as wide as it, but no white key is narrower than `--key-min`, 40px;
- * if they do not all fit then, a strip above them moves along. The keys are `b` elements with the classes `black`, `down` and
- * `lit`; any rule of the page's own style comes before the ones here.
+ * if they do not all fit then, a strip above them moves along. The keys are `b` elements with the classes `black`, `down`, `lit` and
+ * `marked`; any rule of the page's own style comes before the ones here.
  */
 function bindKeyboard(element, options) {
-    const { onDown, onUp, letters = true } = options;
+    const { onDown, onUp, letters = true, markedAs } = options;
     const page = element.ownerDocument;
     const window = page.defaultView;
-    const layout = keyLayout(options.low, options.high);
+    const layout = keyLayout(options.low, options.high, options.blackWidth);
     const whites = layout.filter(({ black }) => !black).length;
     const [first, last] = [layout[0].key, layout[layout.length - 1].key];
     const make = (tag, name, into) => {
@@ -163,10 +169,10 @@ function bindKeyboard(element, options) {
         view.scrollLeft = ((event.clientX - box.left) / box.width) * keys.offsetWidth - view.clientWidth / 2;
         along();
     };
-    const reveal = (key) => {
-        const { offsetLeft, offsetWidth } = drawn.get(key);
-        if (offsetLeft < view.scrollLeft || offsetLeft + offsetWidth > view.scrollLeft + view.clientWidth)
-            view.scrollLeft = offsetLeft + offsetWidth / 2 - view.clientWidth / 2;
+    const reveal = (from, to = from) => {
+        const [left, right] = [from.offsetLeft, to.offsetLeft + to.offsetWidth];
+        if (left < view.scrollLeft || right > view.scrollLeft + view.clientWidth)
+            view.scrollLeft = (left + right - view.clientWidth) / 2;
         along();
     };
     // ───────────── the computer's keys ─────────────
@@ -176,6 +182,7 @@ function bindKeyboard(element, options) {
     while (base + 12 <= middle)
         base += 12;
     let chosen = middle;
+    const labels = new Map();
     const typing = (target) => target instanceof window.HTMLElement && target.matches("input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=button]), textarea, select, [contenteditable]");
     const keydown = (event) => {
         if (event.ctrlKey || event.metaKey || event.altKey || typing(event.target))
@@ -199,8 +206,9 @@ function bindKeyboard(element, options) {
         if (step) {
             if (drawn.has(chosen + step))
                 chosen += step;
-            spoken.textContent = `${NAMES[chosen % 12]} ${Math.floor(chosen / 12) - 1}`;
-            reveal(chosen);
+            const key = drawn.get(chosen);
+            spoken.textContent = spokenName(chosen, labels.get(chosen)) + (markedAs && key.classList.contains("marked") ? `, ${markedAs}` : "");
+            reveal(key);
             if (holds.has("Enter"))
                 hold("Enter", chosen, event);
         }
@@ -232,6 +240,19 @@ function bindKeyboard(element, options) {
     along();
     return {
         show(key, on) { drawn.get(key)?.classList.toggle("lit", on); },
+        label(key, text) {
+            const made = drawn.get(key);
+            if (!made)
+                return;
+            labels.set(key, text);
+            made.textContent = text;
+        },
+        mark(key, on) { drawn.get(key)?.classList.toggle("marked", on); },
+        reveal(key, last = key) {
+            const [from, to] = [drawn.get(key), drawn.get(last)];
+            if (from && to)
+                reveal(from, to);
+        },
         remove() {
             letGo();
             watch.disconnect();
