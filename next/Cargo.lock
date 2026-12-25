@@ -146,6 +146,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "best-take"
+version = "0.1.0"
+dependencies = [
+ "aethergate 0.1.0",
+ "aethergate-cpal 0.1.0",
+ "blueprint-testkit",
+ "cantrips 0.6.0",
+ "runecraft-core",
+ "runecraft-rt",
+ "scriptorium-codec 0.1.0",
+]
+
+[[package]]
+name = "best-take-web"
+version = "0.1.0"
+dependencies = [
+ "aethergate-web 0.1.0",
+ "best-take",
+ "blueprint-testkit",
+ "blueprint-web",
+ "runecraft-rt",
+]
+
+[[package]]
 name = "bitflags"
 version = "2.13.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"

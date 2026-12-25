@@ -32,6 +32,8 @@ members = [
     "33-play-it-in/web",
     "34-song-from-text",
     "34-song-from-text/web",
+    "35-best-take",
+    "35-best-take/web",
     "36-tracks-from-disk",
     "36-tracks-from-disk/web",
     "37-tempo-track",
