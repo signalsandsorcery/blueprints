@@ -102,6 +102,3 @@ kbd { font: inherit; color: var(--text); padding: 1px 6px; border-radius: 4px; b
   #next { font-size: 1rem; }
   .volume { grid-column: 1 / -1; }
 }
-@media (forced-colors: active) {
-  .wolf[aria-pressed=true] { outline: 3px solid; }
-}

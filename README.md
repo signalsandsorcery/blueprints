@@ -55,6 +55,11 @@ cargo run --release -p all-platform-drum-machine -- --self-test
 cargo run --release -p all-platform-drum-machine -- --render beat.wav --bars 4
 ```
 
+Taking one web page for your own app? Its look is two files: the page's own `web/page/style.css`, and
+[`more.css`](crates/blueprint-web/page/more.css), which the build puts into every page. The second one makes sliders,
+knobs, lamps and pressed buttons visible for people who use a few high-contrast colours of their own, and keeps a page
+in reach when it is enlarged fourfold. Take it along.
+
 ## The rules of this repository
 
 1. **Published crates only.** A blueprint depends on Signals & Sorcery crates by version from crates.io. There is
