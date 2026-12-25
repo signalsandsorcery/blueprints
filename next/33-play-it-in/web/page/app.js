@@ -196,8 +196,9 @@ new ResizeObserver(draw).observe(canvas);
 // same way, so a note lies where the playhead was.
 function reading() {
   if (!live || live.context.state !== 'running') return undefined;
-  const now = performance.now();
-  return [(clockReading(live) + now / 1000) * live.context.sampleRate, now];
+  const [at, now] = [clockReading(live), performance.now()];
+  if (at === undefined) return undefined; // nothing is heard yet
+  return [(at + now / 1000) * live.context.sampleRate, now];
 }
 // Ten times a second, and with every key. `tend` says that this message comes by the clock and not by a press.
 setInterval(() => {

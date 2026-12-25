@@ -82,6 +82,15 @@ const EARS = `registerProcessor('ears', class extends AudioWorkletProcessor {
 // `play()` lets some seconds pass, with changes if it likes, in which at least
 // `least` steps are heard.
 async function lightAndSound(steps, least, litStep, play) {
+  // A context at its start, as a browser shows it for some pictures: it counts, and knows nothing of its loudspeaker yet.
+  const kept = readings;
+  readings = [];
+  const starting = { currentTime: 0.7, sampleRate: 48000, outputLatency: 0, baseLatency: 0.005, getOutputTimestamp: () => ({ contextTime: 0, performanceTime: 0 }) };
+  const early = heardFrame({ context: starting });
+  const late = heardFrame({ context: { ...starting, currentTime: 4 } });
+  readings = kept;
+  check('no light before the browser knows its loudspeaker, unless it never does', early < 0 && late > 0, `frame ${early}, and after four seconds ${late.toFixed(0)}`);
+
   const { context, node, volume } = await open();
   // This leaves the engine unconnected for a moment, which must not shift the light.
   volume.disconnect();
@@ -115,14 +124,18 @@ async function lightAndSound(steps, least, litStep, play) {
 
   // The two clocks run at one speed, so the middle of all the readings is what was heard when. The page cannot know
   // that while it plays, and this does not use the page's estimate.
-  const clock = seen.map((s) => s.clock).sort((a, b) => a - b)[seen.length >> 1];
+  const clocks = seen.map((s) => s.clock).filter((one) => one !== undefined).sort((a, b) => a - b);
+  const clock = clocks[clocks.length >> 1];
   for (const s of seen) s.heard = (clock + s.now / 1000) * context.sampleRate;
-  // The nth sound is step n. The limit: never ahead, and behind by at most the time between two pictures, because a
-  // page can change only then, and 10 ms for the page's careful reading of the clock.
+  // The nth sound is step n. The limit: behind by at most the time between two pictures, because a page can change only
+  // then, and 10 ms for the page's careful reading of the clock. Ahead by at most 6 ms, a third of a picture: just after its
+  // start a browser can leave out what its device takes at once, 256 frames here, and the sound is later by that than the
+  // engine has said.
   const picture = seen.length > 1 ? (seen.at(-1).heard - seen[0].heard) / (seen.length - 1) : 0;
   const ms = (frames) => (frames * 1000) / context.sampleRate;
   let wrong = 0;
   let behind = 0;
+  let ahead = 0;
   const moved = new Set();
   for (const { heard, step } of seen) {
     const at = onsets.findLastIndex((frame) => frame <= heard);
@@ -130,6 +143,8 @@ async function lightAndSound(steps, least, litStep, play) {
       if (at >= 0 && !moved.has(at)) { moved.add(at); behind = Math.max(behind, heard - onsets[at]); }
     } else if (at >= 0 && step === (at ? (at - 1) % steps : -1) && ms(heard - onsets[at]) <= ms(picture) + 10) {
       behind = Math.max(behind, heard - onsets[at]);
+    } else if (step === (at + 1) % steps && ms(onsets[at + 1] - heard) <= 6) {
+      ahead = Math.max(ahead, onsets[at + 1] - heard);
     } else {
       wrong += 1;
       const off = [heard - onsets[at], heard - onsets[at + 1]].map((f) => ms(f).toFixed(1));
@@ -137,7 +152,7 @@ async function lightAndSound(steps, least, litStep, play) {
     }
   }
   check('the light is on the step that is heard', wrong === 0 && moved.size >= least && ms(behind) <= ms(picture) + 10,
-    `${seen.length} pictures, ${moved.size} steps, ${wrong} wrong; the light is at most ${ms(behind).toFixed(0)} ms behind the sound, a picture is ${ms(picture).toFixed(0)} ms`);
+    `${seen.length} pictures, ${moved.size} steps, ${wrong} wrong; the light is at most ${ms(behind).toFixed(0)} ms behind the sound and ${ms(ahead).toFixed(0)} ms ahead, a picture is ${ms(picture).toFixed(0)} ms`);
   const reported = (context.outputLatency ?? 0) * 1000;
   results.append(`      the browser reports ${reported.toFixed(0)} ms from the engine to the loudspeaker\n`);
 }
