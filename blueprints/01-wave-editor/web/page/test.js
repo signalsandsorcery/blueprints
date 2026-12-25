@@ -53,9 +53,9 @@ async function until(what, ms = 4000) {
   while (!what() && performance.now() < end) await sleep(10);
   return Boolean(what());
 }
-function point(type, part) {
-  const box = canvas.getBoundingClientRect();
-  $('wave').dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, pointerType: 'mouse', clientX: box.left + part * box.width, clientY: box.top + 60 }));
+function point(type, part, more = {}) {
+  const box = $('wave').getBoundingClientRect();
+  $('wave').dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, pointerType: 'mouse', clientX: box.left + part * box.width, clientY: box.top + 60, ...more }));
 }
 function dragOver(from, to) {
   point('pointerdown', from);
@@ -140,6 +140,15 @@ async function thePage() {
   await openFile(noise('page.wav', 8, 48000 * 10, 48000));
   dragOver(0.2, 0.4);
   check('a drag selects', Math.abs(selection[0] - 96000) < 500 && Math.abs(selection[1] - 192000) < 500, $('selection').textContent);
+  const drawn = [...selection];
+  point('pointerdown', 0.5, { shiftKey: true });
+  const pressed = [...selection];
+  point('pointermove', 0.55);
+  point('pointermove', 0.6);
+  point('pointerup', 0.6);
+  check('with Shift a press moves the end, and the hand goes on from there',
+    pressed[0] === drawn[0] && Math.abs(pressed[1] - 240000) < 500 && selection[0] === drawn[0] && Math.abs(selection[1] - 288000) < 500, `${pressed}, then ${selection}`);
+  select(...drawn);
   key(' ');
   const plays = await until(() => moving);
   await sleep(500);

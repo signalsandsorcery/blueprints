@@ -100,6 +100,9 @@ with the same shared parts from [`crates/blueprint-web`](../../crates/blueprint-
 does the edits, draws and saves. The audio thread gets the samples once, when you first press Play. After that each edit is
 sent as a short list of numbers, and the sound plays on.
 
+**The wave is [Glyphwork](https://github.com/signalsandsorcery/glyphwork-audio-ui)'s,** our component for audio controls. The times
+above it, the zoom and Snap to zero are the page's own.
+
 **The browser's audio runs at the file's own sample rate,** so nothing is converted between the edit and what the worklet
 puts out. If your loudspeaker runs at another rate, the browser converts at the very end.
 
