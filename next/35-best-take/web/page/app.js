@@ -174,7 +174,7 @@ function seek(at) {
 
 const clock = (at, digits = 1) => {
   const seconds = Math.floor((at / rate) * 10 ** digits + 1e-6) / 10 ** digits;
-  return `${Math.floor(seconds / 60)}:${(seconds % 60).toFixed(digits).padStart(3 + digits, '0')}`;
+  return `${Math.floor(seconds / 60)}:${(seconds % 60).toFixed(digits).padStart(digits ? 3 + digits : 2, '0')}`;
 };
 
 // A take's lowest and highest samples, as Glyphwork's view asks for them when it draws. The address first: asking for it can

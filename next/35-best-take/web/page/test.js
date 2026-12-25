@@ -115,6 +115,8 @@ async function thePage() {
   await sleep(1000);
   const went = ((here() - from + frames) % frames) / RATE / ((performance.now() - began) / 1000);
   check('Space plays, and the line goes with the sound', playing && Math.abs(went - 1) < 0.05, `${went.toFixed(2)} seconds in a second`);
+  const said = $('best').getAttribute('aria-valuetext');
+  check('a screen reader hears the place in whole seconds', /^0:0[01](,|$)/.test(said), said);
 
   // The engine's own sound, before the volume.
   const ear = new AnalyserNode(live.context, { fftSize: 4096 });
