@@ -39,8 +39,11 @@ header h1 { flex: none; }
 .ghost { position: fixed; z-index: 3; margin: -34px 0 0 12px; padding: 5px 10px; border-radius: 8px; background: #2b323b; border: 1px solid #5a6572; pointer-events: none; }
 
 .time { flex: none; margin: 0; font-size: 1.55rem; font-weight: 500; font-variant-numeric: tabular-nums; line-height: 1.2; }
-.time small { display: block; font-size: .85rem; font-weight: 400; color: var(--quiet); }
-.loud { color: #ff8f7a; }
+/* The time stands under the bar and the beat. */
+.time [data-glyphwork=transport] { display: grid; gap: 0; }
+#time [data-part=place] { min-width: 4ch; }
+.time [data-part=time], .time small { font-size: .85rem; font-weight: 400; color: var(--quiet); }
+#loud:not([hidden]) { display: block; color: #ff8f7a; }
 
 .timeline { height: 350px; border-radius: 10px; background: var(--well); touch-action: none; user-select: none; -webkit-user-select: none; box-shadow: 0 0 0 1px #ffffff0b; overflow: hidden; }
 .timeline canvas { display: block; width: 100%; height: 100%; }

@@ -6,6 +6,7 @@ const { instance: { exports: desk } } = await WebAssembly.instantiate(wasm);
 
 const RATE = 48000; // every sound is brought to this rate when it is read
 const TRACKS = 5;
+const { bindSlider, bindTransport } = Glyphwork;
 
 // Let the page draw. A hidden page draws nothing, and its timers can take a second each.
 const breathe = () => (document.hidden ? undefined : new Promise((done) => setTimeout(done)));
@@ -303,11 +304,12 @@ function zoom(by, share = 0.5) {
   look(view[0] + long * share * (1 - by), long * by);
 }
 
-const barAndBeat = (at) => {
+const placeOf = (at) => {
   const beats = at / beat() + 1e-6;
-  return `${Math.floor(beats / 4) + 1}.${Math.floor(beats % 4) + 1}`;
+  return { bar: Math.floor(beats / 4) + 1, beat: Math.floor(beats % 4) + 1 };
 };
-const seconds = (at) => `${Math.floor(at / RATE / 60)}:${(Math.floor((at / RATE) * 10) / 10 % 60).toFixed(1).padStart(4, '0')}`;
+const barAndBeat = (at) => Object.values(placeOf(at)).join('.');
+const position = bindTransport($('time'));
 const decibels = (gain) => Math.round(40 * Math.log10(gain)) / 2;
 
 const HUES = [28, 350, 265, 205, 165, 95, 225, 310, 60];
@@ -445,10 +447,10 @@ function paint() {
   context.lineTo(x(at) + 7 * scale, 0);
   context.lineTo(x(at), 10 * scale);
   context.fill();
-  const [now, loud] = [barAndBeat(at), performance.now() < loudUntil];
-  if ($('time').textContent !== now) $('time').textContent = now;
-  $('clock').textContent = loud ? 'Too loud' : seconds(at);
-  $('clock').classList.toggle('loud', loud);
+  // While it is too loud, that stands where the time was.
+  const loud = performance.now() < loudUntil;
+  position.show({ ...placeOf(at), seconds: loud ? undefined : at / RATE });
+  $('loud').hidden = !loud;
 }
 
 // Every picture while something moves.

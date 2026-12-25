@@ -7,6 +7,7 @@ them has a part that is not on crates.io yet, so the build takes that one from i
 - **Every strip has** a fader, pan, mute, solo, one effect before the fader, and two sends: an echo and a room.
 - **Effects change while it plays.** The old one fades into the new one in a hundredth of a second. The other tracks do not
   lose a sample.
+- **The bass makes room for the kick.** Put Duck into a track, and it steps aside with each beat of the kick.
 - **The sum is exact.** With no effects and no sends, what you hear is the eight tracks times their levels, and nothing else.
 
 ## The formula
@@ -40,7 +41,7 @@ From the folder [`next/`](../) (see the [root README](../../README.md) for what 
 cargo run --release -p mixer                                    # list the tracks and their settings
 cargo run --release -p mixer -- --play                          # play the mix until Enter
 cargo run --release -p mixer -- --play --solo bass,kick         # only these two
-cargo run --release -p mixer -- --play --insert strings=thin    # another effect
+cargo run --release -p mixer -- --play --insert strings=duck    # another effect
 cargo run --release -p mixer -- --render mix.wav                # write it to a WAV file
 cargo run --release -p mixer -- --self-test                     # no audio device needed
 ```
@@ -73,6 +74,9 @@ of playing with a hand on a fader asks for no memory.
 graph engine compares the two descriptions. What stayed plays on with everything it remembers, the tails of the echo and the
 room among it. The old effect fades out while the new one fades in, and the two fades always add up to one.
 
+**Duck** is a compressor with a second wire. It turns its own track down, and what it listens to is the kick. The graph adds the
+wire when Duck is put in, and keeps both ways equally late.
+
 **Mute and solo** move the fader. So nothing clicks, and an echo that has begun rings on.
 
 ## The self-test
@@ -88,6 +92,7 @@ takes them out in the middle of the sound.
 | The sum | The mix equals the eight tracks times their levels, added up with plain arithmetic, to −90 dB. The master never passes −1 dB, even with every fader at the top. |
 | Changed while it plays | The bass gets sixty new effects, some before the last has faded in. The other seven tracks stay what they are, to −90 dB, and nothing clicks. An effect put in where another was is, after a second, what it is when it was there from the start. **The deliberate break:** without the fade between two effects the check for clicks has to fail. |
 | The sends | The echo and the room equal the same effects called by hand, to −90 dB. |
+| The kick and the bass | A bass with Duck in it equals the same compressor called by hand with the kick as its key, to −90 dB, also when nobody hears the kick. It goes 13 dB down and is back within a beat. |
 | Solo and mute | The eight solos add up to the whole. With all muted it is silent. |
 | A moving fader | Faders, pan and mute thrown from end to end do not click. |
 | Meters | They show the loudest sample of what is heard. |
@@ -106,6 +111,7 @@ What this app needed and does not have. The first part is for the crates' owners
 | --- | --- |
 | A new effect asks for memory on the browser's audio thread, between two callbacks. | The graph's control side lives there. The callback itself asks for none. |
 | An effect has no knobs. | This blueprint is about the strips. |
+| Duck listens to the kick and to nothing else. It hears it in front of the kick's fader, so it goes on when the kick is muted. | One wire shows how it is done. To hear the bass without it, choose another effect. |
 | No drive among the effects. | `cantrips` has one since; it came after this blueprint. [Blueprint 08](../08-pedalboard/README.md) uses it. |
 | An effect that is new remembers nothing. The squeeze is up to 6 dB too loud for some thousandths of a second, until it has pulled the first loud note back. The slap has no echo for its first ninth of a second. | Each effect starts empty when it is put in, as one that is switched on does. Both fade in with the rest, so nothing clicks. |
 | Play before the eight tracks are there is remembered: the music begins at the beginning when they arrive. | A page makes its tracks at the first press, which takes a moment. |

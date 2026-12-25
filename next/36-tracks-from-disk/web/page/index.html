@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#14171b">
+<meta name="description" content="Up to 24 long recordings, played together while they are read. Jump anywhere in the hour, and all come in on the same frame. A Rust engine running in this page. Your files stay on your device.">
+<title>Tracks from disk</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%2314171b'/%3E%3Cpath d='M3 4h10M3 8h7M3 12h9' stroke='%2374aaf4' stroke-width='2.4'/%3E%3C/svg%3E">
+<style>
+/* style.css */
+</style>
+</head>
+<body>
+<main class="machine">
+  <header>
+    <h1>Tracks from disk</h1>
+    <p id="status" role="status"></p>
+    <div class="switches"><button id="open">Open tracks</button></div>
+    <input type="file" id="chooser" accept=".wav,.wave,.aif,.aiff,.aifc,audio/wav,audio/aiff" multiple hidden>
+  </header>
+
+  <section class="dial place" aria-label="Place">
+    <label for="place" id="length"></label>
+    <output id="placeText" for="place"></output>
+    <input id="place" type="range" min="0" max="1" step="1" value="0">
+  </section>
+
+  <div class="tracks" id="tracks" role="group" aria-label="Tracks. Press one to mute it"></div>
+  <p class="kind" id="read"></p>
+
+  <section class="desk" aria-label="Play">
+    <button class="play" id="play" aria-pressed="false" aria-label="Play">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="go" d="M8 5.2v13.6L19 12z"/><path class="halt" d="M6.5 6.5h11v11h-11z"/></svg>
+    </button>
+    <div class="switches">
+      <button id="back" aria-label="10 seconds back">−10 s</button>
+      <button id="on" aria-label="10 seconds on">+10 s</button>
+    </div>
+    <div class="dial">
+      <label for="slow">Slow the disk</label>
+      <output id="slowText" for="slow"></output>
+      <input id="slow" type="range" min="0" max="60" step="1" value="0">
+    </div>
+    <div class="dial">
+      <label for="volume">Volume</label>
+      <output id="volumeText" for="volume"></output>
+      <input id="volume" type="range" min="0" max="100" step="1" value="80">
+    </div>
+  </section>
+
+  <footer>
+    <p>Your files stay on this device. Nothing is sent anywhere.</p>
+  </footer>
+</main>
+<p class="hints"><span><kbd>Space</kbd> play</span> <span><kbd>←</kbd> <kbd>→</kbd> 10 seconds</span> <span><kbd>Home</kbd> from the beginning</span> <span>Press a track to mute it</span></p>
+<details class="made">
+<summary>How it is made</summary>
+<!-- the formula -->
+</details>
+<div class="drop" id="drop" hidden>Drop up to 24 WAV or AIFF files</div>
+<script type="text/plain" id="worklet">
+/* worklet.js */
+</script>
+<script type="text/plain" id="engine">/* engine.wasm */</script>
+<script type="module">
+/* app.js */
+</script>
+</body>
+</html>

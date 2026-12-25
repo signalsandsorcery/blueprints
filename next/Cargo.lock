@@ -146,6 +146,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "best-take"
+version = "0.1.0"
+dependencies = [
+ "aethergate 0.1.0",
+ "aethergate-cpal 0.1.0",
+ "blueprint-testkit",
+ "cantrips 0.6.0",
+ "runecraft-core",
+ "runecraft-rt",
+ "scriptorium-codec 0.1.0",
+]
+
+[[package]]
+name = "best-take-web"
+version = "0.1.0"
+dependencies = [
+ "aethergate-web 0.1.0",
+ "best-take",
+ "blueprint-testkit",
+ "blueprint-web",
+ "runecraft-rt",
+]
+
+[[package]]
 name = "bitflags"
 version = "2.13.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1180,6 +1204,14 @@ version = "0.3.0"
 source = "git+https://github.com/signalsandsorcery/scriptorium-audio-media?rev=f2d5139b9c338bce6f1a287b4546b2123a31b673#f2d5139b9c338bce6f1a287b4546b2123a31b673"
 
 [[package]]
+name = "scriptorium-stream"
+version = "0.3.0"
+source = "git+https://github.com/signalsandsorcery/scriptorium-audio-media?rev=f2d5139b9c338bce6f1a287b4546b2123a31b673#f2d5139b9c338bce6f1a287b4546b2123a31b673"
+dependencies = [
+ "scriptorium-codec 0.3.0",
+]
+
+[[package]]
 name = "semver"
 version = "1.0.28"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1456,6 +1488,33 @@ dependencies = [
 ]
 
 [[package]]
+name = "tempo-track"
+version = "0.1.0"
+dependencies = [
+ "aethergate 0.1.0",
+ "blueprint-testkit",
+ "cantrips 0.6.0",
+ "cantrips-synth",
+ "orrery-time",
+ "procession 0.1.0 (registry+https://github.com/rust-lang/crates.io-index)",
+ "runecraft-core",
+ "runecraft-rt",
+ "scriptorium-codec 0.1.0",
+]
+
+[[package]]
+name = "tempo-track-web"
+version = "0.1.0"
+dependencies = [
+ "aethergate-web 0.1.0",
+ "blueprint-testkit",
+ "blueprint-web",
+ "orrery-time",
+ "runecraft-rt",
+ "tempo-track",
+]
+
+[[package]]
 name = "thiserror"
 version = "1.0.69"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1580,6 +1639,33 @@ dependencies = [
  "tracing",
  "tracing-core",
  "tracing-log",
+]
+
+[[package]]
+name = "tracks-from-disk"
+version = "0.1.0"
+dependencies = [
+ "aethergate 0.1.0",
+ "aethergate-cpal 0.1.0",
+ "blueprint-testkit",
+ "cantrips 0.6.0",
+ "runecraft-core",
+ "runecraft-rt",
+ "scriptorium-codec 0.3.0",
+ "scriptorium-stream",
+]
+
+[[package]]
+name = "tracks-from-disk-web"
+version = "0.1.0"
+dependencies = [
+ "aethergate-web 0.1.0",
+ "blueprint-testkit",
+ "blueprint-web",
+ "runecraft-rt",
+ "scriptorium-codec 0.3.0",
+ "scriptorium-stream",
+ "tracks-from-disk",
 ]
 
 [[package]]

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#14171b">
+<meta name="description" content="Three takes of the same few bars. Swipe across the good part of each, and hear them as one while you do it. A Rust engine running in this page. Your files stay on your device.">
+<title>Best take</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%2314171b'/%3E%3Cpath d='M2 4h5' stroke='%2374aaf4' stroke-width='2.4'/%3E%3Cpath d='M7 8h4' stroke='%23ecc65c' stroke-width='2.4'/%3E%3Cpath d='M11 12h3' stroke='%23dd8bd0' stroke-width='2.4'/%3E%3C/svg%3E">
+<style>
+/* style.css */
+</style>
+</head>
+<body>
+<main class="machine">
+  <header>
+    <h1>Best take</h1>
+    <p id="status" role="status"></p>
+    <div class="switches">
+      <button id="open">Open takes</button>
+      <button id="save">Save WAV</button>
+    </div>
+    <input type="file" id="chooser" accept=".wav,.wave,.aif,.aiff,.aifc,audio/wav,audio/aiff" multiple hidden>
+  </header>
+
+  <div class="lanes" id="lanes">
+    <div class="lane best">
+      <h2>Best</h2>
+      <p class="name" id="time">0:00.0</p>
+      <canvas id="best" role="img" aria-label="What is heard. Drag a cut to move it, tap to go there"></canvas>
+    </div>
+    <div class="lane" data-take="0">
+      <button class="all" title="Take A from the beginning to the end" aria-label="Take A from the beginning to the end">A</button>
+      <p class="name"></p>
+      <canvas role="img" aria-label="Take A. Swipe across a stretch to hear it from here"></canvas>
+    </div>
+    <div class="lane" data-take="1">
+      <button class="all" title="Take B from the beginning to the end" aria-label="Take B from the beginning to the end">B</button>
+      <p class="name"></p>
+      <canvas role="img" aria-label="Take B. Swipe across a stretch to hear it from here"></canvas>
+    </div>
+    <div class="lane" data-take="2">
+      <button class="all" title="Take C from the beginning to the end" aria-label="Take C from the beginning to the end">C</button>
+      <p class="name"></p>
+      <canvas role="img" aria-label="Take C. Swipe across a stretch to hear it from here"></canvas>
+    </div>
+  </div>
+  <p class="kind" id="plan"></p>
+
+  <section class="desk" aria-label="Play">
+    <button class="play" id="play" aria-pressed="false" aria-label="Play">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="go" d="M8 5.2v13.6L19 12z"/><path class="halt" d="M6.5 6.5h11v11h-11z"/></svg>
+    </button>
+    <div class="switches"><button id="undo" disabled>Undo</button></div>
+    <div class="dial">
+      <label for="volume">Volume</label>
+      <output id="volumeText" for="volume"></output>
+      <input id="volume" type="range" min="0" max="100" step="1" value="80">
+    </div>
+  </section>
+
+  <footer>
+    <p>Your takes stay on this device. Nothing is sent anywhere.</p>
+  </footer>
+</main>
+<p class="hints"><span><kbd>Space</kbd> play</span> <span>Swipe across a take to hear it there</span> <span><kbd>A</kbd> <kbd>B</kbd> <kbd>C</kbd> this take from here to the next cut</span> <span><kbd>Z</kbd> undo</span></p>
+<details class="made">
+<summary>How it is made</summary>
+<!-- the formula -->
+</details>
+<div class="drop" id="drop" hidden>Drop up to three WAV or AIFF files</div>
+<script type="text/plain" id="worklet">
+/* worklet.js */
+</script>
+<script type="text/plain" id="engine">/* engine.wasm */</script>
+<script type="module">
+/* app.js */
+</script>
+</body>
+</html>

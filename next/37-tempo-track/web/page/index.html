@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#14171b">
+<meta name="description" content="Draw the tempo over eight bars. The notes and a drum loop follow it, and the loop keeps its pitch. A Rust engine running in this page.">
+<title>Tempo track</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%2314171b'/%3E%3Cpath d='M2 11h4l4-6h4' fill='none' stroke='%2378b9c4' stroke-width='2'/%3E%3Ccircle cx='10' cy='5' r='2' fill='%23ffb765'/%3E%3C/svg%3E">
+<style>
+/* style.css */
+</style>
+</head>
+<body>
+<main class="machine">
+  <header>
+    <button class="play" id="play" aria-pressed="false" aria-label="Play">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="go" d="M8 5.2v13.6L19 12z"/><path class="halt" d="M7 7h10v10H7z"/></svg>
+    </button>
+    <h1>Tempo track</h1>
+    <p id="status" role="status"></p>
+    <p class="now"><span id="bar"></span><output id="tempo" aria-label="Tempo">92</output><small>bpm</small></p>
+  </header>
+  <section class="tools" aria-label="Edit the tempo line">
+    <div class="switches" id="shapes" role="group" aria-label="From the chosen point to the next">
+      <span aria-hidden="true">To the next</span><button data-shape="0">Hold</button><button data-shape="1">Ramp</button>
+    </div>
+    <div class="switches"><button id="out">Delete</button><button id="again">Start again</button></div>
+    <label class="grid">Grid <select id="grid"></select></label>
+  </section>
+  <div class="lane"><div class="curve" id="line"></div><span id="most" aria-hidden="true"></span><span id="least" aria-hidden="true"></span></div>
+  <section class="loop" aria-label="The drum loop">
+    <div class="wave" id="wave" inert></div>
+    <p id="about"></p>
+    <div class="switches">
+      <button id="open">Open a loop</button><button id="own">Built-in loop</button>
+      <input type="file" id="chooser" accept=".wav,.wave,.aif,.aiff,.aifc,audio/wav,audio/aiff" hidden>
+    </div>
+  </section>
+  <section class="levels" aria-label="Levels">
+    <div class="slide"><label for="notes">Notes</label><input id="notes" type="range" min="0" max="100" step="1" value="80"><output id="notesText" for="notes"></output></div>
+    <div class="slide"><label for="drums">Loop</label><input id="drums" type="range" min="0" max="100" step="1" value="80"><output id="drumsText" for="drums"></output></div>
+  </section>
+</main>
+<p class="hints"><span>Press in the lane to put a point in, drag it, press it twice to take it out</span> <span>Drop a WAV or AIFF loop on the page</span> <span><kbd>Space</kbd> play and stop</span></p>
+<details class="made">
+<summary>How it is made</summary>
+<!-- the formula -->
+</details>
+<div class="drop" id="drop" hidden>Drop a WAV or AIFF loop</div>
+<script type="text/plain" id="worklet">
+/* worklet.js */
+</script>
+<script type="text/plain" id="engine">/* engine.wasm */</script>
+<script type="module">
+/* app.js */
+</script>
+</body>
+</html>

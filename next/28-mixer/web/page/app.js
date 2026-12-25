@@ -13,7 +13,7 @@ const nameOf = (insert, number) => {
   return new TextDecoder().decode(new Uint8Array(desk.memory.buffer, desk.name(), bytes));
 };
 const names = Array.from({ length: TRACKS }, (_, track) => nameOf(false, track));
-const effects = Array.from({ length: 5 }, (_, number) => nameOf(true, number));
+const effects = Array.from({ length: 6 }, (_, number) => nameOf(true, number));
 
 const written = (ours) => {
   const number = (track, which) => Math.round(desk.mix(ours, track, which) * 100) / 100;
@@ -136,7 +136,6 @@ function light(reading, report) {
 
 const taper = Glyphwork.levelScale(OFF, TOP);
 const decibels = (value, digits) => (value <= OFF ? 'off' : `${value.toFixed(digits).replace('-', '−')} dB`);
-const side = (value) => (Math.abs(value) < 0.005 ? 'middle' : `${Math.abs(value * 100).toFixed(0)} ${value < 0 ? 'left' : 'right'}`);
 
 function makeStrip(track) {
   const made = document.importNode($('strip').content.firstElementChild, true);
@@ -166,7 +165,7 @@ function makeStrip(track) {
   const send = { scale: taper, home: OFF, format: (value) => decibels(value, 0) };
   const knobs = [
     [LEVEL, fader],
-    [PAN, knob(Glyphwork.bindKnob, '[data-knob=pan]', 'pan', { home: 0, format: side, onInput: set(PAN) })],
+    [PAN, knob(Glyphwork.bindPan, '[data-knob=pan]', 'pan', { onInput: set(PAN) })],
     [ECHO, knob(Glyphwork.bindKnob, '[data-knob=echo]', 'echo', { ...send, onInput: set(ECHO) })],
     [ROOM, knob(Glyphwork.bindKnob, '[data-knob=room]', 'room', { ...send, onInput: set(ROOM) })],
   ];

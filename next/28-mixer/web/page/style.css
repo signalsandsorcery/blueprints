@@ -61,8 +61,7 @@ h1 { margin: 0; font-size: 1.3rem; font-weight: 600; letter-spacing: -.01em; }
 .turn { display: grid; justify-items: center; gap: 3px; min-width: 0; font-size: .75rem; line-height: 1.2; color: var(--quiet); }
 .turn[data-knob=pan] { grid-column: 1 / -1; }
 .turn input { --knob-size: 40px; --knob-body: #353c45; --knob-track: #0c0e11; }
-/* The pan's middle is its rest, so only the mark tells. */
-.turn[data-knob=pan] input { --knob-fill: #0c0e11; }
+.turn[data-knob=pan] input { --pan-width: 84px; --pan-track: #0c0e11; }
 .strip .switches button { width: 40px; height: 34px; padding: 0; font-weight: 600; }
 .strip .mute[aria-pressed=true] { color: #14171b; background: #e98a7d; border-color: #e98a7d; }
 .strip .solo[aria-pressed=true] { color: #14171b; background: var(--lamp); border-color: var(--lamp); }
