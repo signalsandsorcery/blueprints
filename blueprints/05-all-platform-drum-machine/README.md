@@ -105,7 +105,7 @@ It plays on Windows, macOS and Linux through the system's default output device.
 
 ## Run it in a browser
 
-[`web/`](web/) is the same engine in a web page: a grid to click, pads to strike, and a light on the step you hear.
+[`web/`](web/) is the same engine in a web page: a grid to tap or draw on, pads to strike, and a light on the step you hear.
 
 ```sh
 rustup target add wasm32-unknown-unknown        # once
@@ -117,14 +117,15 @@ double-click it. It loads nothing from anywhere and sends nothing.
 
 - **Style** changes the beat with its tempo and swing, and the kit with it. While it plays, the new beat goes on from where the
   bar is. **Drum sounds** changes the kit alone, and the beat stays.
-- Press a step once for a hit, again for an accent, a third time for off. A phone shows a bar in two lines, and one of
-  3/4 in three, a line for each beat.
+- Press a step once for a hit, again for an accent, a third time for off. Drag along a row and every step you pass gets the
+  same; Escape takes back what you are drawing. A phone shows a bar in two lines, and one of 3/4 in three, a line for each
+  beat. A finger that goes up or down scrolls the page.
 - The crossed arrows beside a drum are Shuffle: another sound for it. You hear it at the drum's next step, or at once if
   nothing plays. It is never one of the last four.
-- **Undo** takes back the last change of the beat or of the sounds, up to 200 of them: a step, a slider, Clear, a style, a
-  kit, a Shuffle. A style over a beat you drew says so, and Undo brings yours back with its sounds.
-- Space plays and stops, `1` to `8` strike the drums, Shift and `1` to `8` shuffle them, the arrow keys and Enter work the grid. Every step has a name for
-  screen readers.
+- **Undo** takes back the last change of the beat or of the sounds, up to 200 of them: a step, a stroke, a slider, Clear, a
+  style, a kit, a Shuffle. A style over a beat you drew says so, and Undo brings yours back with its sounds.
+- Space plays and stops, `1` to `8` strike the drums, Shift and `1` to `8` shuffle them, the arrow keys and Enter work the grid, and
+  Shift with an arrow draws. Every step has a name for screen readers.
 - The beat and its sounds are kept when the page is closed. The page's address holds them too, so **Copy link** shares
   them.
 
@@ -135,6 +136,11 @@ double-click it. It loads nothing from anywhere and sends nothing.
 | Firefox, Safari itself, Edge, a real phone | Not yet. If a browser refuses the sound, the page says so. |
 
 ### How the page works
+
+**The grid and the sliders are [Glyphwork](https://github.com/signalsandsorcery/glyphwork-audio-ui)'s,** our component for audio
+controls in the browser. `build` in [`web/page/app.js`](web/page/app.js) gives it the drums' names, the two buttons before each
+row and the beats, and hears of each step that a hand changes. How it looks is the page's own style. What a style, a kit and
+Shuffle do, and when a step is heard, is the app's.
 
 `web/page/worklet.js` runs the engine in an AudioWorklet. `aethergate-web`'s `WebRunner` drives the same `Process` that
 the desktop app gives to its device, 128 frames at a time. [`web/src/lib.rs`](web/src/lib.rs) is a dozen exported
@@ -163,7 +169,8 @@ works the real controls and measures what the worklet put out; the loudspeaker s
 | --- | --- |
 | Exact frames | Steps clicked into the grid, rendered with each kit in its own tempo, swing, meter and sample rate. The output minus each sound pasted at its frame, worked out in the test from the tempo alone, leaves nothing (6e-8). One hit moved by one frame leaves 0.13 or more, so the check can see it. |
 | Styles and kits | While it plays, every style and every kit is pressed. After a style the grid differs, its kit is lit, one bar taken at the last point before the loudspeaker differs from the bar before, step by step in the lows and the highs, and is the same as that style made alone. The light leaves no step out. After a kit the sound differs in the same way and the grid stays. |
-| Undo | A beat drawn by hand comes back after a style, on the page and in the sound. Steps, sliders, meter, Clear, styles and kits are taken back one by one. |
+| Undo | A beat drawn by hand comes back after a style, on the page and in the sound. Steps, strokes, sliders, meter, Clear, styles and kits are taken back one by one. |
+| Strokes and keys | Escape in the middle of a stroke puts every step back, and leaves nothing for Undo. With a step in focus a digit still strikes its drum, and the arrows lead to the two buttons and back. |
 | Old links | Links from the time when Hip hop was the name of a kit open the same beat with the same sounds. The page had 7/8 once: a link with it opens in 4/4 with all its steps. |
 | Meters | The numbers and the gaps over the steps are where the beats of 4/4, 3/4 and 6/8 start. |
 | Shuffle | 48 presses never bring back one of a drum's last four sounds and never touch another drum. Undo goes back through all of them. The link holds the sounds. |
@@ -288,7 +295,7 @@ defect of this app.
 | `procession` cannot say which step or note sounds on a frame. `playhead_at` gives the first tick at or *after* a frame. At a slow tempo there are frames with no tick, so using it directly puts a light one frame early. | `Control::step_at` in `engine.rs`. |
 | `procession` takes a new timeline by building it from `Vec`s, so in a worklet every edit allocates on the audio thread, between callbacks. | It is accepted, and said above. |
 | There is no phone app yet: iOS and Android need their own entry points. | The web page works in a phone's browser. The library has no platform code, so an app can reuse it as it is. |
-| No pad or step-grid widget is published. | A terminal, and plain HTML and CSS in `web/page/`. |
+| Glyphwork is not published as a package, and it has no pads. | A compiled copy of its widgets in [`crates/blueprint-web`](../../crates/blueprint-web/page/glyphwork/). The pads are plain buttons. |
 | `cantrips::math` uses each system's own maths library, so its results can differ in the last bit between platforms. | The kit uses its own arithmetic sine and decay. |
 
 ## License

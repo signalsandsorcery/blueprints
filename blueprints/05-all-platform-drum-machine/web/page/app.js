@@ -119,11 +119,10 @@ function save() {
 
 // ───────────────────────── the page ─────────────────────────
 
-const cells = []; // cells[pad][step] = { box, button }
 const pads = [];
 const shuffles = [];
 const lamps = [];
-let cursor = { pad: 0, step: 0 }; // the one place in the grid that Tab goes to; step -1 is the pad, -2 its shuffle
+let board; // the steps
 
 function make(tag, className, attributes = {}, ...children) {
   const element = document.createElement(tag);
@@ -134,38 +133,40 @@ function make(tag, className, attributes = {}, ...children) {
 }
 
 function build() {
-  const lampRow = Array.from({ length: STEPS }, () => make('div', 'cell lamp'));
-  lamps.push(...lampRow);
-  $('grid').before(make('div', 'row lamps', { 'aria-hidden': true }, make('span', ''), make('div', 'steps', {}, ...lampRow)));
-  $('grid').previousSibling.style.marginBottom = '4px';
+  lamps.push(...Array.from({ length: STEPS }, () => make('div', 'lamp')));
+  $('grid').before(make('div', 'lamps', { 'aria-hidden': true }, ...lamps));
 
-  PADS.forEach(([name, hue], pad) => {
-    const strike = make('button', 'pad', { tabindex: -1, 'aria-label': `${name}, play` }, name);
+  PADS.forEach(([name], pad) => {
+    const strike = make('button', 'pad', { 'aria-label': `${name}, play` }, name);
     // On the way down, not on release: a drum answers at once.
     strike.addEventListener('pointerdown', (event) => { if (event.button === 0) hit(pad); });
     // Enter and screen readers press with no pointer.
     strike.addEventListener('click', (event) => { if (event.detail === 0) hit(pad); });
-    strike.addEventListener('focus', () => { cursor = { pad, step: -1 }; rove(); });
     pads.push(strike);
     const shuffle = make('button', 'shuffle', {
-      tabindex: -1, 'aria-label': `${name}, another sound`, title: `Another sound (Shift ${pad + 1})`,
+      'aria-label': `${name}, another sound`, title: `Another sound (Shift ${pad + 1})`,
     });
     shuffle.append($('crossed').content.cloneNode(true));
     shuffle.addEventListener('click', () => shuffleOne(pad));
-    shuffle.addEventListener('focus', () => { cursor = { pad, step: -2 }; rove(); });
     shuffles.push(shuffle);
-    const line = Array.from({ length: STEPS }, (_, step) => {
-      const button = make('button', 'step', { tabindex: -1 });
-      button.addEventListener('click', () => change(() => { pattern.steps[pad][step] = (pattern.steps[pad][step] + 1) % 3; }));
-      button.addEventListener('focus', () => { cursor = { pad, step }; rove(); });
-      return { button, box: make('div', 'cell', { role: 'gridcell' }, button) };
-    });
-    cells.push(line);
-    // The boxes that only place things are hidden from screen readers, so the grid is rows of cells to them.
-    $('grid').append(make('div', 'row', { role: 'row', style: `--hue:${hue}` },
-      make('div', 'drum', { role: 'rowheader' }, shuffle, strike),
-      make('div', 'steps', { role: 'presentation' }, ...line.map(({ box }) => box))));
   });
+
+  // Glyphwork's rows of steps: tapped, drawn over with one stroke, or walked through with the arrows, which lead to the two buttons as
+  // well. All of one stroke has the same `stroke`, so it is one change for Undo. Space and the digits stay the page's: they are Play and
+  // the drums.
+  let stroke;
+  board = Glyphwork.bindSteps($('grid'), {
+    rows: PADS.map(([name], pad) => ({ name, head: [shuffles[pad], pads[pad]] })),
+    ...METERS[pattern.meter],
+    levels: VALUES,
+    spaceAndDigits: false,
+    onStroke: (phase) => {
+      if (phase === 'start') stroke = {};
+      else drawn();
+    },
+    onChange: (pad, step, value) => change(() => { pattern.steps[pad][step] = value; }, stroke),
+  });
+  $('grid').querySelectorAll('[role=row]').forEach((row, pad) => row.style.setProperty('--hue', PADS[pad][1]));
 
   for (const [name, style] of Object.entries(STYLES)) {
     const button = make('button', '', {}, name);
@@ -180,33 +181,24 @@ function build() {
   $('shuffleAll').prepend($('crossed').content.cloneNode(true));
 }
 
-const buttonAt = ({ pad, step }) => ({ '-2': shuffles, '-1': pads }[step]?.[pad] ?? cells[pad][step].button);
-
-function rove() {
-  for (const button of $('grid').querySelectorAll('[tabindex="0"]')) button.tabIndex = -1;
-  buttonAt(cursor).tabIndex = 0;
+// A stroke is over. Escape took back what it drew, and then there is nothing for Undo.
+function drawn() {
+  dragged = undefined;
+  if (before.length && same(before.at(-1).pattern, pattern) && `${before.at(-1).sounds}` === `${sounds}`) before.pop();
+  $('undo').disabled = !before.length;
 }
 
 function show() {
   const { steps, beats } = METERS[pattern.meter];
+  if ($('grid').dataset.meter !== pattern.meter) board.shape({ steps, beats });
   $('grid').dataset.meter = pattern.meter;
-  cells.forEach((line, pad) => line.forEach(({ box, button }, step) => {
-    const value = pattern.steps[pad][step];
-    button.dataset.value = value;
-    button.setAttribute('aria-label', `${PADS[pad][0]}, step ${step + 1}, ${VALUES[value]}`);
-    place(box, step);
-  }));
+  pattern.steps.forEach((line, pad) => line.forEach((value, step) => board.set(pad, step, value)));
+  $('grid').previousSibling.style.setProperty('--steps', steps);
   lamps.forEach((lamp, step) => {
-    place(lamp, step);
+    lamp.hidden = step >= steps;
+    lamp.classList.toggle('beat', beats.includes(step));
     lamp.replaceChildren(beats.includes(step) ? make('b', '', {}, `${beats.indexOf(step) + 1}`) : make('i', ''));
   });
-  function place(box, step) {
-    box.hidden = step >= steps;
-    box.classList.toggle('first', beats.includes(step));
-    box.classList.toggle('strong', beats.filter((from) => from <= step).length % 2 === 1);
-  }
-  if (cursor.step >= steps) { cursor.step = steps - 1; rove(); }
-
   for (const id of ['tempo', 'swing']) dials[id].show(pattern[id]);
   for (const button of $('meter').children) button.ariaPressed = button.dataset.meter === pattern.meter;
   for (const button of $('beats').children) button.ariaPressed = same(STYLES[button.textContent].beat, pattern);
@@ -304,12 +296,10 @@ function showPlaying() {
 }
 
 function light(step) {
-  const column = (at) => [lamps[at], ...cells.map((line) => line[at].box)];
-  if (lit >= 0) for (const box of column(lit)) box.classList.remove('lit');
-  if (step >= 0) {
-    for (const box of column(step)) box.classList.add('lit');
-    PADS.forEach((_, pad) => { if (pattern.steps[pad][step]) flash(pad); });
-  }
+  lamps[lit]?.classList.remove('lit');
+  lamps[step]?.classList.add('lit');
+  board.light(step < 0 ? null : step);
+  if (step >= 0) PADS.forEach((_, pad) => { if (pattern.steps[pad][step]) flash(pad); });
 }
 
 let quiet;
@@ -341,38 +331,20 @@ function key(event) {
   if (event.type === 'keyup') return;
   // The key and not its character: with Shift that is another one, and which depends on the keyboard.
   const drum = /^(?:Digit|Numpad)([1-8])$/.exec(event.code);
-  if (drum) {
-    if (!event.repeat) (event.shiftKey ? shuffleOne : hit)(drum[1] - 1);
-    return;
-  }
-  if (!$('grid').contains(event.target)) return;
-  const { steps } = METERS[pattern.meter];
-  const { pad, step } = cursor;
-  const to = {
-    ArrowLeft: { pad, step: Math.max(-2, step - 1) },
-    ArrowRight: { pad, step: Math.min(steps - 1, step + 1) },
-    ArrowUp: { pad: Math.max(0, pad - 1), step },
-    ArrowDown: { pad: Math.min(PADS.length - 1, pad + 1), step },
-    Home: { pad, step: 0 },
-    End: { pad, step: steps - 1 },
-  }[event.key];
-  if (!to) return;
-  event.preventDefault();
-  buttonAt(to).focus();
+  if (drum && !event.repeat) (event.shiftKey ? shuffleOne : hit)(drum[1] - 1);
 }
 
-// The sliders are Glyphwork's: each writes its value beside it, for a screen reader too. All of one drag has the same `id`, so
+// The sliders are Glyphwork's too: each writes its value beside it, for a screen reader too. All of one drag has the same `id`, so
 // it is one change for Undo.
 const drags = (id) => (value) => change(() => { pattern[id] = value; }, id);
 const dials = {
-  tempo: bindSlider($('tempo'), $('tempoText'), { unit: 'bpm', onInput: drags('tempo') }),
-  swing: bindSlider($('swing'), $('swingText'), { unit: '%', onInput: drags('swing') }),
-  volume: bindSlider($('volume'), $('volumeText'), { unit: '%', home: 80, onInput: (value) => { store.set('volume', value); setLevel(); } }),
+  tempo: Glyphwork.bindSlider($('tempo'), $('tempoText'), { unit: 'bpm', onInput: drags('tempo') }),
+  swing: Glyphwork.bindSlider($('swing'), $('swingText'), { unit: '%', onInput: drags('swing') }),
+  volume: Glyphwork.bindSlider($('volume'), $('volumeText'), { unit: '%', home: 80, onInput: (value) => { store.set('volume', value); setLevel(); } }),
 };
 dials.volume.show(store.get('volume') ?? 80);
 build();
 show();
-rove();
 
 $('play').onclick = toggle;
 for (const id of ['tempo', 'swing']) $(id).onchange = () => { dragged = undefined; }; // let go

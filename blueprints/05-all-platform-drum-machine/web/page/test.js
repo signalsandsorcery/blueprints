@@ -1,14 +1,19 @@
 // The drum machine's own checks.
 
 const PPQ = 26880; // ticks in a quarter note, as `procession` counts them
+const stepAt = (pad, step) => $('grid').querySelectorAll('.cells')[pad].children[step];
+function pressStep(pad, step) {
+  board.focus(pad, step);
+  stepAt(pad, step).dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+}
 function setGrid({ meter, tempo, swing, steps }) {
   $('meter').querySelector(`[data-meter="${meter}"]`).click();
   setDial('tempo', tempo);
   setDial('swing', swing);
   $('clear').click();
-  // One click is a hit, two are an accent.
+  // One press is a hit, two are an accent.
   steps.forEach((line, pad) => line.forEach((value, step) => {
-    for (let click = 0; click < value; click++) cells[pad][step].button.click();
+    for (let press = 0; press < value; press++) pressStep(pad, step);
   }));
 }
 
@@ -120,7 +125,7 @@ async function lightOnTheGrid() {
   setGrid(every);
   await setKit('Synth');
   await sleep(1500); // until what was struck by the checks before has rung out
-  const litStep = () => cells[0].findIndex(({ box }) => box.classList.contains('lit'));
+  const litStep = () => [...stepAt(0, 0).parentNode.children].findIndex((step) => step.classList.contains('lit'));
   await lightAndSound(STEPS, 50, litStep, async () => {
     await sleep(3000);
     setDial('tempo', 95);
@@ -131,7 +136,7 @@ async function lightOnTheGrid() {
 }
 
 // What a person sees: the steps of the grid, and the buttons that are lit.
-const grid = () => cells.map((line) => line.map(({ button }) => button.dataset.value).join('')).join(' ');
+const grid = () => PADS.map((_, pad) => [...stepAt(pad, 0).parentNode.children].map((step) => step.dataset.level).join('')).join(' ');
 const pressed = (id) => [...$(id).children].filter((b) => b.ariaPressed === 'true').map((b) => b.textContent).join(' and ');
 const press = (id, name) => [...$(id).children].find((b) => b.textContent === name).click();
 const picture = () => [grid(), $('tempo').value, $('swing').value, pressed('meter'), pressed('beats'), pressed('kits'), `${sounds}`].join(' | ');
@@ -251,7 +256,7 @@ async function stylesAndKits() {
 
   // A beat of one's own, under another style, and back.
   press('kits', 'Trap');
-  for (const [pad, step] of [[0, 1], [4, 3], [6, 15]]) cells[pad][step].button.click();
+  for (const [pad, step] of [[0, 1], [4, 3], [6, 15]]) pressStep(pad, step);
   setDial('tempo', 101);
   $('tempo').dispatchEvent(new Event('change'));
   const own = picture();
@@ -273,6 +278,40 @@ async function stylesAndKits() {
   volume.connect(context.destination);
 }
 
+// A mouse goes over the steps `from` to `to` of a row, and is lifted. `meanwhile` happens before that.
+function stroke(pad, from, to, meanwhile = () => {}) {
+  const box = stepAt(pad, from).parentNode;
+  box.setPointerCapture = () => {}; // a made-up pointer cannot be captured
+  const at = (type, step) => {
+    const { left, top, width, height } = stepAt(pad, step).getBoundingClientRect();
+    stepAt(pad, step).dispatchEvent(new PointerEvent(type, { pointerId: 7, pointerType: 'mouse', clientX: left + width / 2, clientY: top + height / 2, bubbles: true, cancelable: true }));
+  };
+  at('pointerdown', from);
+  at('pointermove', to);
+  meanwhile();
+  at('pointerup', to);
+}
+
+// Escape in the middle of a stroke puts everything back, and leaves nothing for Undo. The keys that are the page's stay the page's.
+function strokesAndKeys() {
+  press('beats', 'Rock');
+  before = [];
+  const was = picture();
+  let drawn;
+  stroke(1, 2, 7, () => {
+    drawn = picture();
+    stepAt(1, 7).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+  });
+  check('Escape takes a stroke back, and Undo has nothing to do', drawn !== was && picture() === was && $('undo').disabled, `${before.length} changes to undo`);
+  const key = (type, code, key) => document.activeElement.dispatchEvent(new KeyboardEvent(type, { code, key, bubbles: true, cancelable: true }));
+  board.focus(2, 0);
+  key('keydown', 'Digit2', '2');
+  const struck = pads[1].classList.contains('struck');
+  const places = ['ArrowLeft', 'ArrowLeft', 'ArrowDown', 'ArrowRight', 'ArrowRight'].map((name) => { key('keydown', name, name); return document.activeElement; });
+  check('on a step a digit strikes its drum, and the arrows lead to the two buttons', struck && picture() === was
+    && places.every((place, n) => place === [pads[2], shuffles[2], shuffles[3], pads[3], stepAt(3, 0)][n]), places.map((place) => place.ariaLabel).join('; '));
+}
+
 // Every change can be taken back, one after the other, and all of one move of a slider is one change.
 function undone() {
   press('beats', 'Rock');
@@ -280,7 +319,8 @@ function undone() {
   before = [];
   const states = [picture()];
   for (const edit of [
-    () => cells[0][2].button.click(),
+    () => pressStep(0, 2),
+    () => stroke(1, 2, 9),
     () => { for (const tempo of [113, 120, 140]) setDial('tempo', tempo); $('tempo').dispatchEvent(new Event('change')); },
     () => { setDial('tempo', 141); $('tempo').dispatchEvent(new Event('change')); },
     () => press('beats', 'Hip hop'),
@@ -325,7 +365,7 @@ async function sevenEight() {
   location.hash = '#1-78-132-50-h3lxr.7lf0.9lzn9.0.0.70.29.f6r-00000000';
   for (let wait = 0; wait < 100 && pattern.tempo !== 132; wait++) await sleep(10);
   const rows = ['X.....x.X.....', '....X.......X.', 'x.x.x.x.x.x.x.', '', '', '..........x..x', '...........x..', '......x.......'];
-  const seen = `${pressed('meter')}, ${$('tempo').value} bpm, ${pressed('kits')}, ${cells[0].filter(({ box }) => !box.hidden).length} steps`;
+  const seen = `${pressed('meter')}, ${$('tempo').value} bpm, ${pressed('kits')}, ${stepAt(0, 0).parentNode.children.length} steps`;
   check('a link with 7/8 opens in 4/4 with its steps', seen === '4/4, 132 bpm, Synth, 16 steps' && grid() === rows.map((line) => row(line).join('')).join(' '), seen);
   check('and is a link with 4/4 from then on', address().startsWith('1-44-132-50-h3lxr.7lf0.') && same(read(address()), pattern), address());
 }
@@ -336,7 +376,7 @@ function meters() {
   const wrong = Object.keys(wanted).filter((meter) => {
     $('meter').querySelector(`[data-meter="${meter}"]`).click();
     const shown = lamps.filter((lamp) => !lamp.hidden);
-    const gaps = cells.map((line) => line.filter(({ box }) => !box.hidden).map(({ box }) => (box.classList.contains('first') ? '1' : '.')).join(''));
+    const gaps = PADS.map((_, pad) => [...stepAt(pad, 0).parentNode.children].map((step) => (step.classList.contains('beat') ? '1' : '.')).join(''));
     return shown.map((lamp) => lamp.textContent || '.').join('') !== wanted[meter] || gaps.some((line) => line !== wanted[meter].replace(/\d/g, '1'));
   });
   check('each meter shows its own beats', wrong.length === 0 && $('meter').children.length === 3, Object.entries(wanted).map((one) => one.join(' ')).join(', ') + (wrong.length ? `; wrong: ${wrong}` : ''));
@@ -359,6 +399,7 @@ async function checks() {
   await stylesAndKits();
   shuffled();
   undone();
+  strokesAndKeys();
   links();
   oldLinks();
   await sevenEight();

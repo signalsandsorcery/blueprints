@@ -69,17 +69,15 @@ h1 { margin: 0; font-size: 1.3rem; font-weight: 600; letter-spacing: -.01em; }
 .sounds > button:disabled { color: var(--quiet); opacity: .55; cursor: default; }
 .sounds svg, .shuffle svg { width: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
-.grid { display: grid; gap: 7px; }
-.drum { display: grid; grid-template-columns: 34px 1fr; gap: 4px; }
+/* Each row of the grid is Glyphwork's: a name for screen readers, the two buttons, and the steps. The lamps stand over the steps. */
+.grid { display: grid; gap: 7px; --steps-height: 42px; }
+.grid [role=row] { display: grid; grid-template-columns: 34px 124px minmax(0, 1fr); gap: 4px; align-items: stretch; --drum: oklch(.78 .105 var(--hue)); }
+.grid [role=rowheader] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.grid [role=gridcell]:has(button) { display: grid; }
+.cells { margin-left: 10px; }
 .shuffle { display: grid; place-content: center; border-radius: 9px; color: var(--quiet); }
 .shuffle:hover { background: #262c34; color: var(--drum); }
 .shuffle:active { transform: translateY(1px); }
-.row { display: grid; grid-template-columns: 162px 1fr; gap: 14px; --drum: oklch(.78 .105 var(--hue)); }
-.steps { display: flex; gap: 6px; }
-.cell { flex: 1 1 0; min-width: 0; display: grid; }
-.cell[hidden] { display: none; }
-.first:not(:first-child) { margin-left: 8px; }
-
 .pad {
   width: 100%; height: 100%; min-height: 42px; padding: 0 12px; display: flex; align-items: center; gap: 10px; text-align: left; font-weight: 500; white-space: nowrap;
   border-radius: 9px; background: linear-gradient(#2a3038, #22272e); box-shadow: inset 0 1px #ffffff17, 0 2px 4px #0006;
@@ -91,17 +89,22 @@ h1 { margin: 0; font-size: 1.3rem; font-weight: 600; letter-spacing: -.01em; }
 .pad.struck::before { opacity: 1; box-shadow: 0 0 0 4px color-mix(in oklch, var(--drum) 30%, transparent); }
 
 /* A step fills to the level it is played at: half for a hit, all of it for an accent. */
-.step { position: relative; min-height: 42px; border-radius: 7px; background: var(--well); box-shadow: inset 0 1px 3px #000a, 0 0 0 1px #ffffff0b; overflow: hidden; }
-.strong .step { background: var(--well-beat); }
-.step::after { content: ""; position: absolute; inset: 100% 0 0; border-radius: 5px; background: var(--drum); opacity: .72; }
-.step:hover { box-shadow: inset 0 0 0 1px #ffffff2e; }
-.step[data-value="1"]::after { inset: 50% 3px 3px; opacity: .6; }
-.step[data-value="2"]::after { inset: 3px; opacity: .9; }
-.lit .step { background: #333a43; }
-.lit .step[data-value="1"]::after, .lit .step[data-value="2"]::after { opacity: 1; background: oklch(.92 .08 var(--hue)); }
+.cells b, .step { position: relative; margin: 0 3px; border-radius: 7px; background: var(--well); box-shadow: inset 0 1px 3px #000a, 0 0 0 1px #ffffff0b; overflow: hidden; }
+.cells b.beat:not(:first-child), .lamp.beat:not(:first-child) { margin-left: 9px; }
+/* Every other beat stands out: steps 1 to 4 and 9 to 12, and in 6/8 the first six. */
+:where(.grid:not([data-meter="6/8"])) .cells b:is(:nth-child(8n + 1), :nth-child(8n + 2), :nth-child(8n + 3), :nth-child(8n + 4)),
+:where([data-meter="6/8"]) .cells b:nth-child(-n + 6) { background: var(--well-beat); }
+[data-level]::after { content: ""; position: absolute; inset: 100% 0 0; border-radius: 5px; background: var(--drum); }
+.cells b:hover { box-shadow: inset 0 0 0 1px #ffffff2e; }
+[data-level="1"]::after { inset: 50% 3px 3px; opacity: .6; }
+[data-level="2"]::after { inset: 3px; opacity: .9; }
+.cells b.lit { background: #333a43; }
+.cells b.lit:not(:focus-visible) { outline: 0; }
+.cells b.lit::after { opacity: 1; background: oklch(.92 .08 var(--hue)); }
 
-.lamps { align-items: center; color: var(--quiet); font-size: .8rem; font-variant-numeric: tabular-nums; }
-.lamp { display: flex; align-items: center; justify-content: center; height: 18px; }
+.lamps { display: grid; grid-template-columns: repeat(var(--steps), minmax(0, 1fr)); align-items: center; margin: 0 0 4px 176px; color: var(--quiet); font-size: .8rem; font-variant-numeric: tabular-nums; }
+.lamp { display: flex; margin: 0 3px; align-items: center; justify-content: center; height: 18px; }
+.lamp[hidden] { display: none; }
 .lamp i { width: 6px; height: 6px; border-radius: 50%; background: #333a43; }
 .lamp b { font-weight: 500; }
 .lamp.lit i, .lamp.lit b { color: var(--lamp); }
@@ -115,7 +118,7 @@ footer p { margin: 0; }
 .acts button:hover { background: #262c34; }
 .legend, .keys { display: flex; gap: 18px; }
 .legend span { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
-.legend .step { width: 22px; height: 20px; min-height: 0; border-radius: 4px; --drum: #aab4bf; }
+.legend .step { width: 22px; height: 20px; margin: 0; border-radius: 4px; --drum: #aab4bf; }
 .legend .step::after { border-radius: 2px; }
 .keys { margin: 0; justify-content: center; color: var(--quiet); font-size: .8rem; }
 kbd { font: inherit; color: var(--text); padding: 1px 6px; border-radius: 4px; background: #262c34; }
@@ -153,23 +156,19 @@ kbd { font: inherit; color: var(--text); padding: 1px 6px; border-radius: 4px; b
   .meter { grid-column: 1 / 3; grid-row: 2; }
   .meter button { flex: 1; }
   .dial:nth-of-type(3) { grid-column: 3; grid-row: 2; }
-  .grid { gap: 9px; }
+  .grid { gap: 5px; }
   .lamps { display: none; }
   .sounds { flex-wrap: wrap; margin-bottom: 12px; }
   .kits button { flex: 1; padding: 6px 4px; }
   .sounds > button { flex: 1; justify-content: center; }
   #undo { margin-left: 0; }
-  .row { grid-template-columns: 88px 1fr; gap: 6px; }
-  .drum { grid-template-columns: 30px 1fr; gap: 0; }
-  .steps { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
-  /* A line for each beat, where the beats do not go in pairs into eight. */
-  [data-meter="3/4"] .steps { grid-template-columns: repeat(4, 1fr); }
-  [data-meter="3/4"] .step { min-height: 26px; }
-  [data-meter="6/8"] .steps { grid-template-columns: repeat(6, 1fr); }
-  .first:not(:first-child) { margin-left: 0; }
-  .step { min-height: 32px; border-radius: 5px; }
-  .step[data-value="1"]::after { inset: 50% 2px 2px; }
-  .step[data-value="2"]::after { inset: 2px; }
+  .grid [role=row] { grid-template-columns: 30px 58px minmax(0, 1fr); gap: 0; }
+  .cells { margin-left: 4px; }
+  .grid { --steps-height: 32px; --steps-min: 32px; }
+  .grid[data-meter="3/4"] { --steps-height: 26px; }
+  .cells b, .cells b.beat:not(:first-child) { margin: 2px; border-radius: 5px; }
+  [data-level="1"]::after { inset: 50% 2px 2px; }
+  [data-level="2"]::after { inset: 2px; }
   .pad { padding: 0 6px; white-space: normal; flex-direction: column; justify-content: center; gap: 5px; font-size: .8rem; text-align: center; line-height: 1.1; }
   .made { padding: 0 12px 20px; }
   .made[open] { padding: 0 12px 20px; border: 0; }
@@ -185,14 +184,14 @@ kbd { font: inherit; color: var(--text); padding: 1px 6px; border-radius: 4px; b
 }
 /* Higher for a finger, in the same room. */
 @media (pointer: coarse) { .dial input { height: 44px; margin: -8px 0; } }
-@media (max-width: 380px) { .dial output small { display: none; } }
+@media (max-width: 380px) { .dial output small { display: none; } .grid { --steps-min: 24px; } }
 @media (max-width: 350px) { .beats { flex-wrap: wrap; } }
 /* An enlarged page is this narrow. */
 @media (max-width: 300px) {
   .kits, .beats { flex-wrap: wrap; }
 }
 @media (forced-colors: active) {
-  .step { border: 1px solid; }
-  .step::after { background: Highlight; forced-color-adjust: none; }
-  .lit .step { outline: 2px solid; }
+  .cells b, .step { border: 1px solid; }
+  .cells b::after, .step::after { background: Highlight; forced-color-adjust: none; }
+  .cells b.lit:not(:focus-visible) { outline: 2px solid; }
 }
