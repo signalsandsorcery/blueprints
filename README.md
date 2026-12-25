@@ -59,6 +59,9 @@ cargo run --release -p all-platform-drum-machine -- --self-test
 
 # Or write the beat to a WAV file.
 cargo run --release -p all-platform-drum-machine -- --render beat.wav --bars 4
+
+# Test blueprints against local main checkouts of component repos without touching Cargo.lock:
+python3 scripts/test-against-main.py --repos-dir .. --release --dry-run
 ```
 
 Taking one web page for your own app? Its look is two files: the page's own `web/page/style.css`, and
