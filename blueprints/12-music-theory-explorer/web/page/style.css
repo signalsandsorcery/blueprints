@@ -211,6 +211,9 @@ kbd { font: inherit; color: var(--text); padding: 1px 6px; border-radius: 4px; b
   .made td { display: block; padding: 1px 0; border: 0; }
 }
 /* Higher for a finger, in the same room. */
+/* Not all twelve keys fit, nor all scales and examples. A row fades where it goes on, and its last choice has room to come out of that. */
+@media (max-width: 680px) { .keys { padding-right: 40px; mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent); } }
+@media (max-width: 560px) { #scales, #examples { padding-right: 40px; mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent); } }
 @media (pointer: coarse) { .dial input { height: 44px; margin: -8px 0; } }
 @media (max-width: 380px) { .dial output small { display: none; } }
 /* On its side a phone has little height. */
