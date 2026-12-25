@@ -78,7 +78,7 @@ async function until(what, ms = 4000) {
   return Boolean(what());
 }
 function point(type, share) {
-  const box = canvas.getBoundingClientRect();
+  const box = $('wave').getBoundingClientRect();
   $('wave').dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, pointerType: 'mouse', clientX: box.left + share * box.width, clientY: box.top + 20 }));
 }
 function drag2(from, to) {

@@ -12,10 +12,10 @@ let name = '';
 let frames = 0;
 let rate = 48000;
 let busy = false; // a file is being read
-let version = 0; // counts the songs, for what is drawn
 
 let part = [0, 0]; // what repeats. Two equal frames are none
 let close = false; // whether only the part is shown
+let held; // the part and the view from before the hand that drags across the wave
 let speed = 70; // in percent
 let pitch = 0; // in semitones
 let training = false; // faster after each round
@@ -41,9 +41,12 @@ async function openBytes(title, put) {
   // A new song gets a new engine, at the song's own sample rate. Then the old one's memory is free again.
   if (live) letGo();
   contextRate = rate;
-  version += 1;
   place = { at: 0, frame: 0, speed: speed / 100, round: 0 };
   close = false;
+  held = undefined;
+  const song = { frames, step: 2 * rate, peaks: outline };
+  wave.show(song);
+  overview.show(song);
   choose(0, 0);
   say('');
   return true;
@@ -183,84 +186,32 @@ const clock = (at, digits = 1) => {
 
 // The frames in view: the song, or the part with a little on both sides.
 function shown() {
+  if (held) return held.view;
   if (!close) return [0, frames];
   const room = (part[1] - part[0]) * 0.15;
   return [Math.max(0, part[0] - room), Math.min(frames, part[1] + room)];
 }
 
-function sized(canvas) {
-  const scale = devicePixelRatio || 1;
-  const [width, height] = [Math.round(canvas.clientWidth * scale), Math.round(canvas.clientHeight * scale)];
-  if (canvas.width !== width || canvas.height !== height) [canvas.width, canvas.height] = [width, height];
-  const context = canvas.getContext('2d');
-  context.clearRect(0, 0, width, height);
-  return { context, width, height, scale };
+// The lowest and highest samples, as Glyphwork's view asks for them when it draws. The address first: asking for it can move
+// the memory.
+function outline(from, to, columns) {
+  const at = desk.view(from, to, columns);
+  return new Float32Array(desk.memory.buffer, at, 2 * columns);
 }
-
-// What does not change while it plays is drawn once, on a canvas of its own.
-const layers = {};
-function layer(key, made, width, height, draw) {
-  if (layers[key]?.made !== made) {
-    const canvas = new OffscreenCanvas(Math.max(1, width), Math.max(1, height));
-    draw(canvas.getContext('2d'));
-    layers[key] = { made, canvas };
-  }
-  return layers[key].canvas;
-}
-
-function drawWave(context, [from, to], width, height, colour, scale) {
-  const points = new Float32Array(desk.memory.buffer, desk.view(Math.round(from), Math.round(to), width), 2 * width);
-  const y = (sample) => height / 2 - Math.min(Math.max(sample, -1), 1) * (height / 2 - scale);
-  context.fillStyle = colour;
-  for (let n = 0; n < width; n++) {
-    const high = y(points[2 * n + 1]);
-    context.fillRect(n, high, 1, Math.max(scale, y(points[2 * n]) - high));
-  }
-}
-
-const canvas = $('canvas');
 
 function paint() {
-  const { context, width, height, scale } = sized(canvas);
-  if (!frames || !width) return;
+  if (!frames) return;
   const at = here();
   const view = shown();
-  const x = (frame) => ((frame - view[0]) / (view[1] - view[0])) * width;
-  const [from, to] = part.map(x);
-  if (to > from) {
-    context.fillStyle = '#8db4ee38';
-    context.fillRect(from, 0, to - from, height);
+  wave.look(...view);
+  wave.mark(part[0] < part[1] ? part : null);
+  wave.playhead(at);
+  if (close) {
+    overview.mark(view);
+    overview.playhead(at);
   }
-  context.drawImage(layer('wave', [version, ...view, width, height].join(), width, height,
-    (own) => drawWave(own, view, width, height, '#aab7c6', scale)), 0, 0);
-  if (to > from) {
-    context.fillStyle = '#8db4ee';
-    // Handles that a thumb can find.
-    for (const [edge, inwards] of [[from, 1], [to, -1]]) {
-      context.fillRect(edge - scale, 0, 2 * scale, height);
-      context.beginPath();
-      context.roundRect(inwards > 0 ? edge : edge - 12 * scale, height / 2 - 20 * scale, 12 * scale, 40 * scale, 3 * scale);
-      context.fill();
-    }
-  }
-  context.fillStyle = '#ffb765';
-  context.fillRect(x(at) - scale, 0, 2 * scale, height);
-  paintOverview(at, view);
   const now = clock(at);
   if ($('time').textContent !== now) $('time').textContent = now;
-}
-
-function paintOverview(at, view) {
-  if (!close) return;
-  const { context, width, height, scale } = sized($('overview'));
-  const x = (frame) => (frame / frames) * width;
-  context.drawImage(layer('overview', [version, width, height].join(), width, height,
-    (own) => drawWave(own, [0, frames], width, height, '#66727f', scale)), 0, 0);
-  context.strokeStyle = '#8db4ee';
-  context.lineWidth = scale;
-  context.strokeRect(x(view[0]), scale / 2, Math.max(3 * scale, x(view[1]) - x(view[0])), height - scale);
-  context.fillStyle = '#ffb765';
-  context.fillRect(x(at), 0, scale, height);
 }
 
 // Every picture while something moves.
@@ -317,55 +268,29 @@ function say(message) {
 
 // ───────────────────────── hands ─────────────────────────
 
-let drag; // { keep, x, before, moved }
-const frameAt = (event) => {
-  const box = canvas.getBoundingClientRect();
-  const [from, to] = drag?.view ?? shown();
-  return from + Math.min(Math.max((event.clientX - box.left) / box.width, 0), 1) * (to - from);
-};
-// The end of the part that is near enough to take hold of. A thumb needs more room than a mouse.
-function near(event) {
-  if (part[0] === part[1]) return -1;
-  const [from, to] = shown();
-  const each = canvas.clientWidth / (to - from);
-  const reach = event.pointerType === 'mouse' ? 9 : 24;
-  const away = part.map((at) => Math.abs(at - frameAt(event)) * each);
-  const nearer = away[0] < away[1] ? 0 : 1;
-  return away[nearer] < reach ? nearer : -1;
-}
-
-$('wave').onpointerdown = (event) => {
-  if (event.button || !frames || busy || drag) return;
-  $('wave').setPointerCapture(event.pointerId);
-  const end = near(event);
-  drag = { id: event.pointerId, keep: end >= 0 ? part[1 - end] : frameAt(event), x: event.clientX, before: part, end, view: shown() };
-};
-$('wave').onpointermove = (event) => {
-  if (!drag) {
-    $('wave').style.cursor = frames && near(event) >= 0 ? 'ew-resize' : '';
-    return;
-  }
-  if (event.pointerId !== drag.id || (!drag.moved && Math.abs(event.clientX - drag.x) < 6)) return;
-  drag.moved = true;
-  part = [drag.keep, frameAt(event)].sort((a, b) => a - b).map(Math.round);
-  paint();
-};
-$('wave').onpointerup = (event) => {
-  if (!drag || event.pointerId !== drag.id) return;
-  const { keep, moved, end } = drag;
-  const at = frameAt(event);
-  drag = undefined;
-  if (moved) {
-    choose(keep, at);
-    // What was chosen is heard at once.
-    if (end < 0 && part[0] < part[1]) seek(part[0]);
-  } else seek(at);
-};
-$('wave').onpointercancel = () => {
-  if (drag) part = drag.before;
-  drag = undefined;
-  paint();
-};
+const wave = Glyphwork.bindWaveform($('wave'), {
+  seek,
+  stretch(next) {
+    held ??= { part, view: shown() };
+    part = next ?? [0, 0];
+    paint();
+  },
+  drop() {
+    const { part: before } = held;
+    held = undefined;
+    choose(...part);
+    // What was chosen is heard at once. If only an end of it was pulled, it goes on.
+    const pulled = before[0] < before[1] && before.some((at, n) => at === part[n]);
+    if (part[0] < part[1] && !pulled) seek(part[0]);
+  },
+  cancel() {
+    ({ part } = held);
+    held = undefined;
+    paint();
+  },
+}, { label: 'The song. Drag to choose a part, press to go there', format: (at) => clock(at, 0) });
+// Closer shows the part, and this one the whole song above it. It is only looked at.
+const overview = Glyphwork.bindWaveform($('overview'), { seek }, { label: 'The whole song', format: (at) => clock(at, 0) });
 
 let dialling = false; // whether the speed is being moved by hand
 // The song's own speed and pitch are where a double press goes back to.
@@ -427,7 +352,6 @@ addEventListener('drop', (event) => {
   $('drop').hidden = true;
   openFile(event.dataTransfer.files[0]);
 });
-new ResizeObserver(paint).observe(canvas);
 
 showSpeed(speed);
 showTraining();

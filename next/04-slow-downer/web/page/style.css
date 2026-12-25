@@ -35,10 +35,9 @@ h2 { margin: 0; min-width: 0; font-size: 1.55rem; font-weight: 600; letter-spaci
 .time { flex: none; margin: 0; font-size: 1.55rem; font-weight: 500; font-variant-numeric: tabular-nums; line-height: 1.2; }
 .time small { font-size: .95rem; font-weight: 400; color: var(--quiet); }
 
-#overview { display: block; width: 100%; height: 34px; margin-bottom: 6px; border-radius: 6px; background: var(--well); cursor: grab; touch-action: pan-y; }
+#overview { height: 34px; margin-bottom: 6px; border-radius: 6px; background: var(--well); overflow: hidden; --wave-line: #66727f; }
 #overview[hidden] { display: none; }
-.wave { height: 240px; border-radius: 10px; background: var(--well); cursor: pointer; touch-action: pan-y; user-select: none; -webkit-user-select: none; box-shadow: 0 0 0 1px #ffffff0b; overflow: hidden; }
-.wave canvas { display: block; width: 100%; height: 100%; }
+.wave { height: 240px; border-radius: 10px; background: var(--well); cursor: pointer; box-shadow: 0 0 0 1px #ffffff0b; overflow: hidden; }
 .kind { display: flex; justify-content: space-between; gap: 16px; min-height: 1.4em; margin: 8px 0 0; color: var(--quiet); font-size: .9rem; font-variant-numeric: tabular-nums; }
 #selection { color: #8db4ee; text-align: right; }
 

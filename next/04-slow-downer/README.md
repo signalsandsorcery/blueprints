@@ -86,7 +86,7 @@ for the loudspeaker. So the app converts nothing.
 **Files are read on the page's thread,** by a second start of the same WebAssembly module. The samples go to the audio
 thread in pieces and are only copied there.
 
-**The knobs are [Glyphwork](https://github.com/signalsandsorcery/glyphwork-audio-ui)'s,** our component for audio controls.
+**The wave and the knobs are [Glyphwork](https://github.com/signalsandsorcery/glyphwork-audio-ui)'s,** our component for audio controls.
 They turn with the mouse, a finger or the arrow keys, and a screen reader speaks their value with the unit.
 
 **The line follows the loudspeaker.** The engine reports where it is twenty times a second and at each change. The page
