@@ -129,7 +129,7 @@ out; the loudspeaker stays silent.
 | [`src/sound.rs`](src/sound.rs) | Reading files, a sound in memory, its outline | `scriptorium-codec`, `cantrips` |
 | [`src/arrangement.rs`](src/arrangement.rs) | Clips on tracks and their sound | `cantrips` |
 | [`src/document.rs`](src/document.rs) | Every change, Undo and Redo | `cantrips` |
-| [`src/engine.rs`](src/engine.rs) | The control side, the audio side and the rings between them | `runecraft-core`, `aethergate` |
+| [`src/engine.rs`](src/engine.rs) | The control side, the audio side and the rings between them | `runecraft-core`, `aethergate`, `cantrips` |
 | [`src/save.rs`](src/save.rs) | The WAV file | `scriptorium-codec` |
 | [`src/demo.rs`](src/demo.rs) | Seven sounds and a song | |
 | [`src/selftest.rs`](src/selftest.rs) | The headless checks | `aethergate` (offline), `blueprint-testkit` |

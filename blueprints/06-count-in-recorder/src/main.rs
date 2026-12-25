@@ -152,7 +152,7 @@ fn db(linear: f32) -> String {
     if linear <= 0.0 {
         "-inf".into()
     } else {
-        format!("{:.1}", 20.0 * f64::from(linear).log10())
+        format!("{:.1}", cantrips::gain::gain_to_db(linear))
     }
 }
 

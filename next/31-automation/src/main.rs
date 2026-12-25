@@ -300,7 +300,7 @@ fn render(args: &Args, path: &str) -> Result<(), String> {
     println!(
         "{path}: {:.1} s, the loudest sample is {:.1} dB",
         frames as f64 / f64::from(RATE),
-        20.0 * loudest.log10()
+        cantrips::gain::gain_to_db(loudest)
     );
     Ok(())
 }

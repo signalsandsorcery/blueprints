@@ -19,6 +19,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc;
 
 use aethergate::{Granted, Io, Offline, Process};
+use cantrips::clip::Fade;
 use runecraft_core::handoff::{Consumer, Producer, ring};
 
 use crate::arrangement::Arrangement;
@@ -192,11 +193,6 @@ struct Audio {
     shared: Arc<Shared>,
 }
 
-/// The level of a fade `step` frames in: the same steps up as down, so that the two sides of a jump add up to one.
-fn level(step: usize, fade: usize) -> f32 {
-    (2 * step + 1) as f32 / (2 * fade) as f32
-}
-
 impl Audio {
     fn tell(&mut self, offset: usize, now: Now) {
         let report = Report {
@@ -277,9 +273,11 @@ impl Audio {
                 r.fill(0.0);
             }
         }
+        // The kit's straight fade has the same steps up as down, so the two sides of a jump add up to one.
+        let fade = Fade::over(self.fade);
         if self.playing {
             for n in 0..count.min(self.fade - self.risen) {
-                let level = level(self.risen + n, self.fade);
+                let level = fade.level(self.risen + n);
                 l[n] *= level;
                 r[n] *= level;
             }
@@ -292,7 +290,7 @@ impl Audio {
             let [a, b] = &mut self.piece;
             place.song.read(place.at, &mut a[..count], &mut b[..count]);
             for n in 0..count {
-                let level = level(place.left - 1 - n, self.fade);
+                let level = fade.level(place.left - 1 - n);
                 l[n] += a[n] * level;
                 r[n] += b[n] * level;
             }
