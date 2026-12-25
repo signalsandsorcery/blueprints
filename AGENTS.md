@@ -33,7 +33,7 @@ cargo run --release --locked -p all-platform-drum-machine -- --self-test
 ```
 
 If you changed a web page, build it (`cargo run --release -p drum-machine-web`), open `test.html` from its `dist/` folder
-in a browser and press the button.
+in a browser and press the button. Then run `node tests/pages-fit.js`, which needs Node and Playwright.
 
 ## Adding a blueprint
 

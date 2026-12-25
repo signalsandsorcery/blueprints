@@ -1,16 +1,17 @@
 files    dist/glyphwork.js, and dist/parts/ as glyphwork/, unchanged
 from     https://github.com/signalsandsorcery/glyphwork-audio-ui
-commit   8822c5a0667dd820b2aa0772dcf730fdc4117aa4
+commit   c3f71bc38cee3d8b16018bead583fa6d5e36db9d
 license  MIT
-sha256   dbbc970560e055be25a378ece39ceabfe8eed3cdc7435f7982ac6c4f113a0d48  glyphwork.js
-sha256   fc1b00fc07e8052d559d3a74f14e6d4c380c4446a67a0362e68f306b49af1fbb  glyphwork/curve.js
-sha256   346c1dd38e65fb8f1cf33097f3702fa5f557bf73b4bc4213cc6a0e5ba10de8fd  glyphwork/fader.js
-sha256   8dbb56b086e2c2073369e385292a31b0d9d32f0ff2a8dd7316ad1674d750ce12  glyphwork/keyboard.js
-sha256   9ab82b1f59d376ebc7fec83c34cb9fa5e3b197bbe2d89abfb72fc59757ff0170  glyphwork/knob.js
-sha256   203c04f08ba3369ddc6adbc4d5804859a1bfb14dd15b535234e4959ea460803d  glyphwork/line.js
-sha256   4db6e7d4f67320f9c905ae324fd8b63ff5ba6779e29d69debca3cc3566cf0a64  glyphwork/meter.js
-sha256   ed5f850375d563b2697d477e5b6ed4effa81ef2eb194a8178ea4c7813bdae528  glyphwork/pan.js
-sha256   a86abed10666cf61ccc8905dff6b4b20e8c47ef47da3f21e2af0428121193496  glyphwork/piano-roll.js
-sha256   91ec7eef6847363dc85be82ca26ab05263f2c7b2b31c4ad30d7270341ae381fc  glyphwork/slider.js
-sha256   eb5874235ea602b08a681c30c72f257bffe30598d36fb24ffb08c884d48b07ad  glyphwork/transport.js
-sha256   ba057ac379b7e14fd50dc652b9d9750de01c664f2058d495f5ce48ac543be266  glyphwork/waveform.js
+sha256   e5d2cb40786d582168708dcd8736d9734ac3aea509ab63cdc8846729a2eb1339  glyphwork.js
+sha256   0aa6e03b3d97b77b50fcfea301c1c3d7b9777e178bb7e7d33860905526ce55fe  glyphwork/curve.js
+sha256   cbc5b200c8d2cdee3cfc87ee067704da9175bb8ebac851eb7a1182458ccff908  glyphwork/fader.js
+sha256   aff221b8279e1b76324db6127c478b0f46e6dab68ec813331f88f8c4a4c10af0  glyphwork/keyboard.js
+sha256   9808a0bb3688983f875c4f2f5f1c3907bb983f93c5b50cc3ab205b804c3f5124  glyphwork/knob.js
+sha256   226862dbeb5dce1c8460ffee08c456e36c035751dcd441aa18ca45d8d7c05fb4  glyphwork/line.js
+sha256   8cc3481e491f4f029a9d6a9d8a47d62f6c0ce6e9bb1b0182cdce9aa544b372d7  glyphwork/meter.js
+sha256   0b9e15cefb28271a69950aae59b283c57a5391d17506133ad3d4b60237342dab  glyphwork/pan.js
+sha256   411c49c9f201e75b890ce210a86277206ac09018d330752ac06f366441742d05  glyphwork/piano-roll.js
+sha256   6a740813b78676a4f916e7a2a41c232237e8bff5e6926468ad1ff72e635a595c  glyphwork/slider.js
+sha256   5ac852824b6fec5c63d6292b82187ed6270c650e8a6ab895a880e38d0d86c30c  glyphwork/steps.js
+sha256   c53c918d8a87a89a9c37cc9618f1533db9647c9246d106a64f930a40dfbaa343  glyphwork/transport.js
+sha256   4a7cd5f939c7dcec29a5dffddcc0d7fefaac2a461363f0167517f0507e76c1b2  glyphwork/waveform.js

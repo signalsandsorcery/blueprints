@@ -296,7 +296,32 @@ pub extern "C" fn render(frames: usize) {
 }
 ```
 
-**Hear it.** This writes one HTML file and prints where. Open it, press Play, and press the crossed arrows beside a drum:
+**The grid is [Glyphwork](https://github.com/signalsandsorcery/glyphwork-audio-ui)'s,** our controls for audio pages. It is
+tapped, drawn over with one stroke, or worked with the arrows and Enter. The page gets the drum, the step and what the step is
+now, and adds what is its own: the two buttons before each row, one Undo for a whole stroke, and Space and the digits, which
+stay Play and the drums.
+
+From [`web/page/app.js`](web/page/app.js):
+
+```js
+board = Glyphwork.bindSteps($('grid'), {
+  rows: PADS.map(([name], pad) => ({ name, head: [shuffles[pad], pads[pad]] })),
+  ...METERS[pattern.meter],
+  levels: VALUES,
+  spaceAndDigits: false,
+  onStroke: (phase) => {
+    if (phase === 'start') stroke = {};
+    else drawn();
+  },
+  onChange: (pad, step, value) => change(() => { pattern.steps[pad][step] = value; }, stroke),
+});
+```
+
+`board.light(step)` puts the light on the step that is heard. For eight rows of sixteen that call took 3 to 4 µs in Chrome and
+in WebKit on an Apple laptop, without the browser's own drawing.
+
+**Hear it.** This writes one HTML file and prints where. Open it, press Play, draw along a row, and press the crossed arrows
+beside a drum:
 
 ```sh
 cargo run --release -p drum-machine-web
