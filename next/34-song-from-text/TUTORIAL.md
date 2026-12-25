@@ -268,7 +268,7 @@ cargo run --release -p song-from-text -- --self-test
 Component: [`aethergate-web`](https://crates.io/crates/aethergate-web), loudspeakers in a browser.
 
 A browser asks for 128 frames at a time, on a thread that may not wait. So the module for the page keeps the player of
-step 9 in a `WebRunner`, copies what it plays, and says on which frame a scene began. What is over is not let go there
+step 6 in a `WebRunner`, copies what it plays, and says on which frame a scene began. What is over is not let go there
 but at the next press, because letting go is work for the memory too.
 
 From [`web/src/deck.rs`](web/src/deck.rs):
