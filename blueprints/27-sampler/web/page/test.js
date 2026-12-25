@@ -91,6 +91,8 @@ async function thePage() {
   checkHuge(huge, $('status').textContent);
 
   keys.scrollIntoView({ block: 'center' });
+  const [white, black] = [60, 61].map((key) => drawnKeys()[key - KEYS.low].getBoundingClientRect().width);
+  check('the keys are wide enough for a finger', white >= 40 && black >= 30, `white ${white.toFixed(0)}, black ${black.toFixed(0)} pixels`);
   touch('pointerdown', keys, ...middleOf(60));
   touch('pointerdown', keys, ...middleOf(64), 2);
   const two = lights();

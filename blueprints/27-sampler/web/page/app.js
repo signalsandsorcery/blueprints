@@ -180,7 +180,7 @@ const { bindSlider, bindKeyboard } = Glyphwork;
 const KEYS = { low: 36, high: 96 };
 let holding = false;
 const keyboard = bindKeyboard($('keyboard'), {
-  ...KEYS,
+  ...KEYS, blackWidth: 0.75,
   onDown(key, velocity) {
     if (holding && byHand.has(key)) return up(key);
     down(key, velocity / 127);

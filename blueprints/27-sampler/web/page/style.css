@@ -49,8 +49,9 @@ canvas { display: block; width: 100%; height: 100%; }
 .knobs select { justify-self: end; }
 
 .hold { justify-content: center; }
-/* Glyphwork's keyboard: its own style, and here its place and its height. On a phone it has a strip to move along. */
-#keyboard { height: 150px; margin-top: 8px; --key-min: 24px; }
+/* Glyphwork's keyboard: its own style, and here its place and its height. Not all keys fit at a size that is good to hit: a strip
+   above them moves along. */
+#keyboard { height: 182px; margin-top: 8px; --key-min: 46px; }
 #keyboard b.lit { background: var(--lamp); }
 
 select { margin: 0 2px; }
@@ -132,7 +133,7 @@ kbd { font: inherit; color: var(--text); padding: 1px 6px; border-radius: 4px; b
   .join p { margin-bottom: 4px; }
   .join div { height: 60px; }
   .knobs { grid-template-columns: 1fr 1fr; }
-  #keyboard { flex: none; height: 182px; --key-min: 44px; }
+  #keyboard { flex: none; --key-min: 44px; }
   .switches { flex-wrap: wrap; }
   .switches button { flex: 1; padding: 9px 4px; }
   header .switches { flex: 1 0 100%; }
