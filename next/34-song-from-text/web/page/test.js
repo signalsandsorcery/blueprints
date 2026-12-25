@@ -40,8 +40,8 @@ async function theText() {
   type(own('Night drive').replace('ab4 . f4', 'x9 . f4'));
   await wait(() => read.song === false);
   const box = mark.getBoundingClientRect();
-  const letter = placeOf(16, 13, 1).width;
-  check('a mistake is marked in its line', !mark.hidden && read.line === 17 && mark.offsetTop === 16 * 24 && Math.abs(box.width - 2 * letter) < 1, `line ${read.line}, column ${read.column}, ${(box.width / letter).toFixed(1)} letters wide`);
+  const letter = placeOf(16, 1, 20).width / 20; // of many: a browser may round each box to whole pixels
+  check('a mistake is marked in its line', !mark.hidden && read.line === 17 && mark.offsetTop === 16 * 24 && Math.abs(box.width - 2 * letter) < 2, `line ${read.line}, column ${read.column}, ${(box.width / letter).toFixed(1)} letters wide`);
   check('and said in words', $('mistake').textContent.startsWith('Line 17, column 13: ') && !$('mistake').textContent.includes('`'), $('mistake').textContent);
   check('Play keeps the song from before it, and Save waits', made.version === before && $('save').disabled && !$('play').disabled, status());
   $('mistake').querySelector('button').click();
@@ -220,6 +220,7 @@ async function theFile() {
 }
 
 async function checks() {
+  check('a time has no sixtieth second', [0, 59.4, 59.6, 119.6].map((at) => seconds(48000 * at)).join() === '0:00,0:59,1:00,2:00', seconds(48000 * 59.6));
   await theText();
   await theTunes();
   await thePlaying();

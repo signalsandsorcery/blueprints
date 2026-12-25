@@ -56,7 +56,8 @@ default input at once. Starting a program should not record anybody, so it now c
 with `--microphone` it does what it did.
 
 While it runs it prints a level line every 100 ms (`count-in 3/4`, then `recording 1.4/4.0 s`, each with the input's
-peak and RMS in dBFS). At the end it reports what happened. From a real run with a microphone (Windows 11, built-in sound card):
+peak and RMS in dBFS; below −100 dB it says −100.0, and `-inf` for no signal at all). At the end it reports what
+happened. From a real run with a microphone (Windows 11, built-in sound card):
 
 ```text
 input: 442 calls, 0 frames dropped (the app's ring was full), 0 frames lost (the device), 0 clock jumps; output: 431 calls

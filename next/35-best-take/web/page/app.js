@@ -255,7 +255,7 @@ const best = bindWaveform($('best'), {
     letGoOfCut();
     if (String(was) !== String(plan)) undo();
   },
-}, { label: 'What is heard. Pull a cut to move it, press to go there', format });
+}, { label: 'What is heard. Pull a cut to move it, press to go there', format, formatCut: (frame) => clock(frame) });
 
 function letGoOfCut() {
   if (!before) return;

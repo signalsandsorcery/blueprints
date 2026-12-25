@@ -12,6 +12,7 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use cantrips::gain::gain_to_db;
 use plugin_host::find::{self, Found};
 use plugin_host::host::{Host, Knob, News, Setup};
 use plugin_host::phrase;
@@ -113,7 +114,9 @@ impl fmt::Display for Verdict {
                 f,
                 "after saving and loading, the knob \"{knob}\" is somewhere else"
             ),
-            Verdict::Loud(peak) => write!(f, "it played {:.0} dB over full scale", db(*peak)),
+            Verdict::Loud(peak) => {
+                write!(f, "it played {:.0} dB over full scale", gain_to_db(*peak))
+            }
             Verdict::Silent => f.write_str("it opens, but gives no sound"),
             Verdict::NotNumbers(n) => write!(f, "{n} of its samples are no numbers"),
             Verdict::Crashed(step) => write!(f, "it crashed {step}"),
@@ -121,10 +124,6 @@ impl fmt::Display for Verdict {
             Verdict::Refused(step, why) => write!(f, "{step}: {why}"),
         }
     }
-}
-
-fn db(peak: f32) -> f64 {
-    20.0 * f64::from(peak).log10()
 }
 
 /// The result for one plug-in.
@@ -158,7 +157,7 @@ impl fmt::Display for Exam {
             write!(
                 f,
                 " (loudest {:.1} dB, {:.1} % of a block's time)",
-                db(played.peak),
+                gain_to_db(played.peak),
                 100.0 * played.load
             )?;
             if !self.compared {

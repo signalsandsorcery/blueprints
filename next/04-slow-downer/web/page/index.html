@@ -27,10 +27,8 @@
     <p class="time"><span id="time">0:00.000</span> <small id="length"></small></p>
   </div>
 
-  <canvas id="overview" aria-hidden="true"></canvas>
-  <div class="wave" id="wave" role="group" tabindex="0" aria-label="The song. Drag to choose a part, tap to go there" aria-describedby="part">
-    <canvas id="canvas"></canvas>
-  </div>
+  <div id="overview" inert hidden></div>
+  <div class="wave" id="wave" aria-describedby="part"></div>
   <p class="kind"><span id="part" aria-live="polite"></span> <span id="round"></span></p>
 
   <section class="desk" aria-label="Play">

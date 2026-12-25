@@ -144,6 +144,14 @@ async function thePage() {
   const pulled = words();
   waves[0].dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'Escape' }));
   check('Escape puts a cut back that is being pulled', pulled !== there && words() === there && desk.can_undo() === undos, `${pulled}; ${words()}`);
+  const places = plan.map(([from]) => from);
+  waves[0].dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'ArrowRight', altKey: true }));
+  const cut = plan.findIndex(([from], n) => from !== places[n]);
+  const told = waves[0].getAttribute('aria-valuetext');
+  check('Alt and an arrow move a cut, and a screen reader hears where to', cut > 0 && told.endsWith(`, cut at ${clock(plan[cut][0])}`) && /\d\.\d$/.test(told), told);
+  waves[0].dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, key: 'Alt' }));
+  pressKey('z');
+  check('one step for Undo too', words() === there, words());
   pressKey('z');
   check('and so is the swipe', plan.length === 1 && $('undo').disabled, words());
 
