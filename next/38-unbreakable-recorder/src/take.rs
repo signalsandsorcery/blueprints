@@ -6,6 +6,7 @@ use std::io::{self, ErrorKind, Write};
 use std::path::Path;
 
 use aethergate::Granted;
+use cantrips::gain::{MIN_DB, gain_to_db};
 use scriptorium_record::{
     Doubt, Ended, FinishError, Found, GapCause, Origin, Report, Status, Step, Storage, TakeOptions,
     Writer, discard_empty, recover, recover_confirmed, start,
@@ -154,10 +155,9 @@ pub fn clock(frames: u64, rate: u32) -> String {
 
 /// A level in decibels.
 pub fn level(peak: f32) -> String {
-    if peak > 0.0 {
-        format!("{:.1} dB", cantrips::gain::gain_to_db(peak))
-    } else {
-        "silence".into()
+    match gain_to_db(peak) {
+        MIN_DB => "silence".into(),
+        db => format!("{db:.1} dB"),
     }
 }
 
@@ -193,6 +193,11 @@ mod tests {
         assert_eq!(clock(0, 0), "0:00.0");
         assert_eq!(level(0.5), "-6.0 dB");
         assert_eq!(level(0.0), "silence");
+        assert_eq!(
+            level(1e-6),
+            "silence",
+            "under what the kit counts as a level"
+        );
     }
 
     #[test]
