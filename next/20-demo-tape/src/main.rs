@@ -18,6 +18,10 @@ use demo_tape::selftest;
 use demo_tape::tape::{Lineup, State, Tape, place};
 use scriptorium_codec::{SampleFormat, decode, encode_wav};
 
+/// The test kit's own file, built here with this app's Aethergate, which is ahead of the test kit's.
+#[path = "../../../crates/blueprint-testkit/src/made_up_input.rs"]
+mod made_up_input;
+
 /// Every allocation goes through `runecraft-rt`'s guarded allocator. If an audio callback ever allocates or frees,
 /// the program stops at once and says so.
 #[global_allocator]
@@ -30,8 +34,10 @@ USAGE
   demo-tape                      say what is on the tape
   demo-tape --save tape.wav      write the four bars once: the beat and the chosen take, with no audio device
   demo-tape --play               play them round and round until Enter
-  demo-tape --record take.wav    count one bar in, record four bars from the default input over the beat, and
+  demo-tape --record take.wav    count one bar in, record four bars of a made-up input over the beat, and
                                  write the take, lined up with what was heard
+  demo-tape --record take.wav --microphone
+                                 the same with your default input; nothing else opens a microphone
   demo-tape --self-test          run the headless checks; exit 0 if all pass
 
 The tape has four bars of a beat and room for three takes, A, B and C. A take is one channel and as long as the
@@ -64,6 +70,7 @@ struct Args {
     self_test: bool,
     play: bool,
     record: Option<String>,
+    microphone: bool,
     save: Option<String>,
     takes: Vec<Source>,
     /// `Some(None)` is "none".
@@ -92,6 +99,7 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
         self_test: false,
         play: false,
         record: None,
+        microphone: false,
         save: None,
         takes: Vec::new(),
         choose: None,
@@ -111,6 +119,7 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
             "--self-test" => out.self_test = true,
             "--play" => out.play = true,
             "--record" => out.record = Some(value()?),
+            "--microphone" => out.microphone = true,
             "--save" => out.save = Some(value()?),
             "--take" => out.takes.push(Source::File(value()?)),
             "--melody" => out.takes.push(Source::Melody),
@@ -133,6 +142,9 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
             "--shift" => out.shift_ms = number(&value()?)?,
             other => return Err(format!("unknown option {other}; try --help")),
         }
+    }
+    if out.microphone && out.record.is_none() {
+        return Err("--microphone goes with --record".into());
     }
     if out.takes.len() > SLOTS {
         return Err(format!("the tape has room for {SLOTS} takes"));
@@ -360,15 +372,20 @@ fn tell(tape: &mut Tape, input: &Stream, output: &Stream) {
     tape.facts(StreamFacts::output(&go), StreamFacts::input(&gi, true));
 }
 
-/// Record a take with the default devices, over the beat and the chosen take, and write it.
+/// Record a take over the beat and the chosen take, and write it. The output is the default device; the input is it
+/// only for `--microphone`.
 fn record(args: &Args, beat: Arc<Beat>, path: &str) -> Result<i32, String> {
     let rate = beat.rate;
     let (player, capture, ends) = parts(beat.clone(), Some(Clock::Since(Instant::now())))?;
     let host = CpalHost::new();
     // The input first, so it is running when the count-in begins.
-    let input = host
-        .open(&ask(Direction::Input, rate), Box::new(capture))
-        .map_err(|e| format!("could not open the default input device: {e:?}"))?;
+    let input = if args.microphone {
+        host.open(&ask(Direction::Input, rate), Box::new(capture))
+            .map_err(|e| format!("could not open the default input device: {e:?}"))?
+    } else {
+        println!("{}", made_up_input::NO_MICROPHONE);
+        made_up_input::open(Box::new(capture), rate).map_err(|e| e.to_string())?
+    };
     let output = host
         .open(&ask(Direction::Output, rate), Box::new(player))
         .map_err(|e| format!("could not open the default output device: {e:?}"))?;
@@ -511,6 +528,13 @@ mod tests {
 
     fn args(line: &str) -> Result<Args, String> {
         parse_args(line.split_whitespace().map(str::to_string))
+    }
+
+    #[test]
+    fn a_microphone_is_opened_only_when_it_is_named() {
+        assert!(!args("--record a.wav").unwrap().microphone);
+        assert!(args("--record a.wav --microphone").unwrap().microphone);
+        assert!(args("--play --microphone").is_err());
     }
 
     #[test]

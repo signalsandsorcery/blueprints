@@ -283,14 +283,15 @@ cargo run --release -p demo-tape -- --take melody.wav --melody --choose A --save
 Component: [`aethergate-cpal`](https://github.com/signalsandsorcery/aethergate-audio-platform/tree/bb4c5d5aa66c65e90a5470eccee3b5b691cfb02e/crates/aethergate-cpal), Windows, macOS and Linux.
 
 Two streams are opened, the input first, so that it runs when the count-in begins. Each device is asked for the tape's
-sample rate. If one runs at another rate, the app stops and says which.
+sample rate. If one runs at another rate, the app stops and says which. The microphone is opened only for `--microphone`;
+without it, the same callback gets a [made-up input](../../crates/blueprint-testkit/src/made_up_input.rs) that sings.
 
 From [`src/main.rs`](src/main.rs):
 
 ```rust
-let input = host
-    .open(&ask(Direction::Input, rate), Box::new(capture))
-    .map_err(|e| format!("could not open the default input device: {e:?}"))?;
+host.open(&ask(Direction::Input, rate), Box::new(capture))
+    .map_err(|e| format!("could not open the default input device: {e:?}"))?
+// …
 let output = host
     .open(&ask(Direction::Output, rate), Box::new(player))
     .map_err(|e| format!("could not open the default output device: {e:?}"))?;
@@ -313,7 +314,7 @@ if tape.due() && !told {
 **Hear it.** One bar counts in, then play or sing for four bars. Use headphones, or the take holds the beat too:
 
 ```sh
-cargo run --release -p demo-tape -- --record take.wav --save tape.wav
+cargo run --release -p demo-tape -- --record take.wav --microphone --save tape.wav
 ```
 
 If the take lies late against the beat, give the difference in milliseconds: `--offset 12`. A take that is there can
