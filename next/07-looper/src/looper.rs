@@ -29,6 +29,7 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 
+use cantrips::join::Join;
 use cantrips_synth::Glide;
 use runecraft_core::handoff::Producer;
 
@@ -200,8 +201,8 @@ pub struct Looper {
     waiting: Option<(Tape, u64)>,
     /// The last frames of what was played, for the 10 ms before a bar.
     before: [Vec<f32>; 2],
-    /// The way in of a join.
-    way: Vec<f32>,
+    /// How the end of a round goes over into the beginning of the next one.
+    join: Join,
     /// The fall when Stop is pressed.
     out: Glide,
     fall: Vec<f32>,
@@ -222,11 +223,6 @@ impl Looper {
         pictures: Arc<Pictures>,
     ) -> Looper {
         let frames = join(rate);
-        // It begins and ends flat, and it is made without a sine, which would differ in the last places between systems.
-        let way = |n: usize| {
-            let x = (n as f32 + 0.5) / frames as f32;
-            x * x * (3.0 - 2.0 * x)
-        };
         Looper {
             clock: None,
             next_clock: None,
@@ -240,7 +236,7 @@ impl Looper {
             leaving: [const { None }; LEAVING],
             waiting: None,
             before: [vec![0.0; frames], vec![0.0; frames]],
-            way: (0..frames).map(way).collect(),
+            join: Join::over(frames),
             out: Glide::new(rate, JOIN_MS as f32 / 1_000.0, 1.0),
             fall: vec![0.0; block],
             gone,
@@ -451,7 +447,7 @@ impl Looper {
             self.again = false;
             self.running = true;
             self.step = FIRST * STEPS - 1;
-            let start = here + self.way.len() as i64;
+            let start = here + self.join.frames() as i64;
             self.origin += start - self.frame(FIRST);
             for layer in self.layers.iter_mut().flatten() {
                 layer.full = start;
@@ -585,7 +581,8 @@ impl Looper {
         let fall = &mut self.fall[..left.len()];
         self.out
             .process(if self.stopping { 0.0 } else { 1.0 }, fall);
-        let (origin, bar, join) = (self.origin, self.step / STEPS, self.way.len() as i64);
+        let (origin, bar, ramp) = (self.origin, self.step / STEPS, self.join);
+        let join = ramp.frames() as i64;
         let Some(clock) = &self.clock else { return };
         let frame = |bar: u64| origin + clock.bar(bar) as i64;
         for layer in self.layers.iter_mut().chain(&mut self.leaving).flatten() {
@@ -599,7 +596,7 @@ impl Looper {
                 if gain == 0.0 || now < layer.full - join {
                     continue;
                 }
-                let way = |full: i64| self.way[(now - (full - join)) as usize];
+                let way = |full: i64| ramp.gain(full - now);
                 let [l, r] = if now >= end - join {
                     // The join: this round goes, and the next one comes in with what was before its bar.
                     let (new, old) = (way(end), layer.tape.read(now - end));

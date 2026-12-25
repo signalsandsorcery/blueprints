@@ -23,6 +23,7 @@ use std::sync::mpsc;
 
 use aethergate::align::{Call, StreamFacts};
 use aethergate::{Granted, Io, Offline, Process};
+use cantrips::held::Held;
 use cantrips_synth::{Instrument, NoteId};
 use orrery_time::{MeterChange, PPQ, TempoChange, TempoMap};
 use procession::{
@@ -494,16 +495,6 @@ impl Control {
     }
 }
 
-/// A key pressed by hand.
-#[derive(Clone, Copy)]
-struct Pressed {
-    /// The number that the instrument knows its note by.
-    id: u64,
-    /// The frame it began on, and the one it ends on once it is let go.
-    from: u64,
-    until: Option<u64>,
-}
-
 /// A note that sounds from the round: the region that began it, and the number the instrument knows it by.
 #[derive(Clone, Copy)]
 struct Sounding {
@@ -520,11 +511,9 @@ struct Voices {
     /// For each lane a first part that has ended at the round's end, and where in the block: its rest may take over.
     over: [Option<(Sounding, usize)>; LANES],
     waiting: usize,
-    /// The keys pressed by hand.
-    hand: [Option<Pressed>; KEYS],
-    /// How long such a key sounds at least, in frames. A press and its release can come together, before the next
-    /// block: a quick tap. Without this it would be silent.
-    least: u64,
+    /// The keys pressed by hand: each with its number, and with the one that the instrument knows its note by. A quick tap is
+    /// down and up before the next block: it sounds for 20 ms all the same.
+    hand: Held<(u8, u64)>,
     log: Option<Producer<Heard>>,
     notes: u64,
     trouble: u64,
@@ -555,22 +544,15 @@ impl Voices {
 
     /// Take a press or a release in at the start of the block that begins with frame `now`.
     fn press(&mut self, press: Press, now: u64) {
-        let key = usize::from(press.key);
         if press.velocity == 0 {
-            if let Some(pressed) = &mut self.hand[key] {
-                pressed.until = Some(now.max(pressed.from + self.least));
-            }
-            return;
+            return self.hand.up(press.key, now);
         }
-        if let Some(pressed) = self.hand[key].take() {
-            self.end(pressed.id, 0);
+        // The note that `start` begins next. The one before on this key ends first, and leaves its voice.
+        let note = (press.key, self.next + 1);
+        if let Some((_, before)) = self.hand.down(press.key, note, now) {
+            self.end(before, 0);
         }
-        let velocity = f32::from(press.velocity) / 127.0;
-        self.hand[key] = Some(Pressed {
-            id: self.start(press.key, velocity, 0),
-            from: now,
-            until: None,
-        });
+        self.start(press.key, f32::from(press.velocity) / 127.0, 0);
         self.log(Heard {
             frame: now,
             on: true,
@@ -581,26 +563,15 @@ impl Voices {
 
     /// End the keys let go whose time is over in this block.
     fn let_go(&mut self, now: u64, frames: usize) {
-        for key in 0..KEYS {
-            let over = |pressed: &mut Pressed| {
-                pressed
-                    .until
-                    .is_some_and(|until| until < now + frames as u64)
-            };
-            if let Some(Pressed {
-                id,
-                until: Some(until),
-                ..
-            }) = self.hand[key].take_if(over)
-            {
-                self.end(id, (until - now) as usize);
-                self.log(Heard {
-                    frame: until,
-                    on: false,
-                    key: key as u8,
-                    note: 0,
-                });
-            }
+        // One after the other, because ending a note needs all of the voices.
+        while let Some(((key, id), at)) = { self.hand.over(now, frames).next() } {
+            self.end(id, at);
+            self.log(Heard {
+                frame: now + at as u64,
+                on: false,
+                key,
+                note: 0,
+            });
         }
     }
 
@@ -910,8 +881,7 @@ fn build(log: bool, rate: u32, max_frames: u32) -> Result<(Control, Audio), Stri
             held: [None; LANES],
             over: [None; LANES],
             waiting: 0,
-            hand: [None; KEYS],
-            least: u64::from(rate) / 50,
+            hand: Held::new(rate),
             log: log.then_some(log_in),
             notes: 0,
             trouble: 0,

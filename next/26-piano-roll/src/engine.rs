@@ -19,6 +19,7 @@ use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 use std::sync::mpsc;
 
 use aethergate::{Granted, Io, Offline, Process};
+use cantrips::held::Held;
 use cantrips::limiter::{Limiter, LimiterConfig};
 use orrery_time::TempoMap;
 use procession::{
@@ -316,27 +317,15 @@ impl Control {
     }
 }
 
-/// A key pressed by hand.
-#[derive(Clone, Copy)]
-struct Pressed {
-    /// The number that the instrument knows its note by.
-    id: u64,
-    /// The frame it began on, and the one it ends on once it is let go.
-    from: u64,
-    until: Option<u64>,
-}
-
 /// The notes that sound, as the audio side knows them.
 struct Voices {
     instrument: Box<dyn Instrument>,
     next: u64,
     /// For each key the note's number in the clip, and the one that the instrument knows it by.
     held: [Option<(u32, u64)>; KEYS],
-    /// The keys pressed by hand.
-    hand: [Option<Pressed>; KEYS],
-    /// How long such a key sounds at least, in frames. A press and its release can come together, before the next block:
-    /// a quick tap while the page is busy. Without this it would be silent.
-    least: u64,
+    /// The keys pressed by hand, and the number that the instrument knows the note of each by. A quick tap is down and up
+    /// before the next block: it sounds for 20 ms all the same.
+    hand: Held<u64>,
     log: Option<Producer<Heard>>,
     notes: u64,
     trouble: u64,
@@ -361,41 +350,22 @@ impl Voices {
 
     /// Take a press or a release in at the start of the block that begins with frame `now`.
     fn press(&mut self, press: Press, now: u64) {
-        let key = usize::from(press.key);
         if press.velocity == 0 {
-            if let Some(pressed) = &mut self.hand[key] {
-                pressed.until = Some(now.max(pressed.from + self.least));
-            }
-            return;
+            return self.hand.up(press.key, now);
         }
-        if let Some(pressed) = self.hand[key].take() {
-            self.instrument.note_off(pressed.id, 0);
+        // The note that `start` begins next. The one before on this key ends first, and leaves its voice.
+        if let Some(before) = self.hand.down(press.key, self.next + 1, now) {
+            self.instrument.note_off(before, 0);
         }
         // As loud as a note of the clip with this velocity.
         let velocity = f32::from(clip::strength(press.velocity)) / 65_535.0;
-        self.hand[key] = Some(Pressed {
-            id: self.start(press.key, velocity, 0),
-            from: now,
-            until: None,
-        });
+        self.start(press.key, velocity, 0);
     }
 
     /// End the keys let go whose time is over in this block.
     fn let_go(&mut self, now: u64, frames: usize) {
-        for hand in &mut self.hand {
-            let over = |pressed: &mut Pressed| {
-                pressed
-                    .until
-                    .is_some_and(|until| until < now + frames as u64)
-            };
-            if let Some(Pressed {
-                id,
-                until: Some(until),
-                ..
-            }) = hand.take_if(over)
-            {
-                self.instrument.note_off(id, (until - now) as usize);
-            }
+        for (id, at) in self.hand.over(now, frames) {
+            self.instrument.note_off(id, at);
         }
     }
 
@@ -670,8 +640,7 @@ fn build(
             instrument,
             next: 0,
             held: [None; KEYS],
-            hand: [None; KEYS],
-            least: u64::from(rate) / 50,
+            hand: Held::new(rate),
             log: log.then_some(log_in),
             notes: 0,
             trouble: 0,

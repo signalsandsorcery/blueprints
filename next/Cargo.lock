@@ -974,6 +974,7 @@ version = "0.1.0"
 dependencies = [
  "aethergate 0.2.0",
  "blueprint-testkit",
+ "cantrips 0.6.0",
  "cantrips-synth",
  "orrery-time",
  "procession 0.1.0 (registry+https://github.com/rust-lang/crates.io-index)",
