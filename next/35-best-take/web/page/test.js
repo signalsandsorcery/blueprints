@@ -91,7 +91,8 @@ const words = () => $('plan').textContent;
 const about = (frame, seconds) => Math.abs(frame / RATE - seconds) < 0.02;
 
 async function thePage() {
-  for (const { canvas } of [{ canvas: best }, ...lanes]) canvas.setPointerCapture = () => {}; // A made-up pointer cannot be captured.
+  const waves = [$('best'), ...lanes.map(({ lane }) => lane.querySelector('.wave'))];
+  for (const wave of waves) wave.setPointerCapture = () => {}; // A made-up pointer cannot be captured.
   await openFiles([tone('take 10.wav', 2, 0.4), tone('take 2.wav', 2, 0.1)]);
   check('files are takes, in the order of their names', names.join() === 'take 2,take 10' && lanes[2].lane.hidden && frames === 2 * RATE, `${names.join(', ')}; ${words()}`);
 
@@ -118,31 +119,37 @@ async function thePage() {
   // The engine's own sound, before the volume.
   const ear = new AnalyserNode(live.context, { fftSize: 4096 });
   live.node.connect(ear);
-  const wave = new Float32Array(4096);
+  const heard = new Float32Array(4096);
   const loud = () => {
-    ear.getFloatTimeDomainData(wave);
-    return wave.reduce((most, x) => Math.max(most, Math.abs(x)), 0);
+    ear.getFloatTimeDomainData(heard);
+    return heard.reduce((most, x) => Math.max(most, Math.abs(x)), 0);
   };
   const quiet = await until(() => Math.abs(loud() - 0.1) < 0.01);
-  lanes[1].all.click();
+  lanes[1].lane.querySelector('.all').click();
   check('take B is heard as soon as it is chosen', quiet && await until(() => Math.abs(loud() - 0.4) < 0.01, 1000), `level ${loud().toFixed(2)}, before it 0.10`);
   pressKey('z');
   check('and Undo is heard too', await until(() => Math.abs(loud() - 0.1) < 0.01, 1000) && plan.length === 1, `level ${loud().toFixed(2)}`);
 
-  swipe(lanes[1].canvas, 0.25, 0.5);
+  swipe(waves[2], 0.25, 0.5);
   check('a swipe across B: it is heard there', plan.length === 3 && about(plan[1][0], 0.5) && about(plan[2][0], 1) && plan[1][1] === 1, words());
-  swipe(best, 0.5, 0.75);
+  swipe(waves[0], 0.5, 0.75);
   check('its cut can be moved', plan.length === 3 && about(plan[2][0], 1.5), words());
   pressKey('z');
   check('the whole way is one step for Undo', about(plan[2][0], 1), words());
+  const [there, undos] = [words(), desk.can_undo()];
+  point(waves[0], 'pointerdown', 0.5);
+  point(waves[0], 'pointermove', 0.6);
+  const pulled = words();
+  waves[0].dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'Escape' }));
+  check('Escape puts a cut back that is being pulled', pulled !== there && words() === there && desk.can_undo() === undos, `${pulled}; ${words()}`);
   pressKey('z');
   check('and so is the swipe', plan.length === 1 && $('undo').disabled, words());
 
   pressKey(' ');
   const still = await until(() => !moving && loud() < 1e-4);
   check('Space stops it', still && !playing, `level ${loud().toFixed(5)}`);
-  point(best, 'pointerdown', 0.3);
-  point(best, 'pointerup', 0.3);
+  point(waves[0], 'pointerdown', 0.3);
+  point(waves[0], 'pointerup', 0.3);
   pressKey('b');
   check('B takes B from here to the end', plan.length === 2 && about(plan[1][0], 0.6) && plan[1][1] === 1, words());
   await openFiles([tone('one.wav', 1)]);
