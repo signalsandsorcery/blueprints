@@ -88,8 +88,12 @@ function history(from, to, done) {
 
 // ───────────────────────── playing ─────────────────────────
 
-// What the shared part asks a page for.
-const first = () => [{ tempo: tape.tempo }, ...tape.takes.flatMap((take, slot) => (take ? [...pieces(slot, take)] : [])), { mix: mixOf(tape) }];
+// What the shared part asks a page for. It sends all of this twice to a new engine. A tempo needs an empty tape, and a take an empty
+// place, so what is there goes first.
+const first = () => [
+  ...tape.takes.map((_, slot) => ({ clear: slot })), { tempo: tape.tempo },
+  ...tape.takes.flatMap((take, slot) => (take ? [...pieces(slot, take)] : [])), { mix: mixOf(tape) },
+];
 const level = () => 1;
 
 // The desk writes at the rate the audio thread runs at. Once there is a take, a new context has to take the take's rate.
@@ -113,7 +117,10 @@ function light(at, report) {
     takeIn(report);
     if (report.state === 1) startSource(report.downbeat);
     if (recording.got === recording.samples.length || at < 0) finish(report.lost);
-  } else if (recording && !report) finish(0);
+  } else if (recording && !report) {
+    recording.away = 'The browser took the sound away';
+    finish(0);
+  }
   place = at < 0 || !report || report.state === 1 ? null : report.place;
   showHead(report);
 }
@@ -260,7 +267,7 @@ function drop(why) {
 function finish(lost) {
   const { slot, samples, got, peaks, away } = putAway();
   if (!got) {
-    say(away ? NO_TAKE.away : NO_TAKE.stopped);
+    say(noTake(away));
     return show();
   }
   const was = tape;
@@ -271,16 +278,16 @@ function finish(lost) {
   tell(() => ({ mix: mixOf(tape) }));
   step(`Take ${NAMES[slot]}`, was);
   const ms = Math.ceil((lost * 1000) / deskRate);
-  const there = away ? `The microphone went away. Take ${NAMES[slot]} has what came before.` : `Take ${NAMES[slot]} is there.`;
+  const there = away ? `${away}. Take ${NAMES[slot]} has what came before.` : `Take ${NAMES[slot]} is there.`;
   say(lost ? `${there} ${ms} ms did not arrive and are silent in it.` : away ? there : `${there} Record another, or save the mix.`);
   show();
 }
-const NO_TAKE = { stopped: 'Stopped before the first beat, so there is no take.', away: 'The microphone went away before the first beat, so there is no take.' };
+const noTake = (away = 'Stopped') => `${away} before the first beat, so there is no take.`;
 function halt() {
   setPlaying(false);
   if (recording) {
     // Not yet with the engine: there is nothing to wait for.
-    if (!recording.asked) return drop(recording.away ? NO_TAKE.away : NO_TAKE.stopped);
+    if (!recording.asked) return drop(noTake(recording.away));
     recording.ends = true;
   }
   if (live) send({ play: false });
@@ -289,7 +296,7 @@ function halt() {
 // with silence and be called complete. It ends there like a Stop, and what arrived is kept.
 function wentAway(mine) {
   if (recording !== mine || mine.ends) return;
-  mine.away = true;
+  mine.away = 'The microphone went away';
   halt();
 }
 
@@ -447,12 +454,8 @@ function wavFile(bits) {
 }
 $('save').onclick = () => {
   try {
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(wavFile(24));
-    link.download = 'demo-tape.wav';
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
-    say(`Saved the mix as ${link.download}`);
+    saveFile(wavFile(24), 'demo-tape.wav');
+    say('Saved the mix as demo-tape.wav');
   } catch (error) {
     say(`Not saved: ${error.message}`);
   }

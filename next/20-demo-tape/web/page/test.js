@@ -373,8 +373,10 @@ async function aLockInATake() {
   await wait(() => recording?.got > 1000, barMs + 3000);
   letGo();
   check('what was recorded before the sound was taken away is kept', loudest(tape.takes[0]?.samples ?? []) > 0.05 && !playing && !recording, status());
+  check('and the page says why the take ends there', status() === 'The browser took the sound away. Take A has what came before.', status());
   $('play').click();
   check('and plays in a new context', await wait(() => place !== null), `${playing}`);
+  check('which takes all that is there', !/refused/.test(status()), status());
   volumeOff();
   $('play').click();
   await sleep(400);
