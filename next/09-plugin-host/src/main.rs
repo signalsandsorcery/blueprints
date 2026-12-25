@@ -12,6 +12,7 @@ use std::time::{Duration, Instant};
 
 use aethergate::{Direction, Host as _, OpenRequest};
 use aethergate_cpal::CpalHost;
+use cantrips::gain::{MIN_DB, gain_to_db};
 use plugin_host::find::{Found, plug_ins};
 use plugin_host::host::{Host, News, Setup};
 use plugin_host::phrase::{self, Note};
@@ -262,10 +263,9 @@ fn to_file(
 }
 
 fn loudness(peak: f32) -> String {
-    if peak <= 0.0 {
-        "silent".into()
-    } else {
-        format!("loudest {:.1} dB", 20.0 * f64::from(peak).log10())
+    match gain_to_db(peak) {
+        MIN_DB => "silent".into(),
+        db => format!("loudest {db:.1} dB"),
     }
 }
 

@@ -4,6 +4,9 @@ const PPQ = 26880; // ticks in a quarter note, as `procession` counts them
 
 const setSong = (next) => change(() => { song = { ...song, ...next }; });
 
+// The piano's keys as Glyphwork draws them, each with its number.
+const pianoKeys = () => [...$('piano').querySelectorAll('b')].map((drawn, n) => [PIANO.low + n, drawn]);
+
 function sayings() {
   const names = ({ chords }) => chords.map(({ symbol }) => symbol).join(' ');
   const c = describe({ pitch: 0, scale: 0, sevenths: false });
@@ -17,7 +20,7 @@ function sayings() {
   press(5);
   const good = cards.filter((card) => card.classList.contains('good')).map((card) => card.children[1].textContent);
   check('after G the page points to C', good.join() === 'C', good.join());
-  const lit = [...pianoKeys].filter(([, button]) => button.classList.contains('on')).map(([, button]) => button.textContent);
+  const lit = pianoKeys().filter(([, drawn]) => drawn.classList.contains('lit')).map(([, drawn]) => drawn.textContent);
   check('the piano shows G, and G, B and D', lit.join(' ') === 'G G B D' || lit.join(' ') === 'G B D G', lit.join(' '));
   press(1);
   check('and says why C is next', $('why').textContent.startsWith('G → C Tension goes home.'), $('why').textContent);
@@ -25,25 +28,25 @@ function sayings() {
 
 // A finger needs keys that are wide enough, and every key must be in reach.
 function pianoForFingers() {
-  const wide = (number) => pianoKeys.get(number).getBoundingClientRect().width;
+  const wide = (number) => pianoKeys()[number - PIANO.low][1].getBoundingClientRect().width;
   if (innerWidth > 720) return;
   check('a finger can hit the keys of the piano', wide(43) >= 40 && wide(44) >= 30, `white ${wide(43).toFixed(0)}, black ${wide(44).toFixed(0)} pixels`);
   const box = $('piano').getBoundingClientRect();
   const seen = new Set();
   const look = () => {
-    for (const [number, button] of pianoKeys) {
-      const { left, right } = button.getBoundingClientRect();
+    for (const [number, drawn] of pianoKeys()) {
+      const { left, right } = drawn.getBoundingClientRect();
       if (left >= box.left - 1 && right <= box.right + 1) seen.add(number);
     }
   };
-  for (let left = 0; left <= $('piano').scrollWidth; left += Math.floor(box.width / wide(43)) * wide(43)) {
-    movePiano(left, 'instant');
+  for (const [number] of pianoKeys()) {
+    piano.reveal(number);
     look();
   }
-  check('and all of them can be brought into view', seen.size === pianoKeys.size, `${seen.size} of ${pianoKeys.size}`);
+  check('and all of them can be brought into view', seen.size === pianoKeys().length, `${seen.size} of ${pianoKeys().length}`);
   on = -1;
   press(0);
-  const chord = [...pianoKeys].filter(([number, button]) => number >= 52 && button.classList.contains('on')).map(([, button]) => button.getBoundingClientRect());
+  const chord = pianoKeys().filter(([number, drawn]) => number >= 52 && drawn.classList.contains('lit')).map(([, drawn]) => drawn.getBoundingClientRect());
   check('a chord moves the piano to its keys', chord.length > 2 && chord.every(({ left, right }) => left >= box.left - 1 && right <= box.right + 1), `${chord.length} keys in view`);
 }
 
@@ -160,8 +163,23 @@ function restore() {
   show();
 }
 
+// Who does not see the piano hears the name that is written, and whether the key is in the scale.
+function namesOfKeys() {
+  setSong({ pitch: 1, scale: 0 }); // D flat major
+  const say = (arrow) => {
+    $('piano').dispatchEvent(new KeyboardEvent('keydown', { key: arrow, bubbles: true }));
+    return $('piano').querySelector('[aria-live]').textContent;
+  };
+  const written = () => pianoKeys().map(([, drawn]) => drawn.textContent);
+  const flat = [say('ArrowRight'), written()[61 - PIANO.low], say('ArrowRight'), written()[62 - PIANO.low]];
+  setSong({ pitch: 2 }); // D major has the same key as C sharp
+  const sharp = [say('ArrowLeft'), written()[61 - PIANO.low]];
+  check('a piano key is heard with the name that is written on it', flat.join(' | ') === 'D flat 4, in the scale | D♭ | D 4 | ' && sharp.join(' | ') === 'C sharp 4, in the scale | C♯', [...flat, ...sharp].join(' | '));
+}
+
 async function checks() {
   sayings();
+  namesOfKeys();
   pianoForFingers();
   await exactBeats('10 24 32', 120, 48000);
   await exactBeats('14 43 11', 133, 44100);

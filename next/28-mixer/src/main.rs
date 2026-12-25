@@ -9,6 +9,7 @@ use std::time::Duration;
 
 use aethergate::{Direction, Host, OpenRequest};
 use aethergate_cpal::CpalHost;
+use cantrips::gain::{MIN_DB, gain_to_db};
 use mixer::engine::{self, Control};
 use mixer::settings::{Insert, OFF, Settings, TRACKS};
 use mixer::{music, selftest};
@@ -197,9 +198,12 @@ fn render(args: &Args, path: &str) -> Result<(), String> {
     blueprint_testkit::save(path, args.replace, |file| file.write_all(&bytes))?;
     let [left, right, ..] = control.meters()[TRACKS];
     println!(
-        "{path}: {:.1} s, the loudest sample is {:.1} dB",
+        "{path}: {:.1} s, {}",
         frames as f64 / f64::from(RATE),
-        20.0 * left.max(right).log10()
+        match gain_to_db(left.max(right)) {
+            MIN_DB => "silent".into(),
+            db => format!("the loudest sample is {db:.1} dB"),
+        }
     );
     Ok(())
 }
@@ -229,7 +233,7 @@ fn play(settings: &Settings) -> Result<(), String> {
         control.tick();
         let [left, right, ..] = control.meters()[TRACKS];
         let bar = |peak: f32| {
-            let lit = ((60.0 + 20.0 * peak.max(1e-3).log10()) / 3.0) as usize;
+            let lit = ((60.0 + gain_to_db(peak)) / 3.0) as usize;
             format!("{:<20}", "█".repeat(lit.min(20)))
         };
         eprint!("\r{} {}", bar(left), bar(right));

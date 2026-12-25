@@ -583,6 +583,8 @@ fn steps(
         if !step.contains("```sh\ncargo run ") {
             return Err(format!("{title}: it does not say how to run it"));
         }
+        // A page's script is held against its file just as the Rust is.
+        let step = step.replace("```js\n", "```rust\n");
         let mut parts = step.split("```rust\n");
         let mut before = parts.next().unwrap_or_default();
         let mut shown = 0;
@@ -1000,6 +1002,19 @@ mod tests {
             unknown,
             Err("Step 3: with [`c`](https://crates.io/crates/c): c is not in the formula".into())
         );
+    }
+
+    #[test]
+    fn a_pages_script_is_held_against_its_file_too() {
+        let tutorial = "# A tutorial\n\n## Step 1: with [`a`](https://crates.io/crates/a)\n\n\
+             From [`page/app.js`](page/app.js):\n\n```js\nplay(1);\n```\n\n```sh\ncargo run -p x\n```\n";
+        let formula: BTreeSet<String> = [String::from("a")].into();
+        let check = |script: &str| steps(tutorial, &formula, |_| Ok(script.to_string()));
+        assert_eq!(
+            check("  play(1);\n"),
+            Ok("1 pieces of code, all in the source".into())
+        );
+        assert!(check("play(2);\n").unwrap_err().contains("play(1);"));
     }
 
     #[test]

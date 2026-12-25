@@ -88,7 +88,6 @@ let before = []; // the song before each change, as text
 let dragging = false; // the tempo is being moved: all of one move is one change
 
 const cards = [];
-const pianoKeys = new Map();
 
 function make(tag, className, attributes = {}, ...children) {
   const element = document.createElement(tag);
@@ -129,22 +128,6 @@ function build() {
     cards.push(card);
     $('chords').append(card);
   }
-
-  // G2 to A4. A black key stands on the line between two white ones.
-  const white = (pitch) => [0, 2, 4, 5, 7, 9, 11].includes(pitch % 12);
-  const whites = Array.from({ length: 27 }, (_, i) => 43 + i).filter(white).length;
-  let left = 0;
-  const strip = make('div', 'strip');
-  for (let number = 43; number <= 69; number++) {
-    const button = make('button', white(number) ? 'white' : 'black', { tabindex: -1 }, make('span', ''));
-    if (!white(number)) button.style.left = `${(100 * left) / whites}%`;
-    else left += 1;
-    button.addEventListener('pointerdown', (event) => { if (event.button === 0) strike(number); });
-    button.addEventListener('click', (event) => { if (event.detail === 0) strike(number); });
-    pianoKeys.set(number, button);
-    strip.append(button);
-  }
-  $('piano').append(strip);
 }
 
 function show() {
@@ -175,11 +158,11 @@ function show() {
     job.textContent = name;
     notes.textContent = chord.notes.join(' ');
   });
-  for (const [number, button] of pianoKeys) {
+  // The keys of the scale carry its names, and no others.
+  for (let number = PIANO.low; number <= PIANO.high; number++) {
     const at = key.pitches.indexOf(number % 12);
-    button.classList.toggle('inside', at >= 0);
-    button.firstChild.textContent = at >= 0 ? key.scale[at] : '';
-    button.setAttribute('aria-label', at >= 0 ? key.scale[at] : 'not in the scale');
+    piano.mark(number, at >= 0);
+    piano.label(number, at >= 0 ? key.scale[at] : '');
   }
   $('sevenths').ariaPressed = song.sevenths;
   $('chordsOn').ariaPressed = song.chords;
@@ -247,35 +230,10 @@ function showChord() {
 function lightPiano(numbers) {
   const hue = on >= 0 ? FUNCTIONS[key.chords[on].function].hue : 0;
   $('piano').style.setProperty('--hue', hue);
-  for (const [number, button] of pianoKeys) button.classList.toggle('on', numbers.includes(number));
+  for (let number = PIANO.low; number <= PIANO.high; number++) piano.show(number, numbers.includes(number));
   // On a phone not all keys are in view. The chord is what matters, not the bass far below it.
-  if (numbers.length) showKey(Math.max(...numbers));
-}
-
-// Where the piano is moved to, if it is wider than its place.
-function movePiano(left, behavior) {
-  const piano = $('piano');
-  const end = piano.scrollWidth - piano.clientWidth;
-  left = Math.min(Math.max(left, 0), end);
-  piano.scrollTo({ left, behavior });
-  $('lower').disabled = left <= 0;
-  $('higher').disabled = left >= end;
-}
-
-// Move it so that this key is the last one in view, unless it is well in view already.
-function showKey(number) {
-  const { clientWidth, scrollLeft } = $('piano');
-  const { offsetLeft, offsetWidth } = pianoKeys.get(number);
-  const after = offsetLeft + offsetWidth;
-  const seen = after <= scrollLeft + clientWidth && after - scrollLeft > 0.7 * clientWidth;
-  movePiano(seen ? scrollLeft : after - clientWidth, 'instant');
-}
-
-// The next keys: as many whole ones as are in view.
-function turnPiano(way) {
-  const { clientWidth, scrollLeft } = $('piano');
-  const wide = pianoKeys.get(43).offsetWidth;
-  movePiano(scrollLeft + way * Math.floor(clientWidth / wide) * wide, matchMedia('(prefers-reduced-motion)').matches ? 'instant' : 'smooth');
+  const chord = numbers.filter((number) => number >= 52);
+  if (chord.length) piano.reveal(Math.min(...chord), Math.max(...chord));
 }
 
 function sentence(a, b, text) {
@@ -359,14 +317,6 @@ function choose(at) {
   say(chosen >= 0 ? `Press a chord to put it into bar ${at + 1}` : '');
 }
 
-function strike(number) {
-  send({ tap: { key: number } });
-  const button = pianoKeys.get(number);
-  button.classList.add('struck');
-  clearTimeout(button.timer);
-  button.timer = setTimeout(() => button.classList.remove('struck'), 250);
-}
-
 function showPlaying() {
   $('play').ariaPressed = playing;
   $('play').ariaLabel = playing ? 'Stop' : 'Play';
@@ -426,21 +376,23 @@ function typed(event) {
 }
 
 build();
+// G2 to A4. A tone dies away by itself, so letting go changes nothing.
+const PIANO = { low: 43, high: 69 };
+const piano = Glyphwork.bindKeyboard($('piano'), {
+  ...PIANO, blackWidth: 0.75, letters: false, markedAs: 'in the scale', onDown: (number) => send({ tap: { key: number } }), onUp() {},
+});
 $('volume').value = store.get('volume') ?? 80;
-const tempo = bindSlider($('tempo'), $('tempoText'), {
+const tempo = Glyphwork.bindSlider($('tempo'), $('tempoText'), {
   unit: 'bpm', home: 100, onInput: (value) => change(() => { song.tempo = value; }, true),
 });
 // Taken and let go: what comes next is another change.
 for (const event of ['pointerdown', 'change']) $('tempo').addEventListener(event, () => { dragging = false; }, true);
-bindSlider($('volume'), $('volumeText'), {
+Glyphwork.bindSlider($('volume'), $('volumeText'), {
   unit: '%', home: 80, onInput: (value) => { store.set('volume', value); setLevel(); },
 });
 show();
-movePiano($('piano').scrollLeft, 'instant');
 
 $('play').onclick = toggle;
-$('lower').onclick = () => turnPiano(-1);
-$('higher').onclick = () => turnPiano(1);
 $('sevenths').onclick = () => change(() => { song.sevenths = !song.sevenths; });
 $('chordsOn').onclick = () => change(() => { song.chords = !song.chords; });
 $('clicksOn').onclick = () => change(() => { song.clicks = !song.clicks; });

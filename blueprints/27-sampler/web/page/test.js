@@ -65,33 +65,41 @@ async function until(what, ms = 4000) {
   while (!what() && performance.now() < end) await sleep(10);
   return Boolean(what());
 }
-const type = (kind, key) => document.body.dispatchEvent(new KeyboardEvent(kind, { bubbles: true, cancelable: true, key, code: `Key${key}` }));
+const type = (kind, key) => document.body.dispatchEvent(new KeyboardEvent(kind, { bubbles: true, cancelable: true, key, code: `Key${key.toUpperCase()}` }));
 function touch(kind, target, x, y, id = 1) {
   target.dispatchEvent(new PointerEvent(kind, { bubbles: true, cancelable: true, pointerId: id, pointerType: 'mouse', clientX: x, clientY: y }));
 }
+// The keys as Glyphwork lays them, from the lowest to the highest.
+const drawnKeys = () => [...$('keyboard').querySelectorAll('b')];
 const middleOf = (key) => {
-  const box = $('keys').querySelector(`[data-key="${key}"]`).getBoundingClientRect();
+  const box = drawnKeys()[key - KEYS.low].getBoundingClientRect();
   return [box.left + box.width / 2, box.bottom - 10];
 };
-const lights = () => [...$('keys').querySelectorAll('.down')].map(({ dataset }) => +dataset.key).join(' ');
+const lights = () => drawnKeys().flatMap((one, n) => (one.classList.contains('lit') ? [KEYS.low + n] : [])).join(' ');
 
 async function thePage() {
-  $('keys').setPointerCapture = $('wave').setPointerCapture = () => {}; // A made-up pointer cannot be captured.
+  // A made-up pointer cannot be captured. The keys ask whether theirs is.
+  const keys = drawnKeys()[0].parentElement;
+  const held = new Set();
+  keys.setPointerCapture = (id) => held.add(id);
+  keys.hasPointerCapture = (id) => held.has(id);
+  $('wave').setPointerCapture = () => {};
   await openFile(new File(['ID3 not a sound this app reads'], 'song.mp3'));
   check('a file it cannot read is refused, and the sound stays', $('status').textContent.includes('song.mp3: not a WAV or AIFF file') && name === 'tone.wav', $('status').textContent);
   const huge = hugeFile('huge.wav');
   await openFile(huge);
   checkHuge(huge, $('status').textContent);
 
-  $('keys').scrollIntoView({ block: 'center' });
-  keyboard.show(60);
-  touch('pointerdown', $('keys'), ...middleOf(60));
-  touch('pointerdown', $('keys'), ...middleOf(64), 2);
+  keys.scrollIntoView({ block: 'center' });
+  const [white, black] = [60, 61].map((key) => drawnKeys()[key - KEYS.low].getBoundingClientRect().width);
+  check('the keys are wide enough for a finger', white >= 40 && black >= 30, `white ${white.toFixed(0)}, black ${black.toFixed(0)} pixels`);
+  touch('pointerdown', keys, ...middleOf(60));
+  touch('pointerdown', keys, ...middleOf(64), 2);
   const two = lights();
-  touch('pointermove', $('keys'), ...middleOf(62));
+  touch('pointermove', keys, ...middleOf(62));
   const slid = lights();
-  touch('pointerup', $('keys'), ...middleOf(62));
-  touch('pointerup', $('keys'), ...middleOf(64), 2);
+  touch('pointerup', keys, ...middleOf(62));
+  touch('pointerup', keys, ...middleOf(64), 2);
   check('two fingers hold two keys, and one can slide', two === '60 64' && slid === '62 64' && lights() === '', `${two}, then ${slid}, then none`);
   type('keydown', 'a');
   type('keydown', 'd');

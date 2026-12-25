@@ -89,7 +89,7 @@ It loads nothing from anywhere and sends nothing.
 - **Add** puts the chord you heard last at the end of the loop. Press a bar and then a chord to change that bar. Each bar
   has a menu for its meter.
 - `1` to `7` play the chords, Space plays and stops. The piano's keys sound as well. On a phone they
-  are as wide as a finger, and two buttons move along them.
+  are as wide as a finger, and a strip above them moves along.
 - **Undo** takes back the last change, up to 200 of them: a key, a scale, a bar, a meter, the tempo, an example. An example over
   bars of your own says so, and Undo brings yours back.
 - The key and the bars are kept when the page is closed. The page's address holds them too, so **Copy link** shares them.
@@ -109,8 +109,9 @@ with the same shared parts from [`crates/blueprint-web`](../../crates/blueprint-
 function: `describe` gives a key's scale, its chords, and the move from each chord to each other as JSON. So there is one
 theory, it is in Rust, and `cargo test` covers it.
 
-**The sliders are [Glyphwork](https://github.com/signalsandsorcery/glyphwork-audio-ui)'s,** our component for audio controls.
-A double press sets one back, and a screen reader speaks its value with the unit.
+**The sliders and the piano are [Glyphwork](https://github.com/signalsandsorcery/glyphwork-audio-ui)'s,** our component for
+audio controls. A double press sets a slider back, and a screen reader speaks its value with the unit. Only the keys of the
+scale carry a name, so that they are told apart without colours too, and a screen reader says "D flat 4, in the scale".
 
 **The light follows the loudspeaker.** The beat, the chord card and the piano change when the sound is heard, not when it
 is computed.
@@ -208,8 +209,7 @@ What this app needed and does not have. The first part is for the crates' owners
 | A meter in `orrery-time` has no groups of beats, so 7/8 cannot say that it is 2+2+3. | `METERS` in `song.rs`. |
 | Shifting to a new length of the loop while it plays past the new end is left to the app. | `Control::apply` stops and starts it on one frame. |
 | `aethergate-web` has no worklet that runs a `Process`, and no clock for what is heard. | [`crates/blueprint-web`](../../crates/blueprint-web/). |
-| No piano widget is published. | Plain HTML and CSS in `web/page/`. |
-| Glyphwork is not published as a package, and has no compiled file. | A compiled copy of its slider in [`crates/blueprint-web`](../../crates/blueprint-web/page/slider.js). |
+| Glyphwork is not published as a package. | A compiled copy of its widgets in [`crates/blueprint-web`](../../crates/blueprint-web/page/glyphwork/). |
 
 | Limit | Why |
 | --- | --- |

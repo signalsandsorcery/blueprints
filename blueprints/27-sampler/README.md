@@ -87,8 +87,9 @@ with the same shared parts from [`crates/blueprint-web`](../../crates/blueprint-
 **A sound is read on the page's thread,** by a second start of the same WebAssembly module, and travels to the audio thread
 in pieces. How it is played is ten numbers. They are sent at most once for each picture the screen shows.
 
-**The sliders are [Glyphwork](https://github.com/signalsandsorcery/glyphwork-audio-ui)'s,** our component for audio controls.
-A double press sets one back, and a screen reader speaks its value with the unit.
+**The sliders and the keys are [Glyphwork](https://github.com/signalsandsorcery/glyphwork-audio-ui)'s,** our component for audio
+controls. A double press sets a slider back, and a screen reader speaks its value with the unit. The keys go down under
+several fingers, with the computer's letters, and with the arrows and Enter for who does not see them.
 
 ### The page's proof
 
