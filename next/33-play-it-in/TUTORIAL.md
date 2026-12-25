@@ -274,7 +274,7 @@ let bytes = encode_wav(&[&left, &right], RATE, scriptorium_codec::SampleFormat::
 **Try it.**
 
 ```sh
-cargo run --release -p play-it-in -- --keys strokes.txt --tighten 100 --wav phrase.wav
+cargo run --release -p play-it-in -- --keys strokes.txt --tighten 100 --wav phrase.wav --replace
 ```
 
 ## Step 10: prove that the callback asks for no memory

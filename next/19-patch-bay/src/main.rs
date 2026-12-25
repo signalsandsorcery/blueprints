@@ -2,7 +2,7 @@
 
 #![forbid(unsafe_code)]
 
-use std::io::BufRead;
+use std::io::{BufRead, Write};
 use std::sync::mpsc;
 use std::time::Duration;
 
@@ -30,6 +30,7 @@ OPTIONS
   --patch <file>                begin with a saved patch instead of the one that is built in
   --at <seconds> \"<line>\"       with --render: change the patch at that time, as often as you like
   --seconds <n>                 with --render: how long, up to 600
+  --replace                     write over a file that is there already
 
 LINES
   add osc                       a new module: osc, filter or echo
@@ -39,6 +40,7 @@ LINES
   osc3 pitch=220 shape=sine     turn knobs
   list                          the patch as it is now
   save <file>, load <file>      keep the patch, or go over to another
+  save --replace <file>         keep it in a file that is there already
 ";
 
 /// The frames between two turns of a render with no device.
@@ -48,6 +50,7 @@ const BLOCK: usize = 256;
 struct Args {
     help: bool,
     self_test: bool,
+    replace: bool,
     play: bool,
     render: Option<String>,
     patch: Option<String>,
@@ -67,6 +70,7 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
         match arg.as_str() {
             "--help" | "-h" => out.help = true,
             "--self-test" => out.self_test = true,
+            "--replace" => out.replace = true,
             "--play" => out.play = true,
             "--render" => out.render = Some(value()?),
             "--patch" => out.patch = Some(value()?),
@@ -103,8 +107,13 @@ fn obey(patch: &mut Patch, line: &str) -> Result<String, String> {
         ("list", "") => return Ok(patch.to_text()),
         ("help", "") => return Ok(modules()),
         ("save", path) => {
-            std::fs::write(path.trim(), patch.to_text())
-                .map_err(|e| format!("could not write {path}: {e}"))?;
+            let (path, replace) = match path.trim().strip_prefix("--replace ") {
+                Some(path) => (path.trim(), true),
+                None => (path.trim(), false),
+            };
+            blueprint_testkit::save(path, replace, |file| {
+                file.write_all(patch.to_text().as_bytes())
+            })?;
             return Ok(format!("saved {path}\n"));
         }
         ("load", path) => *patch = read_patch(path.trim())?.in_place_of(patch),
@@ -196,7 +205,7 @@ fn render(patch: Patch, args: &Args, path: &str) -> Result<(), String> {
     let bytes =
         scriptorium_codec::encode_wav(&[&left, &right], RATE, scriptorium_codec::SampleFormat::I24)
             .map_err(|e| format!("could not encode the WAV: {e:?}"))?;
-    std::fs::write(path, bytes).map_err(|e| format!("could not write {path}: {e}"))?;
+    blueprint_testkit::save(path, args.replace, |file| file.write_all(&bytes))?;
     let peak = left
         .iter()
         .chain(&right)

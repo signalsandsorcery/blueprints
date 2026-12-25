@@ -58,6 +58,8 @@ cargo run --release -p build-your-own-synth -- --render synth.wav     # no audio
 cargo run --release -p build-your-own-synth -- --self-test            # no audio device needed
 ```
 
+A file that is there already is left alone; `--replace` writes over it.
+
 While it plays, type a control's id and a value and press Enter: `cutoff 300`, `shape pulse`, `voices one`,
 `glide 0.3`. An empty line stops it.
 

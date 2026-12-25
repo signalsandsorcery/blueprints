@@ -275,7 +275,7 @@ let bytes =
 
 ```sh
 cargo run --release -p demo-tape -- --melody --beat -48 --save melody.wav
-cargo run --release -p demo-tape -- --take melody.wav --melody --choose A --save tape.wav
+cargo run --release -p demo-tape -- --take melody.wav --melody --choose A --save tape.wav --replace
 ```
 
 ## Step 9: a loudspeaker and a microphone
@@ -314,7 +314,7 @@ if tape.due() && !told {
 **Hear it.** One bar counts in, then play or sing for four bars. Use headphones, or the take holds the beat too:
 
 ```sh
-cargo run --release -p demo-tape -- --record take.wav --microphone --save tape.wav
+cargo run --release -p demo-tape -- --record take.wav --microphone --save tape.wav --replace
 ```
 
 If the take lies late against the beat, give the difference in milliseconds: `--offset 12`. A take that is there can

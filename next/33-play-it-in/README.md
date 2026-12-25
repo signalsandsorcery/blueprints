@@ -59,6 +59,8 @@ cargo run --release -p play-it-in -- --keys strokes.txt --tighten 100 --save phr
 cargo run --release -p play-it-in -- --help
 ```
 
+A file that is there already is left alone; `--replace` writes over it.
+
 `strokes.txt` holds one stroke a line: the second the key went down, the second it came up, the key (60 is middle C),
 and how hard it was struck if you like. The seconds count from the moment the first click is heard. At 100 beats a
 minute a beat is 0.6 s:

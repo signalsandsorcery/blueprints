@@ -6,6 +6,7 @@
 
 #![forbid(unsafe_code)]
 
+use std::io::Write;
 use std::time::{Duration, Instant};
 
 use aethergate::{Direction, Host, OpenRequest};
@@ -37,10 +38,12 @@ OPTIONS
   --count-in <bars>    0 to 4 (default 1)
   --bars <n>           bars to record, 1 to 64 (default 2)
   --rate <hz>          sample rate for --render (default 48000)
+  --replace            write over a file that is there already
 ";
 
 struct Args {
     self_test: bool,
+    replace: bool,
     help: bool,
     microphone: bool,
     render: Option<String>,
@@ -52,6 +55,7 @@ struct Args {
 fn parse_args(args: impl Iterator<Item = String>) -> Result<Args, String> {
     let mut out = Args {
         self_test: false,
+        replace: false,
         help: false,
         microphone: false,
         render: None,
@@ -64,6 +68,7 @@ fn parse_args(args: impl Iterator<Item = String>) -> Result<Args, String> {
         let mut value = |name: &str| args.next().ok_or_else(|| format!("{name} needs a value"));
         match arg.as_str() {
             "--self-test" => out.self_test = true,
+            "--replace" => out.replace = true,
             "--microphone" => out.microphone = true,
             "--help" | "-h" => out.help = true,
             "--render" => out.render = Some(value("--render")?),
@@ -124,7 +129,7 @@ fn main() {
 /// The click track, with no audio device: the same player, run by `aethergate`'s offline renderer.
 fn render(args: &Args, path: &str) -> Result<(), String> {
     let track = selftest::render(args.settings, args.rate, &[256])?;
-    write_wav(path, &[&track, &track], args.rate)?;
+    write_wav(path, args.replace, &[&track, &track], args.rate)?;
     println!(
         "{path}: {} bars of count-in and {} recorded, at {} bpm, {} Hz, {:.2} s, fingerprint {:016x}",
         args.settings.count_in_bars,
@@ -137,10 +142,10 @@ fn render(args: &Args, path: &str) -> Result<(), String> {
     Ok(())
 }
 
-fn write_wav(path: &str, channels: &[&[f32]], rate: u32) -> Result<(), String> {
+fn write_wav(path: &str, replace: bool, channels: &[&[f32]], rate: u32) -> Result<(), String> {
     let bytes = scriptorium_codec::encode_wav(channels, rate, scriptorium_codec::SampleFormat::I24)
         .map_err(|e| format!("could not encode the WAV: {e:?}"))?;
-    std::fs::write(path, &bytes).map_err(|e| format!("could not write {path}: {e}"))
+    blueprint_testkit::save(path, replace, |file| file.write_all(&bytes))
 }
 
 fn db(linear: f32) -> String {
@@ -153,6 +158,10 @@ fn db(linear: f32) -> String {
 
 /// Count in, record and report. The output is the default device; the input is it only for `--microphone`.
 fn record(args: &Args) -> Result<i32, String> {
+    // Asked before the first beat: a take that finds no place is lost.
+    if let Some(path) = &args.out {
+        blueprint_testkit::may_write(path, args.replace)?;
+    }
     let t0 = Instant::now();
     let (player, capture, wiring) = engine::parts(args.settings, TimeSource::Since(t0));
     let host = CpalHost::new();
@@ -288,7 +297,12 @@ fn record(args: &Args) -> Result<i32, String> {
         take.gaps.len()
     );
     if let Some(path) = &args.out {
-        write_wav(path, &[&take.channels[0], &take.channels[1]], take.rate)?;
+        write_wav(
+            path,
+            args.replace,
+            &[&take.channels[0], &take.channels[1]],
+            take.rate,
+        )?;
         println!("{path}: written");
     }
     Ok(if take.gaps.is_empty() { 0 } else { 4 })

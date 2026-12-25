@@ -2,7 +2,8 @@
 
 #![forbid(unsafe_code)]
 
-use std::path::{Path, PathBuf};
+use std::io::Write;
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -27,6 +28,7 @@ USAGE
   song-from-text --self-test                     run the headless checks; exit 0 if all pass
 
 -o and --play go together: the song is written, and then that file is played.
+A file that is there already is left alone; --replace writes over it.
 
 THE TEXT
   tempo 110                      beats a minute, 40 to 240
@@ -51,6 +53,7 @@ struct Asked {
     out: Option<PathBuf>,
     play: bool,
     check: bool,
+    replace: bool,
 }
 
 /// `None` if the answer is already given.
@@ -66,6 +69,7 @@ fn read_args(args: impl IntoIterator<Item = String>) -> Result<Option<Asked>, St
             "-o" => asked.out = Some(args.next().ok_or("-o needs a file name")?.into()),
             "--play" => asked.play = true,
             "--check" => asked.check = true,
+            "--replace" => asked.replace = true,
             other if other.starts_with('-') => return Err(format!("unknown argument {other}")),
             _ if !asked.tune.as_os_str().is_empty() => return Err("one tune at a time".into()),
             _ => asked.tune = arg.into(),
@@ -123,26 +127,13 @@ fn run(asked: &Asked) -> Result<i32, String> {
     };
     let song = open_song(&bytes).map_err(|refusal| format!("the player refuses it: {refusal}"))?;
     if let Some(out) = &asked.out {
-        save(out, &bytes)?;
+        blueprint_testkit::save(out, asked.replace, |file| file.write_all(&bytes))?;
         println!("{}: {}", out.display(), describe(&song));
     }
     if asked.play {
         play(&song)?;
     }
     Ok(0)
-}
-
-/// Writes the file beside its place and then puts it there. So the name never stands for half a song, and a song that is
-/// there already stays until the new one is whole.
-fn save(out: &Path, bytes: &[u8]) -> Result<(), String> {
-    let mut beside = out.as_os_str().to_owned();
-    beside.push(format!(".part-{}", std::process::id()));
-    std::fs::write(&beside, bytes)
-        .and_then(|()| std::fs::rename(&beside, out))
-        .map_err(|error| {
-            let _ = std::fs::remove_file(&beside);
-            format!("could not write {}: {error}", out.display())
-        })
 }
 
 fn describe(song: &PlayableSong) -> String {

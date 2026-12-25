@@ -3,7 +3,7 @@
 
 #![forbid(unsafe_code)]
 
-use std::io::BufRead;
+use std::io::{BufRead, Write};
 use std::sync::mpsc;
 use std::time::Duration;
 
@@ -30,6 +30,7 @@ USAGE
 
 OPTIONS
   --even             make all files equally loud (-16 LUFS)
+  --replace          write over a file that is there already
 
 WHILE IT PLAYS, type a letter and Enter
   p                  pause, or play on
@@ -43,6 +44,7 @@ WHILE IT PLAYS, type a letter and Enter
 struct Args {
     help: bool,
     self_test: bool,
+    replace: bool,
     even: bool,
     render: Option<String>,
     files: Vec<String>,
@@ -54,6 +56,7 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
         match arg.as_str() {
             "--help" | "-h" => out.help = true,
             "--self-test" => out.self_test = true,
+            "--replace" => out.replace = true,
             "--even" => out.even = true,
             "--render" => out.render = Some(args.next().ok_or("--render needs a file name")?),
             other if other.starts_with("--") => {
@@ -113,7 +116,7 @@ fn main() {
             }
             let items = read(&args)?;
             match &args.render {
-                Some(path) => render(&items, path)?,
+                Some(path) => render(&items, path, args.replace)?,
                 None => play(&items)?,
             }
             Ok(0)
@@ -190,7 +193,7 @@ fn follow(control: &mut Control, items: &[Item], at: usize) -> Result<(), String
 
 /// Write all files, one after another, to a WAV file with no audio device: the same engine, run by `aethergate`'s offline
 /// renderer.
-fn render(items: &[Item], path: &str) -> Result<(), String> {
+fn render(items: &[Item], path: &str, replace: bool) -> Result<(), String> {
     const RATE: u32 = 48_000;
     const BLOCK: usize = 256;
     let (mut renderer, mut control) = engine::offline(RATE, BLOCK as u32)?;
@@ -226,7 +229,7 @@ fn render(items: &[Item], path: &str) -> Result<(), String> {
         scriptorium_codec::SampleFormat::I24,
     )
     .map_err(|e| format!("could not encode the WAV: {e:?}"))?;
-    std::fs::write(path, bytes).map_err(|e| format!("could not write {path}: {e}"))?;
+    blueprint_testkit::save(path, replace, |file| file.write_all(&bytes))?;
     println!("{path}: {}", clock(end, RATE));
     Ok(())
 }

@@ -50,6 +50,8 @@ cargo run --release -p sampler -- bell --save tune.wav                      # no
 cargo run --release -p sampler -- --self-test                               # no audio device needed
 ```
 
+A file that is there already is left alone; `--replace` writes over it.
+
 It plays on Windows, macOS and Linux through the system's default output device.
 
 ## Run it in a browser

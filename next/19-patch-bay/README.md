@@ -52,9 +52,11 @@ cd next
 cargo run --release -p patch-bay                              # the patch and the modules there are
 cargo run --release -p patch-bay -- --play                    # play it, and type to rewire it
 cargo run --release -p patch-bay -- --render bay.wav          # no audio device needed
-cargo run --release -p patch-bay -- --render bay.wav --at 2 "osc1 x filter1" --at 4 "osc1 > out"
+cargo run --release -p patch-bay -- --render bay.wav --replace --at 2 "osc1 x filter1" --at 4 "osc1 > out"
 cargo run --release -p patch-bay -- --self-test               # no audio device needed
 ```
+
+A file that is there already is left alone; `--replace` writes over it, also with `save --replace <file>` while it plays.
 
 While it plays, type a line and press Enter:
 

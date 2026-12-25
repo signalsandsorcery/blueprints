@@ -2,7 +2,7 @@
 
 #![forbid(unsafe_code)]
 
-use std::io::BufRead;
+use std::io::{BufRead, Write};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -33,6 +33,7 @@ USAGE
 
 OPTIONS
   --tune <folder>                          the folder the tune is in, or is to be made in (my-tune)
+  --replace                                write over a file that is there already
 
 LINES
   a                 tap a note where the music is now: a s d f g h j k, from low to high
@@ -49,6 +50,7 @@ LINES
 struct Args {
     help: bool,
     self_test: bool,
+    replace: bool,
     tune: Option<PathBuf>,
     render: Option<String>,
     lines: Vec<String>,
@@ -61,6 +63,7 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
         match arg.as_str() {
             "--help" | "-h" => out.help = true,
             "--self-test" => out.self_test = true,
+            "--replace" => out.replace = true,
             "--tune" => out.tune = Some(value()?.into()),
             "--render" => out.render = Some(value()?),
             "--line" => out.lines.push(value()?),
@@ -234,7 +237,7 @@ fn main() {
                 print!("{}", pad.obey(line.trim(), None)?);
             }
             if let Some(path) = &args.render {
-                render(&pad.sketch, path)?;
+                render(&pad.sketch, path, args.replace)?;
             } else if args.lines.is_empty() {
                 play(&mut pad)?;
             } else {
@@ -253,7 +256,7 @@ fn main() {
 
 /// Writes the loop once, and two seconds to ring on, with no audio device: the same player, run by `aethergate`'s offline
 /// renderer.
-fn render(sketch: &Sketch, path: &str) -> Result<(), String> {
+fn render(sketch: &Sketch, path: &str, replace: bool) -> Result<(), String> {
     const RATE: u32 = 48_000;
     const BLOCK: usize = 256;
     let (mut renderer, mut desk) = play::offline(RATE, BLOCK as u32)?;
@@ -274,7 +277,7 @@ fn render(sketch: &Sketch, path: &str) -> Result<(), String> {
     let bytes =
         scriptorium_codec::encode_wav(&[&sound], RATE, scriptorium_codec::SampleFormat::I24)
             .map_err(|e| format!("could not encode the WAV: {e:?}"))?;
-    std::fs::write(path, bytes).map_err(|e| format!("could not write {path}: {e}"))?;
+    blueprint_testkit::save(path, replace, |file| file.write_all(&bytes))?;
     let peak = sound.iter().fold(0.0f32, |peak, x| peak.max(x.abs()));
     println!(
         "{path}: {:.1} s, peak {peak:.2}",

@@ -3,6 +3,7 @@
 
 #![forbid(unsafe_code)]
 
+use std::io::Write;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -34,6 +35,7 @@ CLIPS, in order
   --trim <from> <to>                    of the last clip placed, keep only these seconds of the file
   --fade <in> <out>                     fade the last clip placed in and out, in seconds
   --level <dB>                          set the level of the last clip placed, -60 to 12
+  --replace                             write over the file of --save if it is there already
 
 Two clips that overlap on one track fade into each other. WAV and AIFF files. The timeline to work on by hand is on the
 page: cargo run --release -p arranger-web
@@ -52,6 +54,7 @@ enum Task {
 struct Args {
     help: bool,
     self_test: bool,
+    replace: bool,
     again: bool,
     save: Option<String>,
     tasks: Vec<Task>,
@@ -71,6 +74,7 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
         match arg.as_str() {
             "--help" | "-h" => out.help = true,
             "--self-test" => out.self_test = true,
+            "--replace" => out.replace = true,
             "--again" => out.again = true,
             "--place" => {
                 let track = number(1.0, TRACKS as f64)? as usize - 1;
@@ -118,8 +122,8 @@ fn main() {
             list(&song, rate);
             match &args.save {
                 Some(path) => {
-                    std::fs::write(path, save::wav(&song, rate, SampleFormat::I24)?)
-                        .map_err(|e| format!("could not write {path}: {e}"))?;
+                    let bytes = save::wav(&song, rate, SampleFormat::I24)?;
+                    blueprint_testkit::save(path, args.replace, |file| file.write_all(&bytes))?;
                     println!("saved {path}");
                 }
                 None => play(&song, rate, args.again)?,

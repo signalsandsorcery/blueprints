@@ -3,6 +3,7 @@
 
 #![forbid(unsafe_code)]
 
+use std::io::Write;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -38,6 +39,7 @@ HOW IT IS PLAYED, places in seconds of the sound
   --crossfade <ms>      fade the end of the loop into its beginning
   --attack <ms>         how long it takes to reach its level
   --release <ms>        how long it takes to fall away
+  --replace             write over a file that is there already
 
 To play it by hand, build the page: cargo run --release -p sampler-web
 ";
@@ -58,6 +60,7 @@ enum Change {
 struct Args {
     help: bool,
     self_test: bool,
+    replace: bool,
     sound: Option<String>,
     save: Option<String>,
     changes: Vec<Change>,
@@ -89,6 +92,10 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
             }
             "--self-test" => {
                 out.self_test = true;
+                continue;
+            }
+            "--replace" => {
+                out.replace = true;
                 continue;
             }
             "--save" => {
@@ -131,7 +138,7 @@ fn main() {
             let patch = changed(patch, &sound, &args.changes);
             tell(&sound, &patch);
             match &args.save {
-                Some(path) => save(Arc::new(sound), patch, path)?,
+                Some(path) => save(Arc::new(sound), patch, path, args.replace)?,
                 None => play(&Arc::new(sound), patch)?,
             }
             Ok(0)
@@ -229,7 +236,7 @@ fn play(sound: &Arc<Sound>, patch: Patch) -> Result<(), String> {
 }
 
 /// The tune once, and what rings after it.
-fn save(sound: Arc<Sound>, patch: Patch, path: &str) -> Result<(), String> {
+fn save(sound: Arc<Sound>, patch: Patch, path: &str, replace: bool) -> Result<(), String> {
     const BLOCK: usize = 256;
     let (mut renderer, mut control) = engine::offline(demo::RATE, BLOCK as u32)?;
     control.set_sound(sound, patch)?;
@@ -253,7 +260,7 @@ fn save(sound: Arc<Sound>, patch: Patch, path: &str) -> Result<(), String> {
     let rings = 1.0 + patch.release_ms / 1000.0;
     render((rings * f64::from(demo::RATE)) as usize);
     let bytes = encode_wav(&sides, demo::RATE, SampleFormat::I24).map_err(|e| format!("{e:?}"))?;
-    std::fs::write(path, bytes).map_err(|e| format!("could not write {path}: {e}"))?;
+    blueprint_testkit::save(path, replace, |file| file.write_all(&bytes))?;
     println!("saved {path}");
     Ok(())
 }

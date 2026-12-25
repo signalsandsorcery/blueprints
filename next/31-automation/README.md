@@ -52,6 +52,8 @@ cargo run --release -p automation -- --hand cutoff@4..8=300 --render hand.wav
 cargo run --release -p automation -- --self-test                   # no audio device needed
 ```
 
+A file that is there already is left alone; `--replace` writes over it.
+
 The loop has 16 beats: beat 0 is its beginning and beat 16 its end. `--point` takes a parameter, a beat, a value, and the
 line that leads on to the next point: `step`, `straight` or `bent`. `--hand` holds a parameter from one beat to another.
 `--help` lists the rest. A command that cannot be done says why and ends with the exit status 1: a value outside its

@@ -52,6 +52,8 @@ cargo run --release -p pedalboard -- chords --save out.wav                   # n
 cargo run --release -p pedalboard -- --self-test                             # no audio device needed
 ```
 
+A file that is there already is left alone; `--replace` writes over it.
+
 It plays on Windows, macOS and Linux through the system's default output device.
 
 ## Run it in a browser

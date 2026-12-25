@@ -50,6 +50,8 @@ cargo run --release -p clip-launcher -- --demo --tempo 97.3 --save song.wav   # 
 cargo run --release -p clip-launcher -- --self-test                     # no audio device needed
 ```
 
+A file that is there already is left alone; `--replace` writes over it, also as `save --replace <file>` while you play by hand.
+
 It plays on Windows, macOS and Linux through the system's default output device. By hand you type a press and Enter:
 
 | Press | What happens |

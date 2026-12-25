@@ -46,6 +46,7 @@ OPTIONS
                        (default acoustic)
   --bars <n>           bars to render with --render (default 4)
   --rate <hz>          sample rate for --render (default 48000)
+  --replace            write over a file that is there already
 
 COMMANDS WHILE PLAYING
   play, stop           start and stop the bar
@@ -68,6 +69,7 @@ COMMANDS WHILE PLAYING
 
 struct Args {
     self_test: bool,
+    replace: bool,
     help: bool,
     render: Option<String>,
     seconds: Option<f64>,
@@ -80,6 +82,7 @@ struct Args {
 fn parse_args(args: impl Iterator<Item = String>) -> Result<Args, String> {
     let mut out = Args {
         self_test: false,
+        replace: false,
         help: false,
         render: None,
         seconds: None,
@@ -100,6 +103,7 @@ fn parse_args(args: impl Iterator<Item = String>) -> Result<Args, String> {
         let mut value = |name: &str| args.next().ok_or_else(|| format!("{name} needs a value"));
         match arg.as_str() {
             "--self-test" => out.self_test = true,
+            "--replace" => out.replace = true,
             "--help" | "-h" => out.help = true,
             "--render" => out.render = Some(value("--render")?),
             "--seconds" => out.seconds = Some(number(&value("--seconds")?)?),
@@ -320,7 +324,7 @@ fn render(args: &Args, path: &str) -> Result<(), String> {
         scriptorium_codec::SampleFormat::I24,
     )
     .map_err(|e| format!("could not encode the WAV: {e:?}"))?;
-    std::fs::write(path, &bytes).map_err(|e| format!("could not write {path}: {e}"))?;
+    blueprint_testkit::save(path, args.replace, |file| file.write_all(&bytes))?;
 
     let stats = control.stats();
     println!(

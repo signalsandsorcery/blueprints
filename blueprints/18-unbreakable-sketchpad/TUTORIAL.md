@@ -275,7 +275,7 @@ scriptorium_codec::encode_wav(&[&sound], RATE, scriptorium_codec::SampleFormat::
 **Hear it.**
 
 ```sh
-cargo run --release -p unbreakable-sketchpad -- --tune step --line "3 a-d-g-k-g-d-a" --render step.wav
+cargo run --release -p unbreakable-sketchpad -- --tune step --line "3 a-d-g-k-g-d-a" --render step.wav --replace
 ```
 
 ## Where to go from here

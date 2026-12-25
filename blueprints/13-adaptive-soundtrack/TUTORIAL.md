@@ -210,7 +210,7 @@ let renderer = Offline::new(rate, 2, max_frames, process);
 **Hear it.** A walk through all places as a WAV file, written in a second or two:
 
 ```sh
-cargo run --release -p adaptive-soundtrack -- --render walk.wav
+cargo run --release -p adaptive-soundtrack -- --render walk.wav --replace
 ```
 
 ## Step 9: the loudspeaker

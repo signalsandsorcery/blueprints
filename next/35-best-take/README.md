@@ -53,6 +53,8 @@ cargo run --release -p best-take -- a.wav b.wav c.wav --use C 0 3.2 --use B 7.5 
 cargo run --release -p best-take -- --self-test                    # no audio device needed
 ```
 
+A file that is there already is left alone; `--replace` writes over it.
+
 In the page: swipe across a stretch of a take and it is heard from there. Drag a cut in the upper wave to move it, tap any
 wave to go to a place. `A`, `B` and `C` take that take from the place that is heard to the next cut, `Z` takes the last
 change back, and Space plays. Save WAV gives you the result.

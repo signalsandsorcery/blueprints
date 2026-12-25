@@ -2,6 +2,8 @@
 
 #![forbid(unsafe_code)]
 
+use std::io::Write;
+
 use scriptorium_codec::{SampleFormat, encode_wav};
 use tempo_track::engine;
 use tempo_track::loops::Loop;
@@ -24,6 +26,7 @@ OPTIONS
                                                 from 70 to 140; > after a tempo is a ramp to the next point
   --loop <file.wav>                             a drum loop of your own, WAV or AIFF, of 1, 2, 4, 8, 16 or 32 beats
   --rounds <n>                                  how often the eight bars go round (1 to 16)
+  --replace                                     write over a file that is there already
 
 The app itself is a web page: cargo run --release -p tempo-track-web
 ";
@@ -55,9 +58,11 @@ fn line(text: &str) -> Result<Song, String> {
 fn render(mut args: impl Iterator<Item = String>) -> Result<(), String> {
     let out = args.next().ok_or("render into which file?")?;
     let (mut song, mut drums, mut rounds) = (Song::demo(), None, 1u64);
+    let mut replace = false;
     while let Some(arg) = args.next() {
         let mut value = || args.next().ok_or(format!("{arg} needs a value"));
         match arg.as_str() {
+            "--replace" => replace = true,
             "--line" => song = line(&value()?)?,
             "--loop" => {
                 let path = value()?;
@@ -102,7 +107,7 @@ fn render(mut args: impl Iterator<Item = String>) -> Result<(), String> {
         })
         .collect();
     let bytes = encode_wav(&sides, rate, SampleFormat::I24).map_err(|e| e.to_string())?;
-    std::fs::write(&out, bytes).map_err(|e| format!("could not write {out}: {e}"))?;
+    blueprint_testkit::save(&out, replace, |file| file.write_all(&bytes))?;
     let stats = control.stats();
     println!(
         "{out}: {:.1} s at {rate} Hz, the loop at {:.1} beats a minute of its own, {} events late",

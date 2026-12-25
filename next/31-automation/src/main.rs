@@ -3,7 +3,7 @@
 
 #![forbid(unsafe_code)]
 
-use std::io::BufRead;
+use std::io::{BufRead, Write};
 use std::sync::mpsc;
 use std::time::Duration;
 
@@ -42,6 +42,7 @@ OPTIONS
   --hand <p@from..to=value> a hand holds a parameter from one beat to another, counted from the start:
                             --hand cutoff@4..6=300
   --rounds <n>              how often --render plays the loop (default 2)
+  --replace                 write over a file that is there already
 ";
 
 /// A hand on a knob: the parameter, the value, and the beats it takes it on and lets it go on.
@@ -57,6 +58,7 @@ struct Held {
 struct Args {
     help: bool,
     self_test: bool,
+    replace: bool,
     play: bool,
     render: Option<String>,
     rounds: u64,
@@ -125,6 +127,7 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
     let mut out = Args {
         help: false,
         self_test: false,
+        replace: false,
         play: false,
         render: None,
         rounds: 2,
@@ -136,6 +139,7 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
         match arg.as_str() {
             "--help" | "-h" => out.help = true,
             "--self-test" => out.self_test = true,
+            "--replace" => out.replace = true,
             "--play" => out.play = true,
             "--render" => out.render = Some(value()?),
             "--flat" => out.song = Song::flat(),
@@ -291,7 +295,7 @@ fn render(args: &Args, path: &str) -> Result<(), String> {
     let sides = blueprint_testkit::deinterleave(&all[2 * start as usize..], 2);
     let bytes = scriptorium_codec::encode_wav(&sides, RATE, scriptorium_codec::SampleFormat::I24)
         .map_err(|e| format!("could not encode the WAV: {e:?}"))?;
-    std::fs::write(path, bytes).map_err(|e| format!("could not write {path}: {e}"))?;
+    blueprint_testkit::save(path, args.replace, |file| file.write_all(&bytes))?;
     let loudest = blueprint_testkit::peak(&all);
     println!(
         "{path}: {:.1} s, the loudest sample is {:.1} dB",

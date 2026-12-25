@@ -46,6 +46,8 @@ cargo run --release -p mixer -- --render mix.wav                # write it to a 
 cargo run --release -p mixer -- --self-test                     # no audio device needed
 ```
 
+A file that is there already is left alone; `--replace` writes over it.
+
 ## Run it in a browser
 
 [`web/`](web/) is the same engine in a web page: eight strips and the master, each with a fader and a meter, and Undo.

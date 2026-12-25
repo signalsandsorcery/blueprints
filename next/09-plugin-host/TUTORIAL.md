@@ -71,7 +71,7 @@ ScanClass::Vst3(c) => (
 **See it.** A file with several plug-ins lists them; `--number` chooses:
 
 ```sh
-cargo run --release --locked -p plugin-host -- --host <summoner-host> <plug-in.vst3> --number 1 --render phrase.wav
+cargo run --release --locked -p plugin-host -- --host <summoner-host> <plug-in.vst3> --number 1 --render phrase.wav --replace
 ```
 
 ## Step 4: settings, and a small agreement
@@ -246,7 +246,7 @@ let bytes = scriptorium_codec::encode_wav(&[&sound.left, &sound.right], rate, fo
 **Hear it.** Open `phrase.wav` in any player:
 
 ```sh
-cargo run --release --locked -p plugin-host -- --host <summoner-host> <plug-in.vst3> --render phrase.wav
+cargo run --release --locked -p plugin-host -- --host <summoner-host> <plug-in.vst3> --render phrase.wav --replace
 ```
 
 ## Step 12: how loud was it

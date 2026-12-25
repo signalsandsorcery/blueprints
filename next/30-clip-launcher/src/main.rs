@@ -3,7 +3,7 @@
 
 #![forbid(unsafe_code)]
 
-use std::io::BufRead;
+use std::io::{BufRead, Write};
 use std::sync::{Arc, mpsc};
 use std::time::Duration;
 
@@ -32,6 +32,7 @@ USAGE
 OPTIONS
   --tempo <beats a minute>            40 to 240; 112 if you say nothing
   --save <file.wav>                   with --demo or --play: write it to a 24-bit WAV file, with no audio device
+  --replace                           write over a file that is there already
 
 PRESSES
   2    start scene 2                  c2   start one clip: track C, scene 2
@@ -47,6 +48,7 @@ save <file.wav> writes what you have played, q ends.";
 struct Args {
     help: bool,
     self_test: bool,
+    replace: bool,
     tempo: Option<f64>,
     play: Option<String>,
     save: Option<String>,
@@ -59,6 +61,7 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
         match arg.as_str() {
             "--help" | "-h" => out.help = true,
             "--self-test" => out.self_test = true,
+            "--replace" => out.replace = true,
             "--demo" => out.play = Some(DEMO.into()),
             "--play" => out.play = Some(value()?),
             "--save" => out.save = Some(value()?),
@@ -93,7 +96,13 @@ fn main() {
             match (&args.play, &args.save) {
                 (Some(text), Some(path)) => {
                     let set = Arc::new(loops::set(RATE, tempo)?);
-                    save(&set, &Performance::read(text, set.clock())?, 0, path)?;
+                    save(
+                        &set,
+                        &Performance::read(text, set.clock())?,
+                        0,
+                        path,
+                        args.replace,
+                    )?;
                 }
                 (text, _) => play(tempo, text.as_deref())?,
             }
@@ -105,9 +114,15 @@ fn main() {
     }));
 }
 
-fn save(set: &Arc<Set>, played: &Performance, now: u64, path: &str) -> Result<(), String> {
+fn save(
+    set: &Arc<Set>,
+    played: &Performance,
+    now: u64,
+    path: &str,
+    replace: bool,
+) -> Result<(), String> {
     let bytes = performance::wav(set, played, now, SampleFormat::I24)?;
-    std::fs::write(path, bytes).map_err(|e| format!("could not write {path}: {e}"))?;
+    blueprint_testkit::save(path, replace, |file| file.write_all(&bytes))?;
     println!("saved {path}");
     Ok(())
 }
@@ -284,7 +299,11 @@ fn by_hand(playing: &mut Playing, line: &str) -> bool {
     }
     if let Some(path) = line.strip_prefix("save ") {
         let now = playing.control.now();
-        if let Err(error) = save(&playing.set, &playing.played, now, path.trim()) {
+        let (path, replace) = match path.trim().strip_prefix("--replace ") {
+            Some(path) => (path.trim(), true),
+            None => (path.trim(), false),
+        };
+        if let Err(error) = save(&playing.set, &playing.played, now, path, replace) {
             println!("{error}");
         }
     }

@@ -3,7 +3,7 @@
 
 #![forbid(unsafe_code)]
 
-use std::io::BufRead;
+use std::io::{BufRead, Write};
 use std::sync::mpsc;
 use std::time::Duration;
 
@@ -32,6 +32,7 @@ USAGE
 
 OPTIONS
   --tempo <beats a minute>  60 to 200; 97 if you say nothing
+  --replace                 write over a file that is there already
 ";
 
 const BY_HAND: &str = "\
@@ -46,6 +47,7 @@ A phrase plays from the next bar on: 16 letters a bar, 1 to 8 a pad, - holds it,
 struct Args {
     help: bool,
     self_test: bool,
+    replace: bool,
     demo: bool,
     tempo: Option<f64>,
     save: Option<String>,
@@ -58,6 +60,7 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
         match arg.as_str() {
             "--help" | "-h" => out.help = true,
             "--self-test" => out.self_test = true,
+            "--replace" => out.replace = true,
             "--demo" => out.demo = true,
             "--save" => out.save = Some(value()?),
             "--tempo" => {
@@ -87,7 +90,7 @@ fn main() {
             let tempo = args.tempo.unwrap_or(TEMPO);
             if let Some(path) = &args.save {
                 let bytes = demo::wav(tempo, SampleFormat::I24)?;
-                std::fs::write(path, bytes).map_err(|e| format!("could not write {path}: {e}"))?;
+                blueprint_testkit::save(path, args.replace, |file| file.write_all(&bytes))?;
                 println!("saved {path}");
             } else {
                 play(tempo, args.demo)?;

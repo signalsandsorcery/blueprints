@@ -49,6 +49,8 @@ cargo run --release -p count-in-recorder -- --render clicks.wav   # no audio dev
 cargo run --release -p count-in-recorder -- --self-test           # no audio device needed
 ```
 
+A file that is there already is left alone; `--replace` writes over it.
+
 The clicks play through the system's default output, on Windows, macOS and Linux. **Changed:** the app used to record the
 default input at once. Starting a program should not record anybody, so it now counts in over a made-up input and says so;
 with `--microphone` it does what it did.
