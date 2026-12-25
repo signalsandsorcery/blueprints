@@ -78,6 +78,7 @@ async function theFiles() {
   });
   await openFiles(huge);
   check('a file of 3 GB opens, and only its header is read', tracks[0]?.name === 'huge 0' && most <= 65536, `${$('read').textContent}; at most ${most} bytes at once`);
+  await checkDropped();
 }
 
 async function together() {

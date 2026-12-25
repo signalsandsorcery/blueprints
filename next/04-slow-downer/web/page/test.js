@@ -98,6 +98,7 @@ async function thePage() {
   const huge = hugeFile('huge.wav');
   await openFile(huge);
   checkHuge(huge, $('status').textContent);
+  await checkDropped();
 
   setSpeed(50);
   press1(' ');

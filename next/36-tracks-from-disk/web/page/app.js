@@ -326,13 +326,8 @@ function typed(event) {
 }
 document.addEventListener('keydown', typed);
 document.addEventListener('keyup', typed);
-addEventListener('dragover', (event) => { event.preventDefault(); $('drop').hidden = false; });
-addEventListener('dragleave', (event) => { if (!event.relatedTarget) $('drop').hidden = true; });
-addEventListener('drop', (event) => {
-  event.preventDefault();
-  $('drop').hidden = true;
-  openFiles(event.dataTransfer.files);
-});
+// Files can be dragged onto the page. The shared part shows #drop meanwhile, and lets words and links be.
+dropFiles(openFiles);
 
 // Something to hear at once: 24 tracks of an hour, which are made up while they are read.
 const openDemo = () => openTracks(Array.from({ length: desk.open_demo() }, (_, n) => fromDemo(n)));

@@ -89,6 +89,7 @@ async function thePage() {
   const huge = hugeFile('huge.wav');
   await openFile(huge);
   checkHuge(huge, $('status').textContent);
+  await checkDropped();
 
   keys.scrollIntoView({ block: 'center' });
   const [white, black] = [60, 61].map((key) => drawnKeys()[key - KEYS.low].getBoundingClientRect().width);

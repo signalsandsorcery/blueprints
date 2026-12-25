@@ -81,12 +81,8 @@ $('save').onclick = () => {
   const length = desk.save_file(mine.tempo);
   if (!length) return say('There are no notes to save yet.');
   shown.file = new Uint8Array(desk.memory.buffer, desk.file(), length).slice();
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(new Blob([shown.file], { type: 'audio/midi' }));
-  link.download = 'play-it-in.mid';
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
-  return say(`Saved the notes that sound as ${link.download}`);
+  saveFile(new Blob([shown.file], { type: 'audio/midi' }), 'play-it-in.mid');
+  return say('Saved the notes that sound as play-it-in.mid');
 };
 
 // Something at the desk is different: show it, and tell the engine.

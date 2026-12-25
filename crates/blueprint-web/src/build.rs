@@ -20,14 +20,24 @@
 //! Every page ends with the same line: a link to the other examples and one to its own tutorial. No page writes it
 //! itself. [`page`] puts it in, and its looks are in `page/more.css`.
 //!
-//! A page whose `app.js` names `fileBytes` reads files. It gets `page/file.js`, which asks a file's size before its bytes, and
-//! its test gets `page/file-test.js`. That is so for a page without sound, too.
+//! Some shared scripts are only for the pages whose `app.js` calls their function, also for a page without sound:
+//! `fileBytes()` is in `page/file.js` and asks a file's size before its bytes, `dropFiles()` is in `page/drop.js` and takes
+//! files that are dragged onto the page, and `saveFile()` is in `page/save.js` and gives a person a file. The tests of the
+//! first two come with them.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::{env, fs};
 
 const TARGET: &str = "wasm32-unknown-unknown";
+
+/// The shared scripts that a page gets when its `app.js` calls their function: the call, the script, and what `test.html`
+/// gets with it.
+const BY_CALL: [(&str, &str, Option<&str>); 3] = [
+    ("fileBytes(", "file.js", Some("file-test.js")),
+    ("dropFiles(", "drop.js", Some("drop-test.js")),
+    ("saveFile(", "save.js", None),
+];
 
 /// Where the page shows the README's section "The formula".
 const FORMULA: &str = "<!-- the formula -->";
@@ -84,7 +94,7 @@ fn run(web: &Path, library: &str, name: &str, quiet: Option<&[&str]>) -> Result<
         None => {
             let app = both("sound.js", "app.js")?;
             let own = text(web, "app.js")?;
-            let widgets = match own.contains("Glyphwork") {
+            let widgets = match code(&own).any(|line| line.contains("Glyphwork")) {
                 true => widgets(&own, &parts(shared)?, &text(shared, "glyphwork.js")?)?,
                 false => text(shared, "slider.js")?,
             };
@@ -104,13 +114,14 @@ fn run(web: &Path, library: &str, name: &str, quiet: Option<&[&str]>) -> Result<
         }
     };
 
-    let (app, tests) = match text(web, "app.js")?.contains("fileBytes(") {
-        true => (
-            format!("{}\n{app}", text(shared, "file.js")?),
-            format!("\n{}{tests}", text(shared, "file-test.js")?),
-        ),
-        false => (app, tests),
-    };
+    let own = text(web, "app.js")?;
+    let (mut app, mut tests) = (app, tests);
+    for (_, script, test) in BY_CALL.iter().filter(|(call, ..)| own.contains(call)) {
+        app = format!("{}\n{app}", text(shared, script)?);
+        if let Some(test) = test {
+            tests = format!("\n{}{tests}", text(shared, test)?);
+        }
+    }
 
     let shell = match shell.contains(FORMULA) {
         true => put(&shell, FORMULA, &formula(web)?)?,
@@ -189,13 +200,16 @@ fn widgets(app: &str, parts: &[String], whole: &str) -> Result<String, String> {
     Ok(texts.join("\n"))
 }
 
+/// The lines of a script that are not comment. A page may name `Glyphwork` in a comment and use the slider that every page has.
+fn code(app: &str) -> impl Iterator<Item = &str> {
+    app.lines()
+        .filter(|line| !line.trim_start().starts_with("//"))
+}
+
 /// Whether [`named`] sees everything that a script does with `Glyphwork`. A script that hands it on, or calls it something
 /// else, can take a widget from it that nobody sees here. Lines of comment do not count.
 fn by_name_alone(app: &str) -> bool {
-    let mut code = app
-        .lines()
-        .filter(|line| !line.trim_start().starts_with("//"));
-    code.all(|line| {
+    code(app).all(|line| {
         line.match_indices("Glyphwork").all(|(at, name)| {
             let (before, after) = (&line[..at], &line[at + name.len()..]);
             after.starts_with('.') || (before.ends_with("} = ") && after.starts_with(';'))
@@ -867,6 +881,28 @@ mod tests {
     }
 
     #[test]
+    fn a_script_that_a_page_gets_by_a_call_has_that_function() {
+        let shared = Path::new(env!("CARGO_MANIFEST_DIR")).join("page");
+        for (call, script, test) in BY_CALL {
+            let text = fs::read_to_string(shared.join(script)).unwrap();
+            assert!(text.contains(&format!("function {call}")), "{script}");
+            // The first thing in it says how a page comes to have it.
+            let name = call.trim_end_matches('(');
+            assert!(
+                text.lines()
+                    .next()
+                    .unwrap()
+                    .contains(&format!("names {name}()")),
+                "{script}"
+            );
+            assert!(
+                test.is_none_or(|test| shared.join(test).is_file()),
+                "{script}"
+            );
+        }
+    }
+
+    #[test]
     fn a_page_gets_the_widgets_that_it_names() {
         let shared = Path::new(env!("CARGO_MANIFEST_DIR"));
         let parts = parts(shared).unwrap();
@@ -905,6 +941,9 @@ mod tests {
             page("// Glyphwork's widgets\nuse(Glyphwork);").unwrap(),
             whole
         );
+        // A comment alone takes nothing.
+        let said = "// The slider is Glyphwork's.\n  // Glyphwork, too\nbindSlider(a);";
+        assert_eq!(code(said).collect::<Vec<_>>(), ["bindSlider(a);"]);
         // What is taken by a way that the build cannot follow could be any of them.
         for app in [
             "Glyphwork.bindKnob(a);\nconst all = Glyphwork;\nall.bindMeter(b);",

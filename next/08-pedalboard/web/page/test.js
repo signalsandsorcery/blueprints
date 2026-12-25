@@ -153,6 +153,7 @@ async function byHand() {
   const huge = hugeFile('huge.wav');
   await openFile(huge);
   checkHuge(huge, $('status').textContent);
+  await checkDropped();
   startOver();
   takeDemo(2);
 }

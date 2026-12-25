@@ -248,13 +248,8 @@ $('chooser').onchange = () => {
   $('chooser').value = '';
 };
 $('own').onclick = () => { if (desk.loop_own()) take(); };
-addEventListener('dragover', (event) => { event.preventDefault(); $('drop').hidden = false; });
-addEventListener('dragleave', (event) => { if (!event.relatedTarget) $('drop').hidden = true; });
-addEventListener('drop', (event) => {
-  event.preventDefault();
-  $('drop').hidden = true;
-  openFile(event.dataTransfer.files[0]);
-});
+// Files can be dragged onto the page. The shared part shows #drop meanwhile, and lets words and links be.
+dropFiles(([file]) => openFile(file));
 
 document.addEventListener('keydown', (event) => {
   const { key, target } = event;

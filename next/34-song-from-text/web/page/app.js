@@ -480,12 +480,9 @@ $('over').onclick = () => {
 };
 
 $('save').onclick = () => {
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(new Blob([made.song], { type: 'application/vnd.sasplay' }));
-  link.download = `${made.name.toLowerCase().replaceAll(' ', '-')}.sasplay`;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
-  say(`Saved as ${link.download}`);
+  const as = `${made.name.toLowerCase().replaceAll(' ', '-')}.sasplay`;
+  saveFile(new Blob([made.song], { type: 'application/vnd.sasplay' }), as);
+  say(`Saved as ${as}`);
 };
 
 document.addEventListener('keydown', (event) => {

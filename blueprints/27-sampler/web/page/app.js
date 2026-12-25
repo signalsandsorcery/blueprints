@@ -176,7 +176,7 @@ const noteName = (key) => `${NOTES[key % 12]}${Math.floor(key / 12) - 1}`;
 
 // The keys are Glyphwork's. They go down under fingers, with the letters A to K, Z and X, and with the arrows and Enter.
 // How hard a key is struck is 1 to 127, as in MIDI.
-const { bindSlider, bindKeyboard } = Glyphwork;
+const { bindSlider, bindKeyboard, bindLine } = Glyphwork;
 const KEYS = { low: 36, high: 96 };
 let holding = false;
 const keyboard = bindKeyboard($('keyboard'), {
@@ -303,23 +303,17 @@ function overTheJoin(around) {
     out[n] = last[n] * (1 - mix) + (mix ? samplesOf(start - away, 1)[0] * mix : 0);
   }
   out.set(samplesOf(start, out.length - before), before);
-  return { out, join: before };
+  return out;
 }
 
+// Glyphwork's line, as loud as it can be shown. As much is heard before the join as after it, so it is in the middle.
+const joinLine = bindLine($('joinCanvas'), { low: -1.1, high: 1.1, marks: [0.5] });
 function paintJoin() {
   $('join').classList.toggle('none', !patch[LOOPING]);
   if (!patch[LOOPING]) return;
-  const { context, width, height, scale } = sized($('joinCanvas'));
-  if (!width) return;
-  const { out, join } = overTheJoin(Math.round(rate * 0.012));
+  const out = overTheJoin(Math.round(rate * 0.012));
   const most = out.reduce((all, x) => Math.max(all, Math.abs(x)), 0.01);
-  context.strokeStyle = GREEN;
-  context.lineWidth = 1.6 * scale;
-  context.beginPath();
-  out.forEach((sample, n) => context.lineTo((n / (out.length - 1)) * width, height / 2 - (sample / most) * (height / 2 - 5 * scale)));
-  context.stroke();
-  context.fillStyle = '#ffffff66';
-  context.fillRect((join / (out.length - 1)) * width, 0, scale, height);
+  joinLine.show(out.map((sample) => sample / most));
 }
 
 const inSeconds = (at, digits = 3) => (at / rate).toFixed(digits);
@@ -473,14 +467,9 @@ $('chooser').onchange = () => {
 };
 document.addEventListener('keydown', space);
 document.addEventListener('keyup', space);
-addEventListener('dragover', (event) => { event.preventDefault(); $('drop').hidden = false; });
-addEventListener('dragleave', (event) => { if (!event.relatedTarget) $('drop').hidden = true; });
-addEventListener('drop', (event) => {
-  event.preventDefault();
-  $('drop').hidden = true;
-  openFile(event.dataTransfer.files[0]);
-});
-new ResizeObserver(() => { paint(); paintJoin(); }).observe(canvas);
+// Files can be dragged onto the page. The shared part shows #drop meanwhile, and lets words and links be.
+dropFiles(([file]) => openFile(file));
+new ResizeObserver(paint).observe(canvas);
 
 takeDemo(0);
 say('Play the keys, or drop a sound of your own.');

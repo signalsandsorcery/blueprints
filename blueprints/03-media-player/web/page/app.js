@@ -498,13 +498,8 @@ $('chooser').onchange = () => {
 };
 document.addEventListener('keydown', typed);
 document.addEventListener('keyup', typed);
-addEventListener('dragover', (event) => { event.preventDefault(); $('drop').hidden = false; });
-addEventListener('dragleave', (event) => { if (!event.relatedTarget) $('drop').hidden = true; });
-addEventListener('drop', (event) => {
-  event.preventDefault();
-  $('drop').hidden = true;
-  add([...event.dataTransfer.files]);
-});
+// Files can be dragged onto the page. The shared part shows #drop meanwhile, and lets words and links be.
+dropFiles(add);
 
 showVolume();
 showSwitches();

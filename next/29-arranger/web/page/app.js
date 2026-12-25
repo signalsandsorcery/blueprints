@@ -114,13 +114,7 @@ function placeSound(sound, track, at = here()) {
 
 async function wavFile(bits) {
   if (!desk.save(bits)) throw new Error('it could not be written');
-  const parts = [];
-  let since = performance.now();
-  do {
-    parts.push(new Uint8Array(desk.memory.buffer, desk.saved(), desk.saved_bytes()).slice());
-    if (performance.now() - since > 12) { await breathe(); since = performance.now(); }
-  } while (desk.save_piece());
-  return new Blob(parts, { type: 'audio/wav' });
+  return wavInPieces(desk);
 }
 
 async function save() {
@@ -129,14 +123,10 @@ async function save() {
   busy = true;
   const saved = version;
   try {
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(await wavFile(24));
-    link.download = 'arrangement.wav';
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+    saveFile(await wavFile(24), 'arrangement.wav');
     if (version === saved) unsaved = false;
     const down = -20 * Math.log10(desk.saved_gain());
-    say(`Saved as ${link.download}${down ? `. It was too loud for a file, so all of it is ${down.toFixed(1)} dB lower` : ''}`);
+    say(`Saved as arrangement.wav${down ? `. It was too loud for a file, so all of it is ${down.toFixed(1)} dB lower` : ''}`);
   } catch (error) {
     say(`Not saved: ${error.message}`);
   } finally {
@@ -723,14 +713,11 @@ $('chooser').onchange = () => {
 };
 document.addEventListener('keydown', typed);
 document.addEventListener('keyup', typed);
-addEventListener('dragover', (event) => { event.preventDefault(); $('drop').hidden = false; });
-addEventListener('dragleave', (event) => { if (!event.relatedTarget) $('drop').hidden = true; });
-addEventListener('drop', (event) => {
-  event.preventDefault();
-  $('drop').hidden = true;
+// Files can be dragged onto the page. The shared part shows #drop meanwhile, and lets words and links be.
+dropFiles((files, event) => {
   // Onto a track, or anywhere else: then it goes to the line.
   const on = canvas.contains(event.target) ? pointed(event) : {};
-  addFiles([...event.dataTransfer.files], on.track, on.frame);
+  addFiles(files, on.track, on.frame);
 });
 addEventListener('beforeunload', (event) => { if (unsaved) event.preventDefault(); });
 new ResizeObserver(paint).observe(canvas);

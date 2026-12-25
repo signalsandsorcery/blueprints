@@ -10,7 +10,8 @@
 //! - `page/glyphwork/`, a file for each of Glyphwork's widgets, for a page that names `Glyphwork`: it gets those that it
 //!   names, in place of the slider alone. `page/glyphwork.js` is all of it, for a page that uses more than the widgets.
 //!   They are copies that nobody edits, see `page/glyphwork.from`.
-//! - `page/file.js`, for a page that opens a person's files: it asks a file's size before its bytes.
+//! - `page/file.js`, for a page that opens a person's files: it asks a file's size before its bytes. `page/drop.js` takes
+//!   files that are dragged onto the page, and `page/save.js` gives a person one. A page has them by calling them.
 
 #[cfg(not(target_family = "wasm"))]
 pub mod build;

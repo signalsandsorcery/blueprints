@@ -297,6 +297,7 @@ async function onThePage() {
   const huge = hugeFile('huge.wav');
   await openFile(huge);
   checkHuge(huge, $('status').textContent);
+  await checkDropped();
   $('own').click();
   check('and the built-in loop comes back', about.beats === 8 && drums === null && $('own').disabled, $('about').textContent);
 

@@ -95,11 +95,7 @@ const isKept = () => kept.has(String(plan()));
 function save() {
   const length = desk.save_file();
   if (!length) return say('These notes cannot be saved.');
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(new Blob([new Uint8Array(desk.memory.buffer, desk.file(), length).slice()], { type: 'audio/midi' }));
-  link.download = fileName;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+  saveFile(new Blob([new Uint8Array(desk.memory.buffer, desk.file(), length).slice()], { type: 'audio/midi' }), fileName);
   kept.add(String(plan()));
   return say(`${count(desk.notes())} saved as ${fileName}`);
 }
@@ -289,15 +285,8 @@ $('file').onchange = () => {
   if (file) openFile(file);
   $('file').value = ''; // so that the same file can be chosen again
 };
-const holdsFile = ({ dataTransfer }) => dataTransfer?.types.includes('Files');
-for (const type of ['dragenter', 'dragover', 'dragleave', 'drop']) {
-  document.addEventListener(type, (event) => {
-    if (!holdsFile(event)) return;
-    event.preventDefault(); // or the browser leaves the page for the file
-    document.body.classList.toggle('dropping', type === 'dragenter' || type === 'dragover');
-    if (type === 'drop' && event.dataTransfer.files[0]) openFile(event.dataTransfer.files[0]);
-  });
-}
+// A file can be dragged onto the page. The shared part says when one is over it, and lets words and links be.
+dropFiles(([file]) => openFile(file), (over) => document.body.classList.toggle('dropping', over));
 $('undo').onclick = () => history('undo');
 $('redo').onclick = () => history('redo');
 $('remove').onclick = remove;

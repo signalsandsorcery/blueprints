@@ -69,6 +69,7 @@ async function checks() {
   const huge = hugeFile('huge.sasplay');
   await take(huge);
   checkHuge(huge, `${said()} ${report}`.replace(/\s+/g, ' '));
+  checkDragged(() => $('drop').classList.contains('over'));
 
   // Two at once: the page shows the last one.
   inspect('slow.sasplay', song);

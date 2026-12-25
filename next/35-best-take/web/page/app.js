@@ -313,12 +313,8 @@ function wavFile() {
 }
 $('save').onclick = () => {
   try {
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(wavFile());
-    link.download = 'best-take.wav';
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
-    say(`Saved as ${link.download}`);
+    saveFile(wavFile(), 'best-take.wav');
+    say('Saved as best-take.wav');
   } catch (error) {
     say(`Not saved: ${error.message}`);
   }
@@ -334,13 +330,8 @@ $('chooser').onchange = async () => {
 };
 document.addEventListener('keydown', typed);
 document.addEventListener('keyup', typed);
-addEventListener('dragover', (event) => { event.preventDefault(); $('drop').hidden = false; });
-addEventListener('dragleave', (event) => { if (!event.relatedTarget) $('drop').hidden = true; });
-addEventListener('drop', (event) => {
-  event.preventDefault();
-  $('drop').hidden = true;
-  openFiles(event.dataTransfer.files);
-});
+// Files can be dragged onto the page. The shared part shows #drop meanwhile, and lets words and links be.
+dropFiles(openFiles);
 
 // Something to choose from at once. It is made here, by the same module.
 if (desk.open_demo()) {
