@@ -52,7 +52,8 @@ function open() {
       }
     };
     node.onprocessorerror = () => say('The sound stopped. Reload the page to start it again.');
-    live = { context, node, volume };
+    const mine = live = { context, node, volume };
+    context.onstatechange = () => heldBack(mine);
     // The page may have changed while the engine started.
     for (const message of first()) node.port.postMessage(message);
     return live;
@@ -91,11 +92,30 @@ document.addEventListener('visibilitychange', async () => {
   letGo();
 });
 
+// A call or another app can also stop the sound under somebody's eyes. Then ask for it again, and if it does not come, say why nothing is
+// heard. The engine keeps all it has: the browser may start it again a minute later.
+let saidHeld = false;
+async function heldBack(was) {
+  if (document.hidden || live !== was) return; // a hidden page is asked when it is looked at
+  if (was.context.state === 'running') {
+    if (saidHeld) say('');
+    saidHeld = false;
+  } else if (playing) {
+    was.context.resume();
+    await new Promise((done) => setTimeout(done, 400));
+    if (document.hidden || live !== was || was.context.state === 'running') return;
+    saidHeld = true;
+    say('The browser holds the sound back. It goes on when the browser lets it.');
+  }
+}
+
 // Give the sound back to the browser. The next press makes a new one.
 function letGo() {
   live.node.port.onmessage = null;
   live.context.close();
   sound = live = context = undefined;
+  if (saidHeld) say('');
+  saidHeld = false;
   coming = [];
   readings = [];
   move(-1);
