@@ -58,6 +58,19 @@ fn exists(path: &Path) -> String {
     format!("{} exists; --replace writes over it", path.display())
 }
 
+fn failed(path: &Path, why: &dyn Display) -> String {
+    format!("could not write {}: {why}", path.display())
+}
+
+/// Why the system made no file. What is there says more than the error: with a folder of that name in the way Unix says that
+/// the name is taken, and Windows that access is denied.
+fn not_made(path: &Path, replace: bool, error: &io::Error) -> String {
+    if !replace && path.symlink_metadata().is_ok() {
+        return exists(path);
+    }
+    failed(path, error)
+}
+
 /// Writes a file, and never over one that is there unless `replace` says so: a name typed twice must not cost a song.
 ///
 /// It does not look first and write then: the system itself makes the file or refuses, so that another program cannot come in
@@ -69,7 +82,7 @@ pub fn save<E: Display>(
     write: impl FnOnce(&mut File) -> Result<(), E>,
 ) -> Result<(), String> {
     let path = path.as_ref();
-    let failed = |why: &dyn Display| format!("could not write {}: {why}", path.display());
+    let failed = |why: &dyn Display| failed(path, why);
     // Where a link leads, so that the link stays one.
     let place = fs::canonicalize(path).unwrap_or_else(|_| path.into());
     let (file, new): (io::Result<File>, Option<PathBuf>) = match place.metadata() {
@@ -87,10 +100,7 @@ pub fn save<E: Display>(
         Ok(_) => (File::options().write(true).open(&place), None),
         Err(_) => (File::create_new(&place), Some(place.clone())),
     };
-    let mut file = file.map_err(|e| match e.kind() {
-        io::ErrorKind::AlreadyExists if !replace => exists(path),
-        _ => failed(&e),
-    })?;
+    let mut file = file.map_err(|e| not_made(path, replace, &e))?;
     let written = write(&mut file).map_err(|e| failed(&e));
     drop(file);
     let Some(new) = new else { return written };
@@ -571,6 +581,19 @@ mod tests {
         assert_eq!(there(), "the second");
         assert_eq!(may_write(folder.join("new.wav"), false), Ok(()));
 
+        // Whatever the system calls it: what is in the way is named, and only then.
+        for kind in [
+            io::ErrorKind::AlreadyExists,
+            io::ErrorKind::PermissionDenied,
+        ] {
+            let said = |path: &Path, replace| not_made(path, replace, &kind.into());
+            assert!(said(&folder, false).ends_with(": it is a folder"));
+            assert!(said(&song, false).ends_with("song.wav exists; --replace writes over it"));
+            for (path, replace) in [(&song, true), (&folder.join("free.wav"), false)] {
+                assert_eq!(said(path, replace), failed(path, &io::Error::from(kind)));
+            }
+        }
+
         // A folder is not written over, whatever is said.
         let inner = folder.join("songs");
         fs::create_dir(&inner).unwrap();
@@ -594,11 +617,21 @@ mod tests {
             assert_eq!(there(), "the third");
             fs::remove_file(&link).unwrap();
         }
+        // One that is write-protected is there like any other, and stays with --replace too.
         let mut protected = fs::metadata(&song).unwrap().permissions();
         let before = protected.clone();
         protected.set_readonly(true);
         fs::set_permissions(&song, protected).unwrap();
-        put("the fourth", true).unwrap_err();
+        let error = put("the fourth", false).unwrap_err();
+        assert!(
+            error.ends_with("song.wav exists; --replace writes over it"),
+            "{error}"
+        );
+        let error = put("the fourth", true).unwrap_err();
+        assert!(
+            error.ends_with("song.wav: it is write-protected"),
+            "{error}"
+        );
         fs::set_permissions(&song, before).unwrap();
         assert_ne!(there(), "the fourth");
         assert_eq!(fs::read_dir(&folder).unwrap().count(), 1, "nothing is left");
