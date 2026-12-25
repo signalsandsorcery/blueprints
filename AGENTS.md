@@ -45,4 +45,5 @@ in a browser and press the button.
 5. Add a row to the table in the root README.
 6. A web page is a crate of its own in `web/` with a folder `page/`. `crates/blueprint-web` builds it into one HTML file
    and has the parts every page needs: starting the sound, running an engine in a worklet, and the clock of what is heard.
+   A page that calls `fileBytes()`, `dropFiles()` or `saveFile()` gets the part for reading, taking or giving a file.
    Put `<!-- the formula -->` into its `index.html` where the README's formula goes.

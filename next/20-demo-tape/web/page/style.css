@@ -59,11 +59,11 @@ h1 { margin: 0; font-size: 1.3rem; font-weight: 600; letter-spacing: -.01em; }
 [hidden] { display: none !important; }
 :disabled { opacity: .45; cursor: default; }
 
-.slide { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 0 8px; min-width: 0; }
-.slide label { color: var(--quiet); font-size: .9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.slide { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 8px; min-width: 0; }
+.slide label { color: var(--quiet); font-size: .9rem; }
 .slide output { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .slide small { color: var(--quiet); }
-.slide input { grid-column: 1 / -1; appearance: none; -webkit-appearance: none; width: 100%; height: 32px; margin: 0; background: none; cursor: pointer; touch-action: pan-y; }
+.slide input { appearance: none; -webkit-appearance: none; width: 100%; height: 32px; margin: 0; background: none; cursor: pointer; touch-action: pan-y; }
 .slide input::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, #aab4bf var(--fill), #0c0e11 var(--fill)); }
 .slide input::-moz-range-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, #aab4bf var(--fill), #0c0e11 var(--fill)); }
 .slide input::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -6px; border-radius: 50%; background: #e4e7ea; }
@@ -144,11 +144,8 @@ kbd { font: inherit; color: var(--text); padding: 1px 6px; border-radius: 4px; b
   .made tr:first-child { display: none; }
   .made td { display: block; padding: 1px 0; border: 0; }
 }
-@media (forced-colors: active) {
-  .switches [aria-pressed=true] { outline: 3px solid; }
-}
 /* On its side a phone has little height. */
-@media (max-width: 960px) and (max-height: 500px) and (orientation: landscape) {
+@media (min-width: 480px) and (max-width: 960px) and (max-height: 500px) and (orientation: landscape) {
   body { padding: 0; display: block; }
   .machine { border: 0; border-radius: 0; padding: 8px 12px; }
   header .play { width: 48px; height: 48px; }
@@ -164,4 +161,4 @@ kbd { font: inherit; color: var(--text); padding: 1px 6px; border-radius: 4px; b
   .lanes { gap: 4px; }
   .mix { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 6px; }
 }
-@media (max-width: 720px) and (max-height: 500px) and (orientation: landscape) { #sourceText { display: none; } }
+@media (min-width: 480px) and (max-width: 720px) and (max-height: 500px) and (orientation: landscape) { #sourceText { display: none; } }

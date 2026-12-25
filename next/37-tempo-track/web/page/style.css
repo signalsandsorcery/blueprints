@@ -134,6 +134,3 @@ kbd { font: inherit; color: var(--text); padding: 1px 6px; border-radius: 4px; b
   .tools { flex-wrap: wrap; justify-content: space-between; gap: 8px; }
   .grid { margin-left: 0; }
 }
-@media (forced-colors: active) {
-  .switches [aria-pressed=true] { outline: 3px solid; }
-}

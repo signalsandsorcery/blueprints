@@ -1,4 +1,4 @@
-/* Glyphwork 0.1.0, MIT, https://github.com/signalsandsorcery/glyphwork-audio-ui. Built by scripts/build.mjs from sources d339b1dee1a7e132b3e2a703f19d7e60f9218b9c126e30ac4a0ac53b81461e85 */
+/* Glyphwork 0.1.0, MIT, https://github.com/signalsandsorcery/glyphwork-audio-ui. Built by scripts/build.mjs from sources c2f9d68af92a2b1d19cc862d77d2deeb206e646ab65346878742b8b4bb102b58 */
 var Glyphwork = Object.assign(Glyphwork || {}, (() => {
 "use strict";
 const scale = (() => {

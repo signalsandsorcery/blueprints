@@ -183,6 +183,7 @@ async function files() {
   const huge = hugeFile('huge.mid');
   await openFile(huge);
   checkHuge(huge, $('status').textContent);
+  checkDragged(() => document.body.classList.contains('dropping'));
   check('the page and the engine take the same size', desk.file_room(MOST_BYTES) > 0 && desk.file_room(MOST_BYTES + 1) === 0, `${MOST_BYTES} bytes`);
 
   // Twenty bars with a note each.

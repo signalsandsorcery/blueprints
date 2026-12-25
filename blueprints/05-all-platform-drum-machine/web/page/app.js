@@ -207,20 +207,11 @@ function show() {
   }
   if (cursor.step >= steps) { cursor.step = steps - 1; rove(); }
 
-  dial('tempo', pattern.tempo, 'bpm');
-  dial('swing', pattern.swing, '%');
+  for (const id of ['tempo', 'swing']) dials[id].show(pattern[id]);
   for (const button of $('meter').children) button.ariaPressed = button.dataset.meter === pattern.meter;
   for (const button of $('beats').children) button.ariaPressed = same(STYLES[button.textContent].beat, pattern);
   for (const button of $('kits').children) button.ariaPressed = `${KITS[button.textContent]}` === `${sounds}`;
   $('undo').disabled = !before.length;
-}
-
-function dial(id, value, unit) {
-  const input = $(id);
-  input.value = value;
-  input.style.setProperty('--at', `${(100 * (value - input.min)) / (input.max - input.min)}%`);
-  $(`${id}Text`).replaceChildren(`${value} `, make('small', '', {}, unit));
-  input.setAttribute('aria-valuetext', `${value} ${unit}`);
 }
 
 // Before the beat or the sounds change.
@@ -370,22 +361,21 @@ function key(event) {
   buttonAt(to).focus();
 }
 
+// The sliders are Glyphwork's: each writes its value beside it, for a screen reader too. All of one drag has the same `id`, so
+// it is one change for Undo.
+const drags = (id) => (value) => change(() => { pattern[id] = value; }, id);
+const dials = {
+  tempo: bindSlider($('tempo'), $('tempoText'), { unit: 'bpm', onInput: drags('tempo') }),
+  swing: bindSlider($('swing'), $('swingText'), { unit: '%', onInput: drags('swing') }),
+  volume: bindSlider($('volume'), $('volumeText'), { unit: '%', home: 80, onInput: (value) => { store.set('volume', value); setLevel(); } }),
+};
+dials.volume.show(store.get('volume') ?? 80);
 build();
 show();
 rove();
-$('volume').value = store.get('volume') ?? 80;
-dial('volume', $('volume').value, '%');
 
 $('play').onclick = toggle;
-for (const id of ['tempo', 'swing']) {
-  $(id).oninput = () => change(() => { pattern[id] = +$(id).value; }, id);
-  $(id).onchange = () => { dragged = undefined; }; // let go
-}
-$('volume').oninput = () => {
-  dial('volume', $('volume').value, '%');
-  store.set('volume', $('volume').value);
-  setLevel();
-};
+for (const id of ['tempo', 'swing']) $(id).onchange = () => { dragged = undefined; }; // let go
 for (const button of $('meter').children) {
   button.onclick = () => change(() => { pattern.meter = button.dataset.meter; });
 }

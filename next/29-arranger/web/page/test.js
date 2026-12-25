@@ -91,6 +91,7 @@ async function thePage() {
   const huge = hugeFile('huge.wav');
   await addFiles([huge], 0, 0);
   checkHuge(huge, $('status').textContent);
+  await checkDropped();
   await addFiles([wavOf('other rate.wav', wave(1, 100).subarray(0, 22050), 22050)], 1, 0);
   check('one at another sample rate is brought to this one', Math.abs(clips[1].frames - RATE) < 2, `22050 frames at 22 050 Hz became ${clips[1].frames}`);
   key('Delete');

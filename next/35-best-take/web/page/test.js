@@ -108,6 +108,7 @@ async function thePage() {
   const huge = hugeFile('huge.wav');
   await openFiles([huge]);
   checkHuge(huge, $('status').textContent);
+  await checkDropped();
 
   pressKey(' ');
   await until(() => moving);
@@ -154,6 +155,10 @@ async function thePage() {
   check('one step for Undo too', words() === there, words());
   pressKey('z');
   check('and so is the swipe', plan.length === 1 && $('undo').disabled, words());
+  // With Alt and an arrow some browsers go back a page, and the takes would be gone with it.
+  const back = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'ArrowLeft', altKey: true });
+  waves[0].dispatchEvent(back);
+  check('without a cut Alt and an arrow do nothing, and the browser does not get them', back.defaultPrevented && plan.length === 1 && names.length === 2, words());
 
   pressKey(' ');
   const still = await until(() => !moving && loud() < 1e-4);

@@ -177,6 +177,25 @@ async function inAnotherTab(work) {
   }
 }
 
+// The browser stops the sound while somebody looks at the page. It comes back when it is asked for. Where it does not, the page says so
+// as long as that lasts.
+async function heldBackAndBack() {
+  if (!playing) $('play').click();
+  const { context: mine } = await open();
+  const until = async (what) => { for (let n = 0; n < 150 && !what(); n++) await new Promise((done) => setTimeout(done, 20)); return what(); };
+  await until(() => mine.state === 'running' && mine.currentTime > 0.2);
+  await mine.suspend();
+  check('a sound that the browser stopped is asked for again', await until(() => mine.state === 'running') && playing, mine.state);
+  mine.resume = async () => {};
+  await mine.suspend();
+  const told = await until(() => /holds the sound back/.test($('status').textContent));
+  check('and if it does not come, the page says why nothing is heard', told && live?.context === mine, $('status').textContent);
+  delete mine.resume;
+  await mine.resume();
+  check('it goes on where it was, and the words go', await until(() => mine.state === 'running' && !/holds the sound/.test($('status').textContent)) && live.context === mine, mine.state);
+  $('play').click();
+}
+
 // `change()` changes something just before the page is hidden, and `is(message)` says whether a message tells of it.
 async function aChangeBeforeHiding(change, is) {
   const { node: { port } } = await open();
@@ -272,8 +291,8 @@ async function afterALock() {
   const { context: stuck } = await open();
   $('play').click();
   await sleep(300);
+  stuck.resume = () => new Promise(() => {}); // first of all: the page asks as soon as the sound stops
   await stuck.suspend();
-  stuck.resume = () => new Promise(() => {});
   document.dispatchEvent(new Event('visibilitychange'));
   await sleep(600);
   check('after a lock the page shows that it stopped', !playing && lit === -1, `playing ${playing}, light ${lit}`);

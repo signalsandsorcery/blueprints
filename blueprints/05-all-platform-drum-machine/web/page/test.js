@@ -367,4 +367,5 @@ async function checks() {
   await aChangeBeforeHiding(() => setDial('tempo', 90), ({ pattern }) => pattern?.tempo === 90);
   await lightOnTheGrid();
   await stopWhileItStarts();
+  await heldBackAndBack();
 }

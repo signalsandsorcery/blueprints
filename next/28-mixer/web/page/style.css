@@ -134,6 +134,3 @@ kbd { font: inherit; color: var(--text); padding: 1px 6px; border-radius: 4px; b
   (min-width: 732px) and (max-width: 757px), (min-width: 840px) and (max-width: 860px) { .strip:not(.master) { width: 108px; } }
 /* So narrow is a page that somebody has enlarged: one of the eight and the master do not fit beside each other. */
 @media (max-width: 280px) { .master { position: static; } }
-@media (forced-colors: active) {
-  .switches [aria-pressed=true] { outline: 3px solid; }
-}

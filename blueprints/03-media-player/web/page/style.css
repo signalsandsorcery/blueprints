@@ -39,7 +39,7 @@ h2 { margin: 0; min-width: 0; font-size: 1.55rem; font-weight: 600; letter-spaci
 .kind { display: flex; justify-content: space-between; gap: 16px; min-height: 1.4em; margin: 8px 0 0; color: var(--quiet); font-size: .9rem; font-variant-numeric: tabular-nums; }
 #stretch { color: #8db4ee; }
 
-.desk { display: flex; align-items: center; gap: 10px; margin: 14px 0 20px; }
+.desk { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 14px 0 20px; }
 .desk .switches { margin: 0 20px; }
 .play {
   flex: none; width: 64px; height: 64px; border-radius: 50%; background: linear-gradient(#323943, #232830);
@@ -57,12 +57,12 @@ h2 { margin: 0; min-width: 0; font-size: 1.55rem; font-weight: 600; letter-spaci
 .step:hover { background: #262c34; }
 :disabled { opacity: .4; cursor: default; }
 
-.dial { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 6px; align-items: baseline; }
-.dial label { color: var(--quiet); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dial { flex: 1 1 130px; min-width: 0; display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 6px; align-items: baseline; }
+.dial label { color: var(--quiet); }
 .dial output { white-space: nowrap; font-size: 1.3rem; font-weight: 500; font-variant-numeric: tabular-nums; }
 .dial output small { font-size: .8rem; font-weight: 400; color: var(--quiet); }
 .dial input {
-  grid-column: 1 / -1; width: 100%; height: 28px; margin: 0; background: none; cursor: pointer;
+  width: 100%; height: 28px; margin: 0; background: none; cursor: pointer;
   appearance: none; -webkit-appearance: none; touch-action: pan-y;
 }
 .dial input::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, #aab4bf var(--at), #0c0e11 var(--at)); }
@@ -147,7 +147,7 @@ kbd { font: inherit; color: var(--text); padding: 1px 6px; border-radius: 4px; b
 /* Higher for a finger, in the same room. */
 @media (pointer: coarse) { .dial input { height: 44px; margin: -8px 0; } }
 /* On its side a phone has little height. */
-@media (max-width: 960px) and (max-height: 500px) and (orientation: landscape) {
+@media (min-width: 480px) and (max-width: 960px) and (max-height: 500px) and (orientation: landscape) {
   header, header .switches { flex-wrap: nowrap; }
   .machine > header .switches { flex: none; margin-left: auto; }
   header #status { order: 0; flex: 0 1 auto; }
@@ -161,5 +161,5 @@ kbd { font: inherit; color: var(--text); padding: 1px 6px; border-radius: 4px; b
   .desk .dial { grid-column: 1 / -1; margin: 0; }
 }
 @media (forced-colors: active) {
-  .file[aria-current], .switches [aria-pressed=true] { outline: 3px solid; }
+  .file[aria-current] { outline: 3px solid; }
 }

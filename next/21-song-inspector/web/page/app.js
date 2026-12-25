@@ -234,16 +234,8 @@ $('file').onchange = () => {
   take($('file').files[0]);
   $('file').value = ''; // so that the same file can be chosen again
 };
-addEventListener('dragover', (event) => {
-  event.preventDefault();
-  $('drop').classList.add('over');
-});
-addEventListener('dragleave', (event) => { if (!event.relatedTarget) $('drop').classList.remove('over'); });
-addEventListener('drop', (event) => {
-  event.preventDefault();
-  $('drop').classList.remove('over');
-  take(event.dataTransfer.files[0]);
-});
+// A song can be dragged onto the page. The shared part says when one is over it, and lets words and links be.
+dropFiles(([file]) => take(file), (over) => $('drop').classList.toggle('over', over));
 $('example').onclick = () => inspect('example.sasplay', bytesOf('song-file'));
 $('damaged').onclick = () => {
   const bytes = bytesOf('song-file');

@@ -75,13 +75,7 @@ async function openFile(file) {
 // The whole edit as a WAV file, made in pieces.
 async function wavFile(bits) {
   if (!desk.save(bits)) throw new Error('it could not be written');
-  const parts = [];
-  let since = performance.now();
-  do {
-    parts.push(new Uint8Array(desk.memory.buffer, desk.saved(), desk.saved_bytes()).slice());
-    if (performance.now() - since > 12) { await breathe(); since = performance.now(); }
-  } while (desk.save_piece());
-  return new Blob(parts, { type: 'audio/wav' });
+  return wavInPieces(desk);
 }
 
 async function save() {
@@ -89,13 +83,10 @@ async function save() {
   busy = true;
   const edits = desk.edits_done();
   try {
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(await wavFile(+$('bits').value));
-    link.download = `${name.replace(/( edited)?\.\w+$/, '')} edited.wav`;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+    const as = `${name.replace(/( edited)?\.\w+$/, '')} edited.wav`;
+    saveFile(await wavFile(+$('bits').value), as);
     savedAt = edits;
-    say(`Saved as ${link.download}`);
+    say(`Saved as ${as}`);
   } catch (error) {
     say(`Not saved: ${error.message}`);
   } finally {
@@ -578,13 +569,8 @@ $('chooser').onchange = () => {
 document.addEventListener('keydown', typed, true);
 document.addEventListener('keyup', typed, true);
 addEventListener('beforeunload', (event) => { if (desk.edits_done() !== savedAt) event.preventDefault(); });
-addEventListener('dragover', (event) => { event.preventDefault(); $('drop').hidden = false; });
-addEventListener('dragleave', (event) => { if (!event.relatedTarget) $('drop').hidden = true; });
-addEventListener('drop', (event) => {
-  event.preventDefault();
-  $('drop').hidden = true;
-  openFile(event.dataTransfer.files[0]);
-});
+// Files can be dragged onto the page. The shared part shows #drop meanwhile, and lets words and links be.
+dropFiles(([file]) => openFile(file));
 new ResizeObserver(paint).observe($('ruler'));
 
 showVolume();

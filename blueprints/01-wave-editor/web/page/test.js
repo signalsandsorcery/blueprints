@@ -203,6 +203,7 @@ async function thePage() {
   const huge = hugeFile('huge.wav');
   await openFile(huge);
   checkHuge(huge, $('status').textContent);
+  await checkDropped();
   key(' ');
   await until(() => moving);
   key(' ');

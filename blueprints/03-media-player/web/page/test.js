@@ -86,6 +86,7 @@ async function thePage() {
   const huge = hugeFile('huge.wav');
   await add([huge]);
   checkHuge(huge, $('status').textContent);
+  await checkDropped();
 
   key(' ');
   const plays = await until(() => moving);

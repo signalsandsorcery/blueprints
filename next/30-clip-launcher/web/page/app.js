@@ -239,13 +239,7 @@ const heardUpTo = () => (playing && live ? Math.max(0, heardFrame(live) - ahead)
 
 async function wavFile(bits) {
   if (!desk.save(heardUpTo(), bits)) throw new Error(written());
-  const parts = [];
-  let since = performance.now();
-  do {
-    parts.push(new Uint8Array(desk.memory.buffer, desk.saved(), desk.saved_bytes()).slice());
-    if (performance.now() - since > 12) { await sleepFor(0); since = performance.now(); }
-  } while (desk.save_piece());
-  return new Blob(parts, { type: 'audio/wav' });
+  return wavInPieces(desk);
 }
 
 let saving = false;
@@ -253,12 +247,8 @@ async function save() {
   if (saving) return;
   saving = true;
   try {
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(await wavFile(24));
-    link.download = 'clips.wav';
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
-    say(`Saved what you played as ${link.download}`);
+    saveFile(await wavFile(24), 'clips.wav');
+    say('Saved what you played as clips.wav');
   } catch (error) {
     say(`Not saved: ${error.message}`);
   } finally {
