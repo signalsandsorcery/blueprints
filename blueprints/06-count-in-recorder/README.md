@@ -6,6 +6,7 @@ from Signals & Sorcery crates on crates.io.
 
 - A click on every beat, a higher one on the first beat of each bar.
 - 30 to 300 beats per minute, 1 to 12 beats a bar, 0 to 4 bars of count-in, 1 to 64 bars recorded.
+- **No microphone is opened unless you ask:** by itself it records a made-up input that sings. `--microphone` takes yours.
 - The input level, ten times a second, while it counts in and records.
 - The take lined up with the output, written as a 24-bit WAV file if you ask for one.
 - Every input frame is accounted for. Frames that did not arrive are counted, laid down as silence of the same
@@ -41,16 +42,19 @@ To build it step by step, read the [tutorial](TUTORIAL.md).
 From the repository root (see the [root README](../../README.md) for what to install):
 
 ```sh
-cargo run --release -p count-in-recorder                          # count in one bar, record two, report
-cargo run --release -p count-in-recorder -- --tempo 96 --bars 4 --out take.wav
+cargo run --release -p count-in-recorder                          # count in one bar, record two of a made-up input, report
+cargo run --release -p count-in-recorder -- --microphone          # the same with your default input
+cargo run --release -p count-in-recorder -- --microphone --tempo 96 --bars 4 --out take.wav
 cargo run --release -p count-in-recorder -- --render clicks.wav   # no audio device needed
 cargo run --release -p count-in-recorder -- --self-test           # no audio device needed
 ```
 
-It uses the system's default input and output devices, on Windows, macOS and Linux.
+The clicks play through the system's default output, on Windows, macOS and Linux. **Changed:** the app used to record the
+default input at once. Starting a program should not record anybody, so it now counts in over a made-up input and says so;
+with `--microphone` it does what it did.
 
 While it runs it prints a level line every 100 ms (`count-in 3/4`, then `recording 1.4/4.0 s`, each with the input's
-peak and RMS in dBFS). At the end it reports what happened. From a real run (Windows 11, built-in sound card):
+peak and RMS in dBFS). At the end it reports what happened. From a real run with a microphone (Windows 11, built-in sound card):
 
 ```text
 input: 442 calls, 0 frames dropped (the app's ring was full), 0 frames lost (the device), 0 clock jumps; output: 431 calls
@@ -112,7 +116,7 @@ different periods (256 and 480 frames), count frames from unrelated numbers, sta
 latencies, so nothing lines up by accident.
 
 **Its role among the blueprints:** this one tests the join between two devices, one that plays and one that records, each with a
-clock and a delay of its own. No other blueprint opens an input. **The deliberate break** is under Aligned take: a take one
+clock and a delay of its own. No other blueprint in this folder records. **The deliberate break** is under Aligned take: a take one
 frame late has to be noticed.
 
 | Scenario | What it proves |
@@ -124,6 +128,7 @@ frame late has to be noticed.
 | Capture times | A backend that gives each input call's capture time is used directly. The take is exact. |
 | Input overrun | The control thread stops reading for 1.6 s and the ring overflows. Every dropped frame is counted and named as this app's, the gap is silent, and the rest of the take equals the click track, in place. |
 | Frames the device lost | The device loses a call and says so. The gap is counted, named as the device's, and everything else stays in place. |
+| Made-up input | What is recorded without `--microphone`: it sings, and arrives as a microphone would. |
 | Allocations | Two seconds of counting in and recording, both callbacks and the control side, allocate nothing. |
 | Callback cost | What one call of each callback costs, through `aethergate`'s runner. |
 

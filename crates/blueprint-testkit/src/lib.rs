@@ -11,6 +11,8 @@
 #![forbid(unsafe_code)]
 
 pub mod docs;
+#[cfg(feature = "made-up-input")]
+pub mod made_up_input;
 
 use std::fmt::Debug;
 use std::ops::Range;

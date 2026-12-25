@@ -19,6 +19,7 @@ use aethergate::runner::Runner;
 use aethergate::{DeviceId, Direction, Granted, IoTime, Offline, SampleFormat};
 use blueprint_testkit::{
     AllocWatch, Outcome, Report, check_fingerprint, check_identical, check_same, check_silent,
+    made_up_input,
 };
 
 use crate::click::{Clicks, Grid, Settings};
@@ -33,7 +34,7 @@ type Scenario = fn(&mut Report) -> Result<(), String>;
 
 /// Run every scenario and return the report. Print it with [`Report::render`]; exit with [`Report::exit_code`].
 pub fn run() -> Report {
-    let scenarios: [(&str, Scenario); 9] = [
+    let scenarios: [(&str, Scenario); 10] = [
         ("click track", click_track),
         ("block sizes", block_sizes),
         ("aligned take", aligned_take),
@@ -41,6 +42,7 @@ pub fn run() -> Report {
         ("capture times", capture_times),
         ("input overrun", input_overrun),
         ("frames the device lost", device_lost),
+        ("made-up input", made_up_input),
         ("allocations", allocations),
         ("callback cost", callback_cost),
     ];
@@ -534,6 +536,45 @@ fn device_lost(report: &mut Report) -> Result<(), String> {
         ),
     );
     around_gaps(report, name, &sim, &a, &take);
+    Ok(())
+}
+
+/// What the app records when nobody asked for the microphone, on its own thread and in real time.
+fn made_up_input(report: &mut Report) -> Result<(), String> {
+    let (_player, capture, ends) = engine::parts(settings(), TimeSource::Host);
+    let given = made_up_input::granted(RATE);
+    let out = Granted::new(
+        DeviceId("not opened".into()),
+        Direction::Output,
+        RATE,
+        256,
+        2,
+        SampleFormat::F32,
+    );
+    let mut rec = Recorder::new(
+        settings(),
+        ends,
+        StreamFacts::output(&out),
+        StreamFacts::input(&given, true),
+    )?;
+    let input = made_up_input::open(Box::new(capture), RATE).map_err(|e| e.to_string())?;
+    let since = Instant::now();
+    let mut loudest = 0.0f32;
+    // The tone's highest level is a quarter of full scale, at the start of each of its seconds.
+    while loudest < 0.2 && since.elapsed().as_secs() < 10 {
+        std::thread::sleep(std::time::Duration::from_millis(10));
+        rec.pump();
+        loudest = loudest.max(rec.level().0);
+    }
+    input.close();
+    report.check(
+        "made-up input: it sings, and arrives as a microphone would",
+        if (0.2..=0.25).contains(&loudest) {
+            Ok(format!("peak {loudest:.3}"))
+        } else {
+            Err(format!("peak {loudest:.3}, and not 0.2 to 0.25"))
+        },
+    );
     Ok(())
 }
 
