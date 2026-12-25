@@ -77,6 +77,12 @@ kbd { font: inherit; padding: 1px 6px; border-radius: 5px; border: 1px solid var
 .made a { color: var(--text); }
 .made code { font-size: .92em; }
 
+/* On a phone the three cells of a row stand below one another. */
+@media (max-width: 760px) {
+  .made tr { display: block; padding: 10px 0; border-top: 1px solid var(--edge); }
+  .made tr:first-child { display: none; }
+  .made :is(th, td) { display: block; padding: 1px 0; border: 0; }
+}
 @media (max-width: 760px) {
   body { padding: 10px; }
   .machine { padding: 16px 14px; }

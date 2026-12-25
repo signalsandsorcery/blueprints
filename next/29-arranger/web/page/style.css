@@ -125,7 +125,8 @@ kbd { font: inherit; color: var(--text); padding: 1px 6px; border-radius: 4px; b
   .machine { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; border: 0; border-radius: 0; box-shadow: none; padding: 14px 12px 0; }
   #status { order: 1; flex: 1 0 100%; text-align: left; }
   #status:empty { display: none; }
-  .sounds { flex-wrap: nowrap; overflow-x: auto; margin: 14px -12px 10px; padding: 0 12px; scrollbar-width: none; }
+  /* One line that a finger moves sideways. It fades where it goes on, and what is last has room to come out of that. */
+  .sounds { flex-wrap: nowrap; overflow-x: auto; margin: 14px -12px 10px; padding: 0 64px 0 12px; scrollbar-width: none; mask-image: linear-gradient(90deg, #000 calc(100% - 64px), transparent); }
   .sounds button { flex: none; min-height: 40px; touch-action: pan-x; }
   .timeline { flex: none; height: 300px; }
   .tools { gap: 10px; border: 0; }

@@ -129,6 +129,11 @@ kbd { font: inherit; color: var(--text); padding: 1px 6px; border-radius: 4px; b
   .made tr:first-child { display: none; }
   .made td { display: block; padding: 1px 0; border: 0; }
 }
+/* A phone held upright has no room for all of them in one line, and nobody would look for the grid beside the screen. */
+@media (max-width: 460px) {
+  .tools { flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+  .grid { margin-left: 0; }
+}
 @media (forced-colors: active) {
   .switches [aria-pressed=true] { outline: 3px solid; }
 }
