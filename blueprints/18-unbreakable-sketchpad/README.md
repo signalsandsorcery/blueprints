@@ -47,6 +47,8 @@ cargo run --release -p unbreakable-sketchpad -- --render tune.wav
 cargo run --release -p unbreakable-sketchpad -- --self-test
 ```
 
+A file that is there already is left alone; `--replace` writes over it.
+
 The tune is in the folder `my-tune`; `--tune <folder>` takes another. While it plays, type a line and press Enter:
 
 | Line | What it does |

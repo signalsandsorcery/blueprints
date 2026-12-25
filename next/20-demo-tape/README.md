@@ -48,13 +48,15 @@ From the folder [`next/`](../) (see the [root README](../../README.md) for what 
 ```sh
 cargo run --release -p demo-tape                                       # say what is on the tape
 cargo run --release -p demo-tape -- --melody --save tape.wav           # the test melody as take A, saved with the beat
-cargo run --release -p demo-tape -- --take a.wav --take b.wav --choose A --level -3 --pan 0.5 --save tape.wav
+cargo run --release -p demo-tape -- --take a.wav --take b.wav --choose A --level -3 --pan 0.5 --save tape.wav --replace
 cargo run --release -p demo-tape -- --melody --beat -48 --save melody.wav    # the take alone: at -48 the beat is silent
 cargo run --release -p demo-tape -- --melody --play                    # round and round until Enter
-cargo run --release -p demo-tape -- --record take.wav --save tape.wav  # count in, record four bars of an input that sings, write both files
-cargo run --release -p demo-tape -- --record take.wav --microphone     # the same with your default input
+cargo run --release -p demo-tape -- --record take.wav --save tape.wav --replace  # count in, record four bars of an input that sings, write both files
+cargo run --release -p demo-tape -- --record take.wav --replace --microphone  # the same with your default input
 cargo run --release -p demo-tape -- --self-test                        # no audio device needed
 ```
+
+A file that is there already is left alone; `--replace` writes over it.
 
 A take is one channel and as long as the four bars: 10 seconds at 96 beats a minute. Of a file its first channel is
 taken, from its first frame on; that frame is the downbeat. A shorter file leaves the rest silent, and of a longer one

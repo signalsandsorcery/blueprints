@@ -50,6 +50,8 @@ cargo run --release -p looper -- --tempo 120 --save loop.wav # that performance 
 cargo run --release -p looper -- --self-test                 # no audio device needed
 ```
 
+A file that is there already is left alone; `--replace` writes over it.
+
 It plays on Windows, macOS and Linux through the system's default output device. By hand you type a line and Enter:
 
 | Line | What happens |

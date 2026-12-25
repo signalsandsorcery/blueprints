@@ -56,9 +56,11 @@ From the repository root (see the [root README](../../README.md) for what to ins
 ```sh
 cargo run --release -p adaptive-soundtrack                          # walk about in a terminal
 cargo run --release -p adaptive-soundtrack -- --render walk.wav     # a walk through all places; no audio device needed
-cargo run --release -p adaptive-soundtrack -- --tour "keep:9 camp:12 camp:10!" --render walk.wav
+cargo run --release -p adaptive-soundtrack -- --tour "keep:9 camp:12 camp:10!" --render walk.wav --replace
 cargo run --release -p adaptive-soundtrack -- --self-test           # no audio device needed
 ```
+
+A file that is there already is left alone; `--replace` writes over it.
 
 While it plays, type a letter and Enter: `c`, `f`, `r` and `k` walk to the camp, the forest, the ravine and the keep, `w`
 wakes the wolf or calls it off, `p` pauses, `q` quits. In a tour each word is a place and how many seconds you stay, and `!`

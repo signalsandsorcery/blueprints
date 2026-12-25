@@ -52,6 +52,8 @@ cargo run --release -p tracks-from-disk -- --at 10:00 --for 20 --render part.wav
 cargo run --release -p tracks-from-disk -- --self-test                            # no audio device needed
 ```
 
+A file that is there already is left alone; `--replace` writes over it.
+
 While it plays, type a time and Enter, such as `42:10`, and it goes there. `m 3` mutes track 3 or lets it be heard again, `p`
 stops and plays, `q` quits. The files must have one sample rate, and the device must have it too; `--render` takes any from 8 to
 192 kHz.

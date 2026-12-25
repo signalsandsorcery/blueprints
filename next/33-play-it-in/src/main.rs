@@ -4,6 +4,7 @@
 //! many frames after the start, and it is heard a fixed wait later. So the same strokes give the same notes at every
 //! run, whatever the wait and the size of the calls.
 
+use std::io::Write;
 use std::process::ExitCode;
 
 use aethergate::align::StreamFacts;
@@ -46,6 +47,7 @@ OPTIONS
   --offset <ms>     take every stroke this much earlier, for what a device does not say, up to 1000 either way
   --save <file>     write the notes that sound as a MIDI file
   --wav <file>      write two rounds as sound, 24 bits: the beat and the notes
+  --replace         write over a file that is there already
   --self-test       run the self-test and leave with 0 if every check passed
   --help            this text";
 
@@ -76,6 +78,7 @@ struct Args {
     save: Option<String>,
     wav: Option<String>,
     self_test: bool,
+    replace: bool,
     help: bool,
 }
 
@@ -110,6 +113,7 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
         save: None,
         wav: None,
         self_test: false,
+        replace: false,
         help: false,
     };
     while let Some(arg) = args.next() {
@@ -161,6 +165,7 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
             "--save" => out.save = Some(value()?),
             "--wav" => out.wav = Some(value()?),
             "--self-test" => out.self_test = true,
+            "--replace" => out.replace = true,
             "--help" | "-h" => out.help = true,
             other => return Err(format!("unknown option {other}; see --help")),
         }
@@ -428,15 +433,15 @@ fn run(args: &Args) -> Result<(), String> {
     let (mut session, document) = play_in(args, &strokes)?;
     let view = describe(args, &document, strokes.len())?;
     if let Some(path) = &args.save {
-        let file = midi::save(&view, args.tempo).ok_or("these notes cannot be written")?;
-        std::fs::write(path, file).map_err(|e| format!("could not write {path}: {e}"))?;
+        let bytes = midi::save(&view, args.tempo).ok_or("these notes cannot be written")?;
+        blueprint_testkit::save(path, args.replace, |file| file.write_all(&bytes))?;
         println!("{path}: the notes that sound, as a MIDI file");
     }
     if let Some(path) = &args.wav {
         let (left, right) = sound(&mut session, &view)?;
         let bytes = encode_wav(&[&left, &right], RATE, scriptorium_codec::SampleFormat::I24)
             .map_err(|e| format!("could not encode the WAV: {e:?}"))?;
-        std::fs::write(path, bytes).map_err(|e| format!("could not write {path}: {e}"))?;
+        blueprint_testkit::save(path, args.replace, |file| file.write_all(&bytes))?;
         println!(
             "{path}: two rounds, the beat and the notes, {:.1} s",
             left.len() as f64 / f64::from(RATE)

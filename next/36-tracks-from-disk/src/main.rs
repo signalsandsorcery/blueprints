@@ -3,7 +3,6 @@
 
 #![forbid(unsafe_code)]
 
-use std::fs::File;
 use std::io::{BufRead, BufWriter, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc;
@@ -36,6 +35,7 @@ files are taken, by name. Without files there is a song of 24 tracks and an hour
 OPTIONS
   --at <time>        begin here: seconds, or 59:30, or 1:02:30.5
   --for <seconds>    how much to render; 10 seconds if you do not say
+  --replace          write over a file that is there already
 
 WHILE IT PLAYS, type this and Enter
   59:30              go there
@@ -48,6 +48,7 @@ WHILE IT PLAYS, type this and Enter
 struct Args {
     help: bool,
     self_test: bool,
+    replace: bool,
     files: Vec<String>,
     render: Option<String>,
     at: f64,
@@ -75,6 +76,7 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
         match arg.as_str() {
             "--help" | "-h" => out.help = true,
             "--self-test" => out.self_test = true,
+            "--replace" => out.replace = true,
             "--render" => out.render = Some(value()?),
             "--at" => out.at = time(&value()?)?,
             "--for" => out.long = Some(time(&value()?)?),
@@ -198,40 +200,42 @@ fn render<B: Source>(args: &Args, tracks: Vec<Track<B>>, path: &str) -> Result<(
     let mut left = frame(&control, seconds).min(control.frames() - begin) as usize;
     // What comes before the place is its rise, and it belongs to it.
     left += control.edge();
-    let problem = |e: std::io::Error| format!("could not write {path}: {e}");
     let mut wav =
         WavStream::new(2, control.rate(), SampleFormat::I24).map_err(|e| e.to_string())?;
-    let mut file = BufWriter::new(File::create(path).map_err(problem)?);
-    file.write_all(wav.header().as_bytes()).map_err(problem)?;
     let mut block = [0.0; 2 * STEP];
     let mut sides = [[0.0; STEP]; 2];
     let mut bytes = vec![0; STEP * wav.bytes_per_frame()];
     let (mut begun, mut peak) = (false, 0.0_f32);
-    while left > 0 {
-        // Here nobody waits for the sound, so the sound waits for the disk.
-        feeding.catch_up()?;
-        renderer.render(&mut block);
-        while let Some(report) = control.report() {
-            begun |= report.plays;
+    blueprint_testkit::save(path, args.replace, |file| {
+        let problem = |e: std::io::Error| e.to_string();
+        let mut file = BufWriter::new(file);
+        file.write_all(wav.header().as_bytes()).map_err(problem)?;
+        while left > 0 {
+            // Here nobody waits for the sound, so the sound waits for the disk.
+            feeding.catch_up()?;
+            renderer.render(&mut block);
+            while let Some(report) = control.report() {
+                begun |= report.plays;
+            }
+            if !begun {
+                continue;
+            }
+            for (n, pair) in block.as_chunks::<2>().0.iter().enumerate() {
+                (sides[0][n], sides[1][n]) = (pair[0], pair[1]);
+                peak = peak.max(pair[0].abs()).max(pair[1].abs());
+            }
+            let frames = left.min(STEP);
+            let part = [&sides[0][..frames], &sides[1][..frames]];
+            let size = wav.encode(&part, &mut bytes).map_err(|e| e.to_string())?;
+            file.write_all(&bytes[..size]).map_err(problem)?;
+            left -= frames;
         }
-        if !begun {
-            continue;
-        }
-        for (n, pair) in block.as_chunks::<2>().0.iter().enumerate() {
-            (sides[0][n], sides[1][n]) = (pair[0], pair[1]);
-            peak = peak.max(pair[0].abs()).max(pair[1].abs());
-        }
-        let frames = left.min(STEP);
-        let part = [&sides[0][..frames], &sides[1][..frames]];
-        let size = wav.encode(&part, &mut bytes).map_err(|e| e.to_string())?;
-        file.write_all(&bytes[..size]).map_err(problem)?;
-        left -= frames;
-    }
-    let (header, closing) = wav.finish();
-    file.write_all(closing).map_err(problem)?;
-    file.seek(SeekFrom::Start(0)).map_err(problem)?;
-    file.write_all(header.as_bytes()).map_err(problem)?;
-    file.flush().map_err(problem)?;
+        let (header, closing) = wav.finish();
+        file.write_all(closing).map_err(problem)?;
+        file.seek(SeekFrom::Start(0)).map_err(problem)?;
+        file.write_all(header.as_bytes()).map_err(problem)?;
+        file.flush().map_err(problem)
+    })?;
     if peak > 1.0 {
         println!("together the tracks are louder than a file can hold, and are cut off there");
     }
@@ -363,7 +367,7 @@ mod tests {
         let folder = std::env::temp_dir().join(format!("tracks-folder-{}", std::process::id()));
         std::fs::create_dir(&folder).unwrap();
         for name in ["b.WAV", "a.aiff", "notes.txt", "._b.WAV"] {
-            File::create(folder.join(name)).unwrap();
+            std::fs::File::create(folder.join(name)).unwrap();
         }
         let found = files(&[folder.to_string_lossy().into_owned()]);
         std::fs::remove_dir_all(&folder).unwrap();

@@ -13,6 +13,7 @@ The words used here: a **frame** is one sample of every channel, 48 000 of them 
 what plays one note. The **callback** is the function the audio device calls whenever it needs the next frames.
 
 Every command of part 1 writes a WAV file. To hear a step at once, put `--play` where it says `--render step.wav`.
+`--replace` lets it write over the file of the step before.
 
 ## Part 1: the voice
 
@@ -49,7 +50,7 @@ first program measures the difference: `cargo run -p cantrips-synth --example st
 
 ```sh
 cargo run --release -p build-your-own-synth -- --render step.wav --set cutoff=20000 --set sweep=0 --set sustain=1
-cargo run --release -p build-your-own-synth -- --render step.wav --set cutoff=20000 --set sweep=0 --set sustain=1 --set shape=pulse --set width=0.15
+cargo run --release -p build-your-own-synth -- --render step.wav --replace --set cutoff=20000 --set sweep=0 --set sustain=1 --set shape=pulse --set width=0.15
 ```
 
 ## Step 2: an envelope
@@ -79,7 +80,7 @@ let level = self.env.tick();
 **Hear it.** A slow attack and a long release turn the same saw into a pad:
 
 ```sh
-cargo run --release -p build-your-own-synth -- --render step.wav --set attack=0.4 --set release=2 --set sustain=0.8
+cargo run --release -p build-your-own-synth -- --render step.wav --replace --set attack=0.4 --set release=2 --set sustain=0.8
 ```
 
 ## Step 3: a filter
@@ -101,9 +102,9 @@ let out = self.filter.tick(raw) * level * note.velocity * c[VOLUME];
 **Hear it.** Dark, then singing, then only what is above the cutoff:
 
 ```sh
-cargo run --release -p build-your-own-synth -- --render step.wav --set sweep=0 --set cutoff=300
-cargo run --release -p build-your-own-synth -- --render step.wav --set sweep=0 --set cutoff=700 --set resonance=12
-cargo run --release -p build-your-own-synth -- --render step.wav --set sweep=0 --set cutoff=2000 --set kind=high
+cargo run --release -p build-your-own-synth -- --render step.wav --replace --set sweep=0 --set cutoff=300
+cargo run --release -p build-your-own-synth -- --render step.wav --replace --set sweep=0 --set cutoff=700 --set resonance=12
+cargo run --release -p build-your-own-synth -- --render step.wav --replace --set sweep=0 --set cutoff=2000 --set kind=high
 ```
 
 ## Step 4: modulation
@@ -129,9 +130,9 @@ let cutoff = c[CUTOFF] * ratio(c[SWEEP] * level + c[WOBBLE] * sway);
 **Hear it.** A filter that opens five octaves with each note, then vibrato, then a slow wobble of the cutoff:
 
 ```sh
-cargo run --release -p build-your-own-synth -- --render step.wav --set cutoff=100 --set sweep=60 --set resonance=5
-cargo run --release -p build-your-own-synth -- --render step.wav --set vibrato=0.4
-cargo run --release -p build-your-own-synth -- --render step.wav --set sweep=0 --set wobble=20 --set lfo=1.5 --set resonance=6
+cargo run --release -p build-your-own-synth -- --render step.wav --replace --set cutoff=100 --set sweep=60 --set resonance=5
+cargo run --release -p build-your-own-synth -- --render step.wav --replace --set vibrato=0.4
+cargo run --release -p build-your-own-synth -- --render step.wav --replace --set sweep=0 --set wobble=20 --set lfo=1.5 --set resonance=6
 ```
 
 ## Step 5: voices
@@ -168,8 +169,8 @@ there and does not start the note again.
 **Hear it.** The chords of the tune, and then the same keys with one voice and a slow glide:
 
 ```sh
-cargo run --release -p build-your-own-synth -- --render step.wav
-cargo run --release -p build-your-own-synth -- --render step.wav --set voices=one --set glide=0.2
+cargo run --release -p build-your-own-synth -- --render step.wav --replace
+cargo run --release -p build-your-own-synth -- --render step.wav --replace --set voices=one --set glide=0.2
 ```
 
 ## Part 2: make it an app

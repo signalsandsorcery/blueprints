@@ -72,6 +72,8 @@ cargo run --release -p all-platform-drum-machine -- --render beat.wav  # no audi
 cargo run --release -p all-platform-drum-machine -- --self-test        # no audio device needed
 ```
 
+A file that is there already is left alone; `--replace` writes over it.
+
 While it plays, type a command and press Enter:
 
 ```text

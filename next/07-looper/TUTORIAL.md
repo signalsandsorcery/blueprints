@@ -159,7 +159,7 @@ let _ = self.limiter.process(&mut [&mut *l, &mut *r]);
 **Hear it.** From bar 10 on all four layers of the demo play:
 
 ```sh
-cargo run --release -p looper -- --save loop.wav
+cargo run --release -p looper -- --save loop.wav --replace
 ```
 
 ## Step 7: the loudspeaker
@@ -219,7 +219,7 @@ stream
 **Hear it.** Change a phrase in the list, and then open `loop.wav` in any player:
 
 ```sh
-cargo run --release -p looper -- --tempo 120 --save loop.wav
+cargo run --release -p looper -- --tempo 120 --save loop.wav --replace
 ```
 
 ## Step 10: a web page

@@ -51,6 +51,8 @@ cargo run --release -p piano-roll -- --open song.mid --render song.wav   # hear 
 cargo run --release -p piano-roll -- --self-test         # no audio device needed
 ```
 
+A file that is there already is left alone; `--replace` writes over it.
+
 ## Run it in a browser
 
 [`web/`](web/) is where notes are drawn. **Open** takes a MIDI file, also one that is dropped on the page, and **Save**

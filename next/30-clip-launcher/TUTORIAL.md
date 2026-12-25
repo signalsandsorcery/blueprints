@@ -202,7 +202,7 @@ while let Some(step) = self.next.filter(|step| step.frame <= self.at) {
 **Hear it.** Open `song.wav` in any player:
 
 ```sh
-cargo run --release -p clip-launcher -- --demo --save song.wav
+cargo run --release -p clip-launcher -- --demo --save song.wav --replace
 ```
 
 ## Step 9: a web page

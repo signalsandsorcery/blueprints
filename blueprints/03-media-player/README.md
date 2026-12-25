@@ -50,6 +50,8 @@ cargo run --release -p media-player -- --render all.wav one.wav two.wav   # no a
 cargo run --release -p media-player -- --self-test           # no audio device needed
 ```
 
+A file that is there already is left alone; `--replace` writes over it.
+
 While it plays, type a letter and Enter: `p` pauses, `n` and `b` go to the next file and the one before, `s 83.5` goes to a
 second, `l 10 14.2` repeats a stretch, `l` ends that, `q` quits.
 

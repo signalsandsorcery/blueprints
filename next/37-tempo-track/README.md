@@ -56,6 +56,8 @@ cargo run --release -p tempo-track -- render ramp.wav --line "0:76> 8:139 12:88 
 cargo run --release -p tempo-track -- render mine.wav --loop my-loop.wav --rounds 2
 ```
 
+A file that is there already is left alone; `--replace` writes over it.
+
 `--line` takes the points as `beat:tempo`, from beat 0 to beat 32 and from 70 to 140 beats a minute. `>` after a
 tempo is a ramp to the next point. Without it the tempo holds and jumps at the next point. A command that cannot be
 done says why and ends with the exit status 1.

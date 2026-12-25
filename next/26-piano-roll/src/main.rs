@@ -3,7 +3,7 @@
 
 #![forbid(unsafe_code)]
 
-use std::io::BufRead;
+use std::io::{BufRead, Write};
 use std::sync::mpsc;
 use std::time::Duration;
 
@@ -31,6 +31,7 @@ OPTIONS
   --save <file>    write the notes as a MIDI file
   --tempo <bpm>    30 to 300 quarter notes a minute (default 100, or the file's)
   --rounds <n>     how often --render plays the bars (default 2)
+  --replace        write over a file that is there already
 
 Notes are drawn on the page: cargo run --release -p piano-roll-web
 ";
@@ -38,6 +39,7 @@ Notes are drawn on the page: cargo run --release -p piano-roll-web
 struct Args {
     help: bool,
     self_test: bool,
+    replace: bool,
     play: bool,
     render: Option<String>,
     save: Option<String>,
@@ -49,6 +51,7 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
     let mut out = Args {
         help: false,
         self_test: false,
+        replace: false,
         play: false,
         render: None,
         save: None,
@@ -60,6 +63,7 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
         match arg.as_str() {
             "--help" | "-h" => out.help = true,
             "--self-test" => out.self_test = true,
+            "--replace" => out.replace = true,
             "--play" => out.play = true,
             "--render" => out.render = Some(value()?),
             "--open" => out.clip = open(&value()?)?,
@@ -127,7 +131,7 @@ fn main() {
             }
             if let Some(path) = &args.save {
                 let bytes = midi::save(&args.clip).ok_or("these notes cannot be played")?;
-                std::fs::write(path, &bytes).map_err(|e| format!("could not write {path}: {e}"))?;
+                blueprint_testkit::save(path, args.replace, |file| file.write_all(&bytes))?;
                 println!("{path}: {} bytes", bytes.len());
             }
             if let Some(path) = &args.render {
@@ -177,7 +181,7 @@ fn render(args: &Args, path: &str) -> Result<(), String> {
         scriptorium_codec::SampleFormat::I24,
     )
     .map_err(|e| format!("could not encode the WAV: {e:?}"))?;
-    std::fs::write(path, bytes).map_err(|e| format!("could not write {path}: {e}"))?;
+    blueprint_testkit::save(path, args.replace, |file| file.write_all(&bytes))?;
     let stats = control.stats();
     println!(
         "{path}: {} notes, {:.1} s, limiter up to {:.1} dB",

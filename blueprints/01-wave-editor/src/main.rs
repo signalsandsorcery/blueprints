@@ -3,6 +3,7 @@
 
 #![forbid(unsafe_code)]
 
+use std::io::Write;
 use std::ops::Range;
 use std::sync::Arc;
 use std::time::Duration;
@@ -45,6 +46,7 @@ RESULT
   --loop                        the same, again and again; stop with Ctrl+C
   --save out.wav                write a WAV file
   --bits 24                     16, 24 or 32 (floats, exactly what is heard); 24 if not said
+  --replace                     write over a file that is there already
 ";
 
 /// One thing to do, in the order given.
@@ -64,6 +66,7 @@ enum Task {
 struct Args {
     help: bool,
     self_test: bool,
+    replace: bool,
     file: Option<String>,
     tasks: Vec<Task>,
     raw_joins: bool,
@@ -95,6 +98,7 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
     let mut out = Args {
         help: false,
         self_test: false,
+        replace: false,
         file: None,
         tasks: Vec::new(),
         raw_joins: false,
@@ -112,6 +116,10 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
             }
             "--self-test" => {
                 out.self_test = true;
+                continue;
+            }
+            "--replace" => {
+                out.replace = true;
                 continue;
             }
             "--raw-joins" => {
@@ -188,8 +196,8 @@ fn main() {
             }
             let edit = edit(&args)?;
             if let Some(path) = &args.save {
-                std::fs::write(path, save::wav(&edit, args.format)?)
-                    .map_err(|e| format!("could not write {path}: {e}"))?;
+                let bytes = save::wav(&edit, args.format)?;
+                blueprint_testkit::save(path, args.replace, |file| file.write_all(&bytes))?;
                 println!("saved {path}");
             }
             if args.play || args.save.is_none() {

@@ -219,7 +219,7 @@ if !left.is_nothing() {
 
 ```sh
 cargo run --release -p piano-roll -- --save notes.mid
-cargo run --release -p piano-roll -- --open notes.mid --render notes.wav
+cargo run --release -p piano-roll -- --open notes.mid --render notes.wav --replace
 ```
 
 ## Step 10: in a browser

@@ -66,6 +66,31 @@ fn finished(name: &str, text: &str) -> Result<(), String> {
     }
 }
 
+/// A program leaves a file that is there alone unless it is told `--replace`. So of the commands in a text, the second one
+/// that writes to a file has to say it: a reader who types them one after another must not be refused.
+fn twice(text: &str) -> Result<(), String> {
+    let mut written = BTreeSet::new();
+    let blocks = text.split("\n```sh\n").skip(1);
+    let lines = blocks.flat_map(|block| block.split("\n```").next().unwrap_or_default().lines());
+    for line in lines.filter(|line| line.starts_with("cargo run ")) {
+        let words: Vec<&str> = line.split_whitespace().take_while(|w| *w != "#").collect();
+        let files = words.windows(2).filter(|pair| WRITES.contains(&pair[0]));
+        // All of a line's files first: each is looked up, and not only until one is found.
+        let again = files.filter(|pair| !written.insert(pair[1])).count() > 0;
+        if again && !words.contains(&"--replace") {
+            return Err(format!(
+                "this writes to a file for the second time without --replace: {line}"
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// What comes before the name of a file that a program writes.
+const WRITES: [&str; 8] = [
+    "--save", "--render", "--out", "--wav", "--record", "--export", "render", "-o",
+];
+
 /// The text of the section with this heading, up to the next heading of the same level.
 fn section<'a>(text: &'a str, heading: &str) -> Option<&'a str> {
     let (_, rest) = text.split_once(&format!("\n## {heading}\n"))?;
@@ -423,6 +448,7 @@ fn library(component: &str) -> String {
 fn formula(folder: &Path) -> Result<BTreeMap<String, Row>, String> {
     let readme = read(&folder.join("README.md"))?;
     finished("README.md", &readme)?;
+    twice(&readme).map_err(|e| format!("README.md: {e}"))?;
     let table =
         section(&readme, "The formula").ok_or("README.md has no section \"The formula\"")?;
     let mut rows = BTreeMap::new();
@@ -535,6 +561,7 @@ pub fn check_tutorial(folder: &str) -> Outcome {
     let components: BTreeSet<String> = formula(folder)?.into_keys().collect();
     let text = read(&folder.join("TUTORIAL.md"))?;
     finished("TUTORIAL.md", &text)?;
+    twice(&text).map_err(|e| format!("TUTORIAL.md: {e}"))?;
     steps(&text, &components, |file| read(&folder.join(file)))
 }
 
@@ -617,6 +644,21 @@ fn trim<'a, 'b>(lines: &'a [&'b str]) -> &'a [&'b str] {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_command_that_writes_to_a_file_again_says_so() {
+        let text = |last| {
+            format!(
+                "x\n```sh\ncargo run a -- --save a.mid --wav a.wav # one\ncargo run a -- {last}\n```\n"
+            )
+        };
+        for last in ["--save b.mid", "--wav a.wav --replace", "--open a.mid"] {
+            assert_eq!(twice(&text(last)), Ok(()), "{last}");
+        }
+        for last in ["--wav a.wav", "render a.wav # not with --replace"] {
+            assert!(twice(&text(last)).is_err(), "{last}");
+        }
+    }
 
     #[test]
     fn only_components_in_dependency_tables_count() {

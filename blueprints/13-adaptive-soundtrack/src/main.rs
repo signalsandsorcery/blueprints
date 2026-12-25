@@ -3,7 +3,7 @@
 
 #![forbid(unsafe_code)]
 
-use std::io::BufRead;
+use std::io::{BufRead, Write};
 use std::path::Path;
 use std::sync::{Arc, mpsc};
 use std::time::{Duration, Instant};
@@ -34,6 +34,7 @@ USAGE
 OPTIONS
   --folder folder    play the song in this folder. Change its files or soundtrack.json and hear it here
   --plain            mix by hand and not with the graph. It sounds the same
+  --replace          write over a file that is there already
 
 WHILE IT PLAYS, type a letter and Enter
   c f r k            walk to the camp, the forest, the ravine, the keep
@@ -49,6 +50,7 @@ const TOUR: &str = "camp:10 forest:11 ravine:9 keep:9 keep:8! camp:12";
 struct Args {
     help: bool,
     self_test: bool,
+    replace: bool,
     plain: bool,
     render: Option<String>,
     tour: Option<String>,
@@ -63,6 +65,7 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
         match arg.as_str() {
             "--help" | "-h" => out.help = true,
             "--self-test" => out.self_test = true,
+            "--replace" => out.replace = true,
             "--plain" => out.plain = true,
             "--render" => out.render = Some(value("a file name")?),
             "--tour" => out.tour = Some(value("a walk, as in \"camp:12 keep:10!\"")?),
@@ -118,7 +121,7 @@ fn main() {
                 return Ok(report.exit_code());
             }
             if let Some(folder) = &args.export {
-                return export(Path::new(folder)).map(|()| 0);
+                return export(Path::new(folder), args.replace).map(|()| 0);
             }
             let mixer = if args.plain {
                 Mixer::Plain
@@ -128,7 +131,7 @@ fn main() {
             let tour = parse_tour(args.tour.as_deref().unwrap_or(TOUR))?;
             let (song, sounds) = read(args.folder.as_deref().map(Path::new))?;
             match &args.render {
-                Some(path) => render(mixer, song, &sounds, &tour, path)?,
+                Some(path) => render(mixer, song, &sounds, &tour, path, args.replace)?,
                 None => play(mixer, &song, &sounds)?,
             }
             Ok(0)
@@ -187,10 +190,10 @@ fn read(folder: Option<&Path>) -> Result<(Song, Vec<Arc<Sound>>), String> {
     Ok((song, sounds))
 }
 
-fn export(folder: &Path) -> Result<(), String> {
+fn export(folder: &Path, replace: bool) -> Result<(), String> {
     let write = |name: &str, bytes: &[u8]| {
         let path = folder.join(name);
-        std::fs::write(&path, bytes).map_err(|e| format!("could not write {}: {e}", path.display()))
+        blueprint_testkit::save(path, replace, |file| file.write_all(bytes))
     };
     std::fs::create_dir_all(folder).map_err(|e| format!("{}: {e}", folder.display()))?;
     write("soundtrack.json", music::MANIFEST.as_bytes())?;
@@ -252,6 +255,7 @@ fn render(
     sounds: &[Arc<Sound>],
     tour: &[Stay],
     path: &str,
+    replace: bool,
 ) -> Result<(), String> {
     const RATE: u32 = 48_000;
     const BLOCK: usize = 256;
@@ -301,7 +305,7 @@ fn render(
     let bytes =
         scriptorium_codec::encode_wav(&channels, RATE, scriptorium_codec::SampleFormat::I24)
             .map_err(|e| format!("could not encode the WAV: {e:?}"))?;
-    std::fs::write(path, bytes).map_err(|e| format!("could not write {path}: {e}"))?;
+    blueprint_testkit::save(path, replace, |file| file.write_all(&bytes))?;
     println!("{path}: {}", clock(count as u64, RATE));
     Ok(())
 }

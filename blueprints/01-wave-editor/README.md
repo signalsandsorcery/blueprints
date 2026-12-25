@@ -52,6 +52,8 @@ cargo run --release -p wave-editor -- --help                         # every edi
 cargo run --release -p wave-editor -- --self-test                    # no audio device needed
 ```
 
+A file that is there already is left alone; `--replace` writes over it.
+
 It plays on Windows, macOS and Linux through the system's default output device. If the device has another sample rate than
 the file, the edit is converted to play. A saved file always has the rate of the file you opened.
 

@@ -3,7 +3,7 @@
 
 #![forbid(unsafe_code)]
 
-use std::io::BufRead;
+use std::io::{BufRead, Write};
 use std::sync::Arc;
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
@@ -53,6 +53,7 @@ OPTIONS
   --tempo <bpm>       beats a minute, 60 to 160 (default 96). Takes fit one tempo only
   --rate <Hz>         the sample rate (default 48000). Takes and devices must have the same
   --bits <n>          --save writes 16 or 24 bits (default 24)
+  --replace           write over a file that is there already
   --offset <ms>       --record: how much later the input hears the loudspeaker than the devices say (default 0)
   --shift <ms>        the takes put on the tape lie this much later, or earlier if negative (default 0).
                       The files stay as they are. What is pushed past an end of the four bars is dropped
@@ -68,6 +69,7 @@ enum Source {
 struct Args {
     help: bool,
     self_test: bool,
+    replace: bool,
     play: bool,
     record: Option<String>,
     microphone: bool,
@@ -97,6 +99,7 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
     let mut out = Args {
         help: false,
         self_test: false,
+        replace: false,
         play: false,
         record: None,
         microphone: false,
@@ -117,6 +120,7 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
         match arg.as_str() {
             "--help" | "-h" => out.help = true,
             "--self-test" => out.self_test = true,
+            "--replace" => out.replace = true,
             "--play" => out.play = true,
             "--record" => out.record = Some(value()?),
             "--microphone" => out.microphone = true,
@@ -188,10 +192,16 @@ fn read(path: &str, rate: u32) -> Result<Vec<f32>, String> {
     Ok(file.channel(0).to_vec())
 }
 
-fn write(path: &str, sides: &[&[f32]], rate: u32, format: SampleFormat) -> Result<(), String> {
+fn write(
+    path: &str,
+    replace: bool,
+    sides: &[&[f32]],
+    rate: u32,
+    format: SampleFormat,
+) -> Result<(), String> {
     let bytes =
         encode_wav(sides, rate, format).map_err(|e| format!("could not encode the WAV: {e:?}"))?;
-    std::fs::write(path, bytes).map_err(|e| format!("could not write {path}: {e}"))
+    blueprint_testkit::save(path, replace, |file| file.write_all(&bytes))
 }
 
 /// Put the takes of the command line on the tape and set the mix. Returns how many takes there are.
@@ -264,17 +274,24 @@ fn describe(tape: &Tape, tempo: f32) {
 }
 
 /// Write the four bars once, as they are heard.
-fn save(tape: &Tape, path: &str, bits: u32) -> Result<(), String> {
+fn save(tape: &Tape, path: &str, args: &Args) -> Result<(), String> {
     let sound = tape.mixdown()?;
-    let format = if bits == 16 {
+    let format = if args.bits == 16 {
         SampleFormat::I16
     } else {
         SampleFormat::I24
     };
-    write(path, &[&sound.left, &sound.right], tape.beat().rate, format)?;
+    write(
+        path,
+        args.replace,
+        &[&sound.left, &sound.right],
+        tape.beat().rate,
+        format,
+    )?;
     let loudest = peak(&sound.left).max(peak(&sound.right));
     println!(
-        "{path}: the four bars, {bits} bits, the loudest sample is {}",
+        "{path}: the four bars, {} bits, the loudest sample is {}",
+        args.bits,
         db(loudest)
     );
     if loudest > 1.0 {
@@ -375,6 +392,10 @@ fn tell(tape: &mut Tape, input: &Stream, output: &Stream) {
 /// Record a take over the beat and the chosen take, and write it. The output is the default device; the input is it
 /// only for `--microphone`.
 fn record(args: &Args, beat: Arc<Beat>, path: &str) -> Result<i32, String> {
+    // Asked before the count-in: a take that finds no place is lost.
+    for file in [Some(path), args.save.as_deref()].into_iter().flatten() {
+        blueprint_testkit::may_write(file, args.replace)?;
+    }
     let rate = beat.rate;
     let (player, capture, ends) = parts(beat.clone(), Some(Clock::Since(Instant::now())))?;
     let host = CpalHost::new();
@@ -464,7 +485,7 @@ fn record(args: &Args, beat: Arc<Beat>, path: &str) -> Result<i32, String> {
         return Ok(3);
     };
     // 32-bit floating point: the take as it was recorded, to the bit.
-    write(path, &[take], rate, SampleFormat::F32)?;
+    write(path, args.replace, &[take], rate, SampleFormat::F32)?;
     println!(
         "{path}: take {}, {:.2} s, the loudest sample is {}; {} frames never arrived and are silence \
          ({} found the app's ring full); {} samples were no numbers",
@@ -479,7 +500,7 @@ fn record(args: &Args, beat: Arc<Beat>, path: &str) -> Result<i32, String> {
         let mut mix = tape.mixed();
         mix.chosen = args.choose.unwrap_or(Some(slot));
         tape.mix(mix)?;
-        save(&tape, out, args.bits)?;
+        save(&tape, out, args)?;
     }
     Ok(if tape.lost() == 0 { 0 } else { 4 })
 }
@@ -506,7 +527,7 @@ fn run(args: &Args) -> Result<i32, String> {
     load(&mut tape, args)?;
     describe(&tape, args.tempo);
     if let Some(path) = &args.save {
-        save(&tape, path, args.bits)?;
+        save(&tape, path, args)?;
     }
     debug_assert_eq!(tape.state(0), State::Rest);
     Ok(0)
@@ -590,7 +611,7 @@ mod tests {
             let folder = std::env::temp_dir();
             let path = folder.join(format!("demo-tape-{}-{name}.wav", std::process::id()));
             let file = File(path.to_string_lossy().into_owned());
-            write(&file.0, sides, rate, SampleFormat::F32).unwrap();
+            write(&file.0, false, sides, rate, SampleFormat::F32).unwrap();
             file
         }
     }

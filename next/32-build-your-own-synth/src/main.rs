@@ -3,7 +3,7 @@
 
 #![forbid(unsafe_code)]
 
-use std::io::BufRead;
+use std::io::{BufRead, Write};
 use std::sync::mpsc;
 use std::time::Duration;
 
@@ -31,11 +31,13 @@ USAGE
 
 OPTIONS
   --set <control>=<value>   a control by its id, as often as you like: --set cutoff=300 --set shape=pulse
+  --replace                 write over a file that is there already
 ";
 
 struct Args {
     help: bool,
     self_test: bool,
+    replace: bool,
     play: bool,
     render: Option<String>,
     /// Controls to set before the first note: the place in the table, and the value.
@@ -46,6 +48,7 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
     let mut out = Args {
         help: false,
         self_test: false,
+        replace: false,
         play: false,
         render: None,
         set: Vec::new(),
@@ -55,6 +58,7 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
         match arg.as_str() {
             "--help" | "-h" => out.help = true,
             "--self-test" => out.self_test = true,
+            "--replace" => out.replace = true,
             "--play" => out.play = true,
             "--render" => out.render = Some(value()?),
             "--set" => {
@@ -196,7 +200,7 @@ fn render(args: &Args, path: &str) -> Result<(), String> {
     let bytes =
         scriptorium_codec::encode_wav(&[&left, &right], RATE, scriptorium_codec::SampleFormat::I24)
             .map_err(|e| format!("could not encode the WAV: {e:?}"))?;
-    std::fs::write(path, bytes).map_err(|e| format!("could not write {path}: {e}"))?;
+    blueprint_testkit::save(path, args.replace, |file| file.write_all(&bytes))?;
     let stats = control.stats();
     let peak = left.iter().fold(0.0f32, |peak, x| peak.max(x.abs()));
     println!(

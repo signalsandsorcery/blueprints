@@ -58,6 +58,8 @@ cargo run --release -p music-theory-explorer -- --render chords.wav  # no audio 
 cargo run --release -p music-theory-explorer -- --self-test          # no audio device needed
 ```
 
+A file that is there already is left alone; `--replace` writes over it.
+
 It prints, for each chord, the two it leads to most strongly:
 
 ```text

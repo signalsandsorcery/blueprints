@@ -50,6 +50,8 @@ cargo run --release -p arranger -- --place 1 0 drums.wav --place 2 4 bass.wav --
 cargo run --release -p arranger -- --self-test           # no audio device needed
 ```
 
+A file that is there already is left alone; `--replace` writes over it.
+
 It plays on Windows, macOS and Linux through the system's default output device. `--help` lists what else can be done to a
 clip.
 

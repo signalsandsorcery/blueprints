@@ -4,7 +4,7 @@
 
 #![forbid(unsafe_code)]
 
-use std::io::BufRead;
+use std::io::{BufRead, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 use std::sync::mpsc::{Receiver, TryRecvError, channel};
@@ -39,6 +39,7 @@ OPTIONS
   --host <program>     Summoner's host program (otherwise `summoner-host` beside this program)
   --number <n>         which plug-in, when the file holds several (default 1)
   --sound <file>       load this saved sound first
+  --replace            write over a file that is there already
   --plug-ins <folder>  for --self-test: check Summoner's lab plug-ins too (needs --host)
 ";
 
@@ -66,6 +67,7 @@ Its last line says where the program is. Name it: --host summoner-plugin-host/ta
 #[derive(Default)]
 struct Args {
     self_test: bool,
+    replace: bool,
     help: bool,
     plug_in: Option<PathBuf>,
     host: Option<PathBuf>,
@@ -88,6 +90,7 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
         };
         match arg.as_str() {
             "--self-test" => out.self_test = true,
+            "--replace" => out.replace = true,
             "--help" | "-h" => out.help = true,
             "--host" => out.host = Some(path()?),
             "--render" => out.render = Some(path()?),
@@ -204,7 +207,7 @@ fn open(args: &Args, path: &Path) -> Result<(), String> {
         .map(|path| read(path, &found.plugin))
         .transpose()?;
     match &args.render {
-        Some(out) => to_file(&found, program, sound, out),
+        Some(out) => to_file(&found, program, sound, out, args.replace),
         None => play(&found, program, sound),
     }
 }
@@ -223,6 +226,7 @@ fn to_file(
     program: PathBuf,
     sound: Option<Vec<u8>>,
     out: &Path,
+    replace: bool,
 ) -> Result<(), String> {
     let rate = 48_000;
     let setup = Setup {
@@ -246,7 +250,7 @@ fn to_file(
     let format = scriptorium_codec::SampleFormat::I24;
     let bytes = scriptorium_codec::encode_wav(&[&sound.left, &sound.right], rate, format)
         .map_err(|e| format!("The sound could not be written as a WAV file: {e:?}"))?;
-    std::fs::write(out, bytes).map_err(|e| format!("{} cannot be written: {e}", out.display()))?;
+    blueprint_testkit::save(out, replace, |file| file.write_all(&bytes))?;
     let (peak, _) = cantrips::meter::peak_and_mean_square(&sound.left);
     println!(
         "{}: {:.1} s, {}.",

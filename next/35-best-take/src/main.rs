@@ -3,7 +3,7 @@
 
 #![forbid(unsafe_code)]
 
-use std::io::BufRead;
+use std::io::{BufRead, Write};
 use std::sync::mpsc;
 use std::time::Duration;
 
@@ -34,6 +34,7 @@ OPTIONS
   --use <take> <from> <to>   from this second up to that one, this take is heard. As often as you like: a later one goes
                              over an earlier one. Without any, take A is heard from the beginning to the end.
   --save <file.wav>          write the result
+  --replace                  write over a file that is there already
 ";
 
 /// The largest file that is opened, in bytes: five minutes of stereo at 192 kHz as floats fit.
@@ -43,6 +44,7 @@ const LARGEST: u64 = 1 << 29;
 struct Args {
     help: bool,
     self_test: bool,
+    replace: bool,
     files: Vec<String>,
     save: Option<String>,
     /// Take, from, to.
@@ -56,6 +58,7 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
         match arg.as_str() {
             "--help" | "-h" => out.help = true,
             "--self-test" => out.self_test = true,
+            "--replace" => out.replace = true,
             "--save" => out.save = Some(value()?),
             "--use" => {
                 let take = match value()?.as_str() {
@@ -104,7 +107,7 @@ fn main() {
             let plan = plan(&args, &takes)?;
             describe(&takes, &plan);
             match &args.save {
-                Some(path) => save(&takes, &plan, path)?,
+                Some(path) => save(&takes, &plan, path, args.replace)?,
                 None => play(&takes, &plan)?,
             }
             Ok(0)
@@ -164,13 +167,13 @@ fn describe(takes: &Takes, plan: &Plan) {
 }
 
 /// Write the result to a WAV file.
-fn save(takes: &Takes, plan: &Plan, path: &str) -> Result<(), String> {
+fn save(takes: &Takes, plan: &Plan, path: &str, replace: bool) -> Result<(), String> {
     let sound = engine::bounce(takes, plan);
     if sound.iter().any(|x| x.abs() > 1.0) {
         println!("the takes are louder than a file can hold, and are cut off there");
     }
     let bytes = takes::wav(&sound, takes.rate())?;
-    std::fs::write(path, bytes).map_err(|e| format!("could not write {path}: {e}"))?;
+    blueprint_testkit::save(path, replace, |file| file.write_all(&bytes))?;
     println!(
         "{path}: {:.1} s",
         sound.len() as f64 / f64::from(takes.rate())

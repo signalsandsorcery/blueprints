@@ -53,6 +53,8 @@ cargo run --release -p slow-downer -- song.wav --speed 80 --render slow.wav   # 
 cargo run --release -p slow-downer -- --self-test                    # no audio device needed
 ```
 
+A file that is there already is left alone; `--replace` writes over it.
+
 It plays on Windows, macOS and Linux through the system's default output device. In a terminal the song and the device must
 have the same sample rate; `--render` and the page take any.
 

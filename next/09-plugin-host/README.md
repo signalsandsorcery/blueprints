@@ -66,7 +66,9 @@ not needed:
 cargo run --release --locked -p plugin-host -- --host summoner-plugin-host/target.noindex/host/summoner-host <plug-in.vst3>
 ```
 
-It plays the phrase as soon as the plug-in is ready. Then type:
+With `--render phrase.wav` it writes the phrase to a file. A file that is there already is left alone; `--replace` writes over it.
+
+Without it, it plays the phrase as soon as the plug-in is ready. Then type:
 
 | Line | What it does |
 | --- | --- |

@@ -35,6 +35,7 @@ OPTIONS
   --faster <percent>     faster by this much each time the part begins again
   --up-to <percent>      but not faster than this (default 100)
   --rounds <n>           how often --render plays the part (default 4)
+  --replace              write over a file that is there already
 
 WAV and AIFF files of at most 20 minutes and 1 GiB. The wave to drag across is on the page:
 cargo run --release -p slow-downer-web
@@ -44,6 +45,7 @@ cargo run --release -p slow-downer-web
 struct Args {
     help: bool,
     self_test: bool,
+    replace: bool,
     file: Option<String>,
     render: Option<String>,
     speed: f64,
@@ -58,6 +60,7 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
     let mut out = Args {
         help: false,
         self_test: false,
+        replace: false,
         file: None,
         render: None,
         speed: 0.7,
@@ -82,6 +85,7 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
         match arg.as_str() {
             "--help" | "-h" => out.help = true,
             "--self-test" => out.self_test = true,
+            "--replace" => out.replace = true,
             "--run" => out.run = true,
             "--speed" => out.speed = number(50.0, 100.0)? / 100.0,
             "--pitch" => {
@@ -216,7 +220,7 @@ fn render(args: &Args, song: Song, path: &str) -> Result<(), String> {
     }
     let bytes = scriptorium_codec::encode_wav(&sides, rate, scriptorium_codec::SampleFormat::I24)
         .map_err(|e| format!("could not encode the WAV: {e:?}"))?;
-    std::fs::write(path, bytes).map_err(|e| format!("could not write {path}: {e}"))?;
+    blueprint_testkit::save(path, args.replace, |file| file.write_all(&bytes))?;
     println!("{path}: {:.1} s", sides[0].len() as f64 / f64::from(rate));
     Ok(())
 }

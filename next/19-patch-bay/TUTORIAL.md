@@ -41,7 +41,7 @@ let x = osc.tick(pitch) * envelope.tick() * level;
 **Hear it.** The built-in patch, and at the second second a slower and higher bass:
 
 ```sh
-cargo run --release -p patch-bay -- --render step.wav --at 2 "osc1 beat=4 pitch=82.4"
+cargo run --release -p patch-bay -- --render step.wav --replace --at 2 "osc1 beat=4 pitch=82.4"
 ```
 
 ## Step 2: a module that changes a sound
@@ -63,7 +63,7 @@ if share == 0.0 {
 **Hear it.** The bell's echo becomes twice as fast after three seconds:
 
 ```sh
-cargo run --release -p patch-bay -- --render step.wav --at 3 "echo1 time=0.1875"
+cargo run --release -p patch-bay -- --render step.wav --replace --at 3 "echo1 time=0.1875"
 ```
 
 ## Step 3: the graph
@@ -95,7 +95,7 @@ for (from, to) in patch.cables() {
 **Hear it.** The bass leaves its filter for two seconds. The bell and its echo do not notice:
 
 ```sh
-cargo run --release -p patch-bay -- --render step.wav --at 2 "osc1 x filter1" --at 2 "osc1 > out" --at 4 "osc1 x out" --at 4 "osc1 > filter1"
+cargo run --release -p patch-bay -- --render step.wav --replace --at 2 "osc1 x filter1" --at 2 "osc1 > out" --at 4 "osc1 x out" --at 4 "osc1 > filter1"
 ```
 
 ## Step 4: the turn
@@ -151,7 +151,7 @@ The same object runs with no device, which is how the self-test and the WAV file
 **See it.** Eight seconds of sound, made in much less:
 
 ```sh
-cargo run --release -p patch-bay -- --render step.wav
+cargo run --release -p patch-bay -- --render step.wav --replace
 ```
 
 ## Step 6: loudspeakers
@@ -215,7 +215,7 @@ echo1 > out
 ```
 
 ```sh
-cargo run --release -p patch-bay -- --patch my.patch --render step.wav --at 4 "filter1 cutoff=3000"
+cargo run --release -p patch-bay -- --patch my.patch --render step.wav --replace --at 4 "filter1 cutoff=3000"
 ```
 
 ## Step 9: a web page

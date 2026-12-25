@@ -3,6 +3,7 @@
 
 #![forbid(unsafe_code)]
 
+use std::io::Write;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -35,6 +36,7 @@ THE BOARD
                                 Without it: squeeze,drive,tone,echo
   --set <pedal>.<knob>=<value>  turn a knob, like drive.level=-20 or echo.time=300
   --turns                       every four seconds the last pedal goes to the front, while it plays
+  --replace                     write over a file that is there already
 
 To play with it by hand, build the page: cargo run --release -p pedalboard-web
 ";
@@ -43,6 +45,7 @@ To play with it by hand, build the page: cargo run --release -p pedalboard-web
 struct Args {
     help: bool,
     self_test: bool,
+    replace: bool,
     turns: bool,
     sound: Option<String>,
     save: Option<String>,
@@ -91,6 +94,7 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
     let mut out = Args {
         help: false,
         self_test: false,
+        replace: false,
         turns: false,
         sound: None,
         save: None,
@@ -102,6 +106,7 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
         match arg.as_str() {
             "--help" | "-h" => out.help = true,
             "--self-test" => out.self_test = true,
+            "--replace" => out.replace = true,
             "--turns" => out.turns = true,
             "--save" => out.save = Some(value()?),
             "--order" => out.order = value()?.split(',').map(pedal).collect::<Result<_, _>>()?,
@@ -261,7 +266,7 @@ fn save(sound: &Arc<Sound>, args: &Args, path: &str) -> Result<(), String> {
         done += count;
     }
     let bytes = encode_wav(&sides, rate, SampleFormat::I24).map_err(|e| format!("{e:?}"))?;
-    std::fs::write(path, bytes).map_err(|e| format!("could not write {path}: {e}"))?;
+    blueprint_testkit::save(path, args.replace, |file| file.write_all(&bytes))?;
     println!("saved {path}");
     Ok(())
 }
