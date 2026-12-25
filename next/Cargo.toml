@@ -38,6 +38,7 @@ members = [
     "36-tracks-from-disk/web",
     "37-tempo-track",
     "37-tempo-track/web",
+    "38-unbreakable-recorder",
 ]
 
 [workspace.package]

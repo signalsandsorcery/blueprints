@@ -25,6 +25,7 @@ released on crates.io. So this folder is a workspace of its own, and it names th
 | [35: best take](35-best-take/) | Three takes of the same few bars under each other: swipe across the good part of each, and they become one while you listen. No cut makes a click, wherever it is. In a web page and in a terminal. [Tutorial](35-best-take/TUTORIAL.md) | `cantrips` with its join, on crates.io |
 | [36: tracks from disk](36-tracks-from-disk/) | Up to 24 recordings of an hour each, played from the disk together. Go anywhere and all come in on the same frame. When the disk is late, nothing clicks and nobody slips. A web page and a terminal app. [Tutorial](36-tracks-from-disk/TUTORIAL.md) | `scriptorium-stream` on crates.io |
 | [37: tempo track](37-tempo-track/) | Draw the tempo over eight bars, with holds, jumps and ramps. A bass line follows it on the frame, and a drum loop follows within 6 ms and keeps its pitch. Drop in a loop of your own. A web page, and a terminal program that writes the song to a file. [Tutorial](37-tempo-track/TUTORIAL.md) | `cantrips-synth`, the synth kit, on crates.io |
+| [38: unbreakable recorder](38-unbreakable-recorder/) | Record, pull the plug, start it again: the take is there. It says all the time which second can no longer be lost, and at most one is at risk. A slow disk is waited out for ten seconds. In a terminal, with an input that sings, so that no microphone is needed to try it. [Tutorial](38-unbreakable-recorder/TUTORIAL.md) | `scriptorium-record` on crates.io |
 
 ## How it differs from `blueprints/`
 

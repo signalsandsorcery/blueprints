@@ -197,6 +197,7 @@ dependencies = [
 name = "blueprint-testkit"
 version = "0.1.0"
 dependencies = [
+ "aethergate 0.1.0",
  "runecraft-rt",
 ]
 
@@ -658,7 +659,7 @@ dependencies = [
  "procession 0.1.0 (git+https://github.com/signalsandsorcery/procession-timeline-engine?rev=8e005f82209ea6bf1a75ba081ecdfa0a90239bf8)",
  "runepact",
  "runepact-reader",
- "scriptorium-codec 0.3.0",
+ "scriptorium-codec 0.3.0 (git+https://github.com/signalsandsorcery/scriptorium-audio-media?rev=f2d5139b9c338bce6f1a287b4546b2123a31b673)",
  "wayfinder",
 ]
 
@@ -1191,6 +1192,11 @@ checksum = "0a7a4717acb79407aff5407900bd5ba7dbe30fcc06ab0e986db8956fa1563429"
 [[package]]
 name = "scriptorium-codec"
 version = "0.3.0"
+source = "git+https://github.com/signalsandsorcery/scriptorium-audio-media?rev=64de8bb1f9e0d8ce391d6a4e5bc74e487c0644cd#64de8bb1f9e0d8ce391d6a4e5bc74e487c0644cd"
+
+[[package]]
+name = "scriptorium-codec"
+version = "0.3.0"
 source = "git+https://github.com/signalsandsorcery/scriptorium-audio-media?rev=f2d5139b9c338bce6f1a287b4546b2123a31b673#f2d5139b9c338bce6f1a287b4546b2123a31b673"
 
 [[package]]
@@ -1204,11 +1210,21 @@ version = "0.3.0"
 source = "git+https://github.com/signalsandsorcery/scriptorium-audio-media?rev=f2d5139b9c338bce6f1a287b4546b2123a31b673#f2d5139b9c338bce6f1a287b4546b2123a31b673"
 
 [[package]]
+name = "scriptorium-record"
+version = "0.3.0"
+source = "git+https://github.com/signalsandsorcery/scriptorium-audio-media?rev=64de8bb1f9e0d8ce391d6a4e5bc74e487c0644cd#64de8bb1f9e0d8ce391d6a4e5bc74e487c0644cd"
+dependencies = [
+ "libc",
+ "scriptorium-codec 0.3.0 (git+https://github.com/signalsandsorcery/scriptorium-audio-media?rev=64de8bb1f9e0d8ce391d6a4e5bc74e487c0644cd)",
+ "windows-sys",
+]
+
+[[package]]
 name = "scriptorium-stream"
 version = "0.3.0"
 source = "git+https://github.com/signalsandsorcery/scriptorium-audio-media?rev=f2d5139b9c338bce6f1a287b4546b2123a31b673#f2d5139b9c338bce6f1a287b4546b2123a31b673"
 dependencies = [
- "scriptorium-codec 0.3.0",
+ "scriptorium-codec 0.3.0 (git+https://github.com/signalsandsorcery/scriptorium-audio-media?rev=f2d5139b9c338bce6f1a287b4546b2123a31b673)",
 ]
 
 [[package]]
@@ -1651,7 +1667,7 @@ dependencies = [
  "cantrips 0.6.0",
  "runecraft-core",
  "runecraft-rt",
- "scriptorium-codec 0.3.0",
+ "scriptorium-codec 0.3.0 (git+https://github.com/signalsandsorcery/scriptorium-audio-media?rev=f2d5139b9c338bce6f1a287b4546b2123a31b673)",
  "scriptorium-stream",
 ]
 
@@ -1663,7 +1679,7 @@ dependencies = [
  "blueprint-testkit",
  "blueprint-web",
  "runecraft-rt",
- "scriptorium-codec 0.3.0",
+ "scriptorium-codec 0.3.0 (git+https://github.com/signalsandsorcery/scriptorium-audio-media?rev=f2d5139b9c338bce6f1a287b4546b2123a31b673)",
  "scriptorium-stream",
  "tracks-from-disk",
 ]
@@ -1673,6 +1689,20 @@ name = "typenum"
 version = "1.20.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b6f5e870be6c3b371b77fe0ee0bafb859fa4964b4404c27de1d380043c4dda20"
+
+[[package]]
+name = "unbreakable-recorder"
+version = "0.1.0"
+dependencies = [
+ "aethergate 0.1.0",
+ "aethergate-cpal 0.1.0",
+ "blueprint-testkit",
+ "cantrips 0.6.0",
+ "runecraft-core",
+ "runecraft-rt",
+ "scriptorium-codec 0.3.0 (git+https://github.com/signalsandsorcery/scriptorium-audio-media?rev=64de8bb1f9e0d8ce391d6a4e5bc74e487c0644cd)",
+ "scriptorium-record",
+]
 
 [[package]]
 name = "unicode-ident"

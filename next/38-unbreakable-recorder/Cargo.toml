@@ -1,0 +1,39 @@
+[package]
+name = "unbreakable-recorder"
+description = "Blueprint 38: a recorder that survives a pulled plug, built only from Signals & Sorcery crates. It says which second is safe, and finishes the take when it is started again, with a headless self-test."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+
+[lib]
+name = "unbreakable_recorder"
+path = "src/lib.rs"
+
+[[bin]]
+name = "unbreakable-recorder"
+path = "src/main.rs"
+
+# The self-test as a `cargo test` target, without the test harness: see tests/selftest.rs.
+[[test]]
+name = "selftest"
+path = "tests/selftest.rs"
+harness = false
+
+[dependencies]
+aethergate.workspace = true
+aethergate-cpal.workspace = true
+blueprint-testkit = { workspace = true, features = ["made-up-input"] }
+cantrips.workspace = true
+runecraft-core.workspace = true
+runecraft-rt.workspace = true
+# The recorder is not on crates.io. `sim` is the simulated disk that the self-test pulls the plug on.
+scriptorium-record = { git = "https://github.com/signalsandsorcery/scriptorium-audio-media", rev = "64de8bb1f9e0d8ce391d6a4e5bc74e487c0644cd", features = ["sim"] }
+# Reads the takes back in the self-test.
+scriptorium-codec = { git = "https://github.com/signalsandsorcery/scriptorium-audio-media", rev = "64de8bb1f9e0d8ce391d6a4e5bc74e487c0644cd" }
+
+[lints]
+workspace = true
