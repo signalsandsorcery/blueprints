@@ -265,7 +265,7 @@ fn loudness(peak: f32) -> String {
     if peak <= 0.0 {
         "silent".into()
     } else {
-        format!("loudest {:.1} dB", 20.0 * f64::from(peak).log10())
+        format!("loudest {:.1} dB", cantrips::gain::gain_to_db(peak))
     }
 }
 

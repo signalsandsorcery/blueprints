@@ -155,7 +155,7 @@ pub fn clock(frames: u64, rate: u32) -> String {
 /// A level in decibels.
 pub fn level(peak: f32) -> String {
     if peak > 0.0 {
-        format!("{:.1} dB", 20.0 * peak.log10())
+        format!("{:.1} dB", cantrips::gain::gain_to_db(peak))
     } else {
         "silence".into()
     }
