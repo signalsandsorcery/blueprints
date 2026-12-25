@@ -20,6 +20,7 @@ members = [
     "blueprints/17-sound-check",
     "blueprints/17-sound-check/web",
     "blueprints/18-unbreakable-sketchpad",
+    "blueprints/25-the-box",
     "blueprints/27-sampler",
     "blueprints/27-sampler/web",
 ]

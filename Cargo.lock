@@ -1083,6 +1083,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "the-box"
+version = "0.1.0"
+dependencies = [
+ "aethergate",
+ "aethergate-cpal",
+ "all-platform-drum-machine",
+ "blueprint-testkit",
+ "runecraft-rt",
+]
+
+[[package]]
 name = "thiserror"
 version = "1.0.69"
 source = "registry+https://github.com/rust-lang/crates.io-index"

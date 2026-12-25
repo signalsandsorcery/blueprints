@@ -1,0 +1,25 @@
+# Start the box when the computer starts, and again if it ever stops. Copy this file to /etc/systemd/system/ and run:
+#   sudo systemctl enable --now the-box
+[Unit]
+Description=The box
+# It takes the first screen's keyboard, where a login would be waiting.
+Conflicts=getty@tty1.service
+After=getty@tty1.service sound.target
+
+[Service]
+# Change the path and the user to yours. The user must be in the group "audio".
+ExecStart=/home/pi/blueprints/target/release/the-box
+User=pi
+# The keyboard plugged into the computer works the box.
+StandardInput=tty
+TTYPath=/dev/tty1
+StandardOutput=journal
+# A folder of its own, /var/lib/the-box, for what it remembers.
+StateDirectory=the-box
+# Let the audio thread go before everything else.
+LimitRTPRIO=95
+Restart=always
+RestartSec=1
+
+[Install]
+WantedBy=multi-user.target
