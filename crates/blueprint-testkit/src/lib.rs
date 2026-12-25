@@ -71,6 +71,26 @@ fn not_made(path: &Path, replace: bool, error: &io::Error) -> String {
     failed(path, error)
 }
 
+/// Windows lets nobody take the place of a file that another program has open: a player, or a virus scanner for a moment.
+/// Here the folder can be written and the file is not write-protected, so that is what a refusal means.
+fn is_open_elsewhere(error: &io::Error) -> bool {
+    cfg!(windows) && matches!(error.raw_os_error(), Some(5 | 32))
+}
+
+/// Gives `new` the name of `place`. A program that has the old file open only for a moment is waited for, about a second.
+fn take_place(new: &Path, place: &Path) -> io::Result<()> {
+    let mut waits = [50, 100, 200, 300, 400].into_iter();
+    loop {
+        match fs::rename(new, place) {
+            Err(error) if is_open_elsewhere(&error) => match waits.next() {
+                Some(ms) => std::thread::sleep(std::time::Duration::from_millis(ms)),
+                None => return Err(error),
+            },
+            done => return done,
+        }
+    }
+}
+
 /// Writes a file, and never over one that is there unless `replace` says so: a name typed twice must not cost a song.
 ///
 /// It does not look first and write then: the system itself makes the file or refuses, so that another program cannot come in
@@ -106,7 +126,12 @@ pub fn save<E: Display>(
     let Some(new) = new else { return written };
     written
         .and_then(|()| match replace && new != place {
-            true => fs::rename(&new, &place).map_err(|e| failed(&e)),
+            true => take_place(&new, &place).map_err(|e| match is_open_elsewhere(&e) {
+                true => {
+                    failed(&"it is open in another program. Close it there, or take another name")
+                }
+                false => failed(&e),
+            }),
             false => Ok(()),
         })
         .inspect_err(|_| {
@@ -540,6 +565,40 @@ mod tests {
         }
         let good = readable(["--save".into(), "Übung 1.wav".into()].into_iter()).unwrap();
         assert_eq!(good.collect::<Vec<_>>(), ["--save", "Übung 1.wav"]);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_file_that_another_program_has_open_is_waited_for_and_then_named() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let path = std::env::temp_dir().join(format!("testkit-open-{}.txt", std::process::id()));
+        fs::write(&path, "old").unwrap();
+        // As a player has it: others may read and write, and may not take its place.
+        let open = || {
+            File::options()
+                .read(true)
+                .share_mode(3)
+                .open(&path)
+                .unwrap()
+        };
+        let put = || save(&path, true, |file| file.write_all(b"new"));
+        let held = open();
+        let said = put().unwrap_err();
+        assert!(
+            said.ends_with("it is open in another program. Close it there, or take another name"),
+            "{said}"
+        );
+        assert_eq!(fs::read(&path).unwrap(), b"old");
+        drop(held);
+        let held = open();
+        let player = std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(300));
+            drop(held);
+        });
+        put().unwrap();
+        player.join().unwrap();
+        assert_eq!(fs::read(&path).unwrap(), b"new");
+        fs::remove_file(&path).unwrap();
     }
 
     #[test]
