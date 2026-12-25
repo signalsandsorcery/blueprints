@@ -204,6 +204,20 @@ From [`web/src/lib.rs`](web/src/lib.rs):
 let runner = WebRunner::new(process, sample_rate, 2, MAX_FRAMES);
 ```
 
+**The keys are [Glyphwork](https://github.com/signalsandsorcery/glyphwork-audio-ui)'s,** our controls for audio pages. They
+take the mouse, several fingers, the computer's letters, and the arrows with Enter. The page gets a key and how hard it was
+struck, 1 to 127, and adds what is its own: with Hold, a key stays down until it is pressed again.
+
+From [`web/page/app.js`](web/page/app.js):
+
+```js
+onDown(key, velocity) {
+  if (holding && byHand.has(key)) return up(key);
+  down(key, velocity / 127);
+},
+onUp(key) { if (!holding) up(key); },
+```
+
 **Hear it.** This writes one HTML file and prints where. Open it, press Hold and a key, and drag the green marks:
 
 ```sh
