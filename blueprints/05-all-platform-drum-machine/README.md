@@ -296,6 +296,7 @@ defect of this app.
 | `procession` takes a new timeline by building it from `Vec`s, so in a worklet every edit allocates on the audio thread, between callbacks. | It is accepted, and said above. |
 | There is no phone app yet: iOS and Android need their own entry points. | The web page works in a phone's browser. The library has no platform code, so an app can reuse it as it is. |
 | Glyphwork is not published as a package, and it has no pads. | A compiled copy of its widgets in [`crates/blueprint-web`](../../crates/blueprint-web/page/glyphwork/). The pads are plain buttons. |
+| The engine of this app always starts at the first step of the bar. [The box](../25-the-box/) would go on from the step it had reached. This one is ours to add: `procession` can seek. | The box begins the bar again. |
 | `cantrips::math` uses each system's own maths library, so its results can differ in the last bit between platforms. | The kit uses its own arithmetic sine and decay. |
 
 ## License
