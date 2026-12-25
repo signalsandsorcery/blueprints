@@ -1,4 +1,4 @@
-# Build "play it in" in nine steps
+# Build "play it in" in eleven steps
 
 Each step adds one component and ends with something you can run. The code is the app's own, cut to the lines that
 matter; `// …` stands for lines left out. Run the commands from the folder [`next/`](../). The
@@ -177,7 +177,28 @@ is sent as soon as there is some: no key may hang.
 cargo run --release -p play-it-in -- --self-test
 ```
 
-## Step 6: a hand against the clock
+## Step 6: a tap that is over too soon
+
+Component: [`cantrips`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/7b56e3a5dd43ae0b6cbf5ff5623dccac33933b03/crates/cantrips), held keys.
+
+A quick tap goes down and up before the next block. Both then lie on the same frame, and the note would end where it begins.
+`Held` keeps it going for 20 ms. It also says which note has to end when the same key comes again.
+
+From [`src/engine.rs`](src/engine.rs):
+
+```rust
+if let Some((_, before)) = self.hand.down(press.key, note, now) {
+    self.end(before, 0);
+}
+```
+
+**Prove it.** The line of the self-test that begins with "a tap whose press and release":
+
+```sh
+cargo run --release -p play-it-in -- --self-test
+```
+
+## Step 7: a hand against the clock
 
 Component: [`aethergate`](https://github.com/signalsandsorcery/aethergate-audio-platform/tree/bb4c5d5aa66c65e90a5470eccee3b5b691cfb02e/crates/aethergate) at `bb4c5d5`, which frame was heard at a moment.
 
@@ -213,7 +234,7 @@ cargo run --release -p play-it-in -- --self-test
 
 The first five lines say how far the furthest note lies from where it was heard.
 
-## Step 7: a MIDI file
+## Step 8: a MIDI file
 
 Component: [`scriptorium-midi`](https://github.com/signalsandsorcery/scriptorium-audio-media/tree/f2d5139b9c338bce6f1a287b4546b2123a31b673/crates/scriptorium-midi), MIDI files.
 
@@ -236,7 +257,7 @@ if over > 0 {
 cargo run --release -p play-it-in -- --keys strokes.txt --tighten 100 --save phrase.mid
 ```
 
-## Step 8: a WAV file
+## Step 9: a WAV file
 
 Component: [`scriptorium-codec`](https://crates.io/crates/scriptorium-codec), WAV files.
 
@@ -256,7 +277,7 @@ let bytes = encode_wav(&[&left, &right], RATE, scriptorium_codec::SampleFormat::
 cargo run --release -p play-it-in -- --keys strokes.txt --tighten 100 --wav phrase.wav
 ```
 
-## Step 9: prove that the callback asks for no memory
+## Step 10: prove that the callback asks for no memory
 
 Component: [`runecraft-rt`](https://crates.io/crates/runecraft-rt), a guard for the audio thread.
 
@@ -275,7 +296,7 @@ static GUARD: runecraft_rt::alloc_guard::GuardedAlloc = runecraft_rt::alloc_guar
 cargo run --release -p play-it-in -- --self-test
 ```
 
-## Step 10: the same engine in a web page
+## Step 11: the same engine in a web page
 
 Component: [`aethergate-web`](https://github.com/signalsandsorcery/aethergate-audio-platform/tree/bb4c5d5aa66c65e90a5470eccee3b5b691cfb02e/crates/aethergate-web) at `bb4c5d5`, loudspeakers in a browser.
 

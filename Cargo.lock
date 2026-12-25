@@ -139,6 +139,7 @@ dependencies = [
 name = "blueprint-testkit"
 version = "0.1.0"
 dependencies = [
+ "aethergate",
  "runecraft-rt",
 ]
 

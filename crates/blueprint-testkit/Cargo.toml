@@ -13,8 +13,11 @@ publish.workspace = true
 default = ["alloc-watch"]
 # Counts allocations through runecraft-rt's guarded allocator. Off for targets runecraft-rt does not build on (the web).
 alloc-watch = ["dep:runecraft-rt"]
+# An input that sings, for the blueprints that record: they open no microphone unless they are asked to.
+made-up-input = ["dep:aethergate"]
 
 [dependencies]
+aethergate = { workspace = true, optional = true }
 runecraft-rt = { workspace = true, optional = true }
 
 [lints]

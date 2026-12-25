@@ -1,3 +1,5 @@
+const { bindSlider, bindWaveform } = Glyphwork;
+
 // ───────────────────────── the takes ─────────────────────────
 
 // The engine's module is used twice: by the browser's audio thread to play, and here, for the files, the plan and its Undo.
@@ -13,7 +15,6 @@ let names = [];
 let frames = 0;
 let rate = 48000;
 let plan = []; // which take is heard from which frame on: [from, take], one after the other
-let version = 0; // counts the openings, for what is drawn
 let busy = false; // files are being read
 
 function opened(titles) {
@@ -22,13 +23,16 @@ function opened(titles) {
   // The new takes get a new engine, at their own sample rate. Then the old one's memory is free again.
   if (live) letGo();
   contextRate = rate;
-  version += 1;
   place = { at: 0, frame: 0 };
-  drag = undefined;
-  lanes.forEach(({ lane, name }, n) => {
-    lane.hidden = n >= titles.length;
-    name.textContent = titles[n] ?? '';
+  before = undefined;
+  waves = titles.map((_, take) => waveOf(take));
+  lanes.forEach(({ lane, name, view }, take) => {
+    lane.hidden = take >= titles.length;
+    name.textContent = titles[take] ?? '';
+    view.mark(null);
+    view.show(waves[take] ?? null);
   });
+  best.show(waves[0]);
   showPlan();
 }
 
@@ -170,100 +174,28 @@ function seek(at) {
 
 const clock = (at, digits = 1) => {
   const seconds = Math.floor((at / rate) * 10 ** digits + 1e-6) / 10 ** digits;
-  return `${Math.floor(seconds / 60)}:${(seconds % 60).toFixed(digits).padStart(3 + digits, '0')}`;
+  return `${Math.floor(seconds / 60)}:${(seconds % 60).toFixed(digits).padStart(digits ? 3 + digits : 2, '0')}`;
 };
 
-const best = $('best');
-const lanes = [...document.querySelectorAll('[data-take]')].map((lane) => ({
-  lane, canvas: lane.querySelector('canvas'), name: lane.querySelector('.name'), all: lane.querySelector('.all'),
-}));
-
-function sized(canvas) {
-  const scale = devicePixelRatio || 1;
-  const [width, height] = [Math.round(canvas.clientWidth * scale), Math.round(canvas.clientHeight * scale)];
-  if (canvas.width !== width || canvas.height !== height) [canvas.width, canvas.height] = [width, height];
-  const context = canvas.getContext('2d');
-  context.clearRect(0, 0, width, height);
-  return { context, width, height, scale };
-}
-
-// A take's wave in one colour, as large as the canvas it is for. It is drawn once, on a canvas of its own, and then only
-// copied. The result's canvas is higher than the others, so it has its own.
-const waves = {};
-function wave({ context: { canvas: { id } }, width, height, scale }, take, colour) {
-  const [key, made] = [[id, take, colour].join(), [version, width, height].join()];
-  if (waves[key]?.made !== made) {
-    const own = new OffscreenCanvas(Math.max(1, width), Math.max(1, height));
-    const context = own.getContext('2d');
-    const points = new Float32Array(desk.memory.buffer, desk.view(take, width), 2 * width);
-    const y = (sample) => height / 2 - Math.min(Math.max(sample, -1), 1) * (height / 2 - scale);
-    context.fillStyle = colour;
-    for (let n = 0; n < width; n++) {
-      const high = y(points[2 * n + 1]);
-      context.fillRect(n, high, 1, Math.max(scale, y(points[2 * n]) - high));
-    }
-    waves[key] = { made, own };
-  }
-  return waves[key].own;
-}
-
-const GREY = '#59636f';
-
-// The stretch of a take that is heard, in the take's colour, on whichever canvas.
-function stretch(on, take, from, to) {
-  const { context, width, height } = on;
-  const [left, right] = [from, to].map((at) => Math.round((at / frames) * width));
-  if (right <= left) return;
-  context.fillStyle = `${COLOURS[take]}24`;
-  context.fillRect(left, 0, right - left, height);
-  context.drawImage(wave(on, take, COLOURS[take]), left, 0, right - left, height, left, 0, right - left, height);
-}
+// A take's lowest and highest samples, as Glyphwork's view asks for them when it draws. The address first: asking for it can
+// move the memory.
+const waveOf = (take) => ({
+  frames,
+  step: rate / 2,
+  peaks(from, to, columns) {
+    const at = desk.view(take, columns);
+    return new Float32Array(desk.memory.buffer, at, 2 * columns);
+  },
+});
+let waves = [];
 
 function paint() {
-  if (!frames || !best.clientWidth) return;
+  if (!frames) return;
   const at = here();
-  lanes.slice(0, names.length).forEach(({ canvas }, take) => {
-    const on = sized(canvas);
-    const { context, width, height, scale } = on;
-    context.drawImage(wave(on, take, GREY), 0, 0);
-    plan.forEach(([from, its], n) => { if (its === take) stretch(on, take, from, end(n)); });
-    if (drag?.take === take && drag.moved) {
-      const [from, to] = [drag.from, drag.to].sort((a, b) => a - b);
-      stretch(on, take, from, to);
-      context.strokeStyle = COLOURS[take];
-      context.lineWidth = 2 * scale;
-      context.strokeRect((from / frames) * width, scale, ((to - from) / frames) * width, height - 2 * scale);
-    }
-    line(on, at);
-  });
-
-  const on = sized(best);
-  const { context, width, height, scale } = on;
-  context.font = `600 ${13 * scale}px system-ui, sans-serif`;
-  plan.forEach(([from, take], n) => {
-    stretch(on, take, from, end(n));
-    const [left, right] = [from, end(n)].map((edge) => (edge / frames) * width);
-    context.fillStyle = COLOURS[take];
-    // The letter as well as the colour, where there is room for it.
-    if (right - left > 24 * scale) context.fillText(LETTERS[take], left + 7 * scale, 16 * scale);
-  });
-  for (const [from] of plan.slice(1)) {
-    const x = (from / frames) * width;
-    context.fillStyle = '#f2f4f6';
-    context.fillRect(x - scale / 2, 0, scale, height);
-    // Something that a thumb can find.
-    context.beginPath();
-    context.roundRect(x - 5 * scale, height / 2 - 13 * scale, 10 * scale, 26 * scale, 4 * scale);
-    context.fill();
-  }
-  line(on, at);
+  best.playhead(at);
+  for (const { view } of lanes) view.playhead(at);
   const now = clock(at);
   if ($('time').textContent !== now) $('time').textContent = now;
-}
-
-function line({ context, width, height, scale }, at) {
-  context.fillStyle = '#ffffff';
-  context.fillRect((at / frames) * width - scale, 0, 2 * scale, height);
 }
 
 // Every picture while something moves.
@@ -283,6 +215,9 @@ function showPlan() {
   // In words too, for whoever does not see the colours.
   $('plan').textContent = plan.map(([from, take], n) => `${LETTERS[take]} ${clock(from)} to ${clock(end(n))}`).join(', ');
   $('undo').disabled = !desk.can_undo();
+  best.divide(plan.map(([from, take]) => ({ from, colour: COLOURS[take], wave: waves[take], name: LETTERS[take] })));
+  // A take has its colour where it is heard.
+  lanes.forEach(({ view }, take) => view.divide(plan.map(([from, its]) => ({ from, colour: its === take ? COLOURS[take] : undefined }))));
   animate();
 }
 
@@ -301,68 +236,54 @@ function say(message) {
 
 // ───────────────────────── hands ─────────────────────────
 
-let drag; // { id, x, moved } and for a swipe { take, from, to }, for a cut { cut }
+const format = (frame) => clock(frame, 0);
+let before; // the plan from before the hand that pulls a cut
 
-// One finger at a time, on any of the four waves. `take` is undefined for the result.
-function touch(canvas, take) {
-  const frameAt = (event) => {
-    const box = canvas.getBoundingClientRect();
-    return Math.min(Math.max((event.clientX - box.left) / box.width, 0), 1) * frames;
-  };
-  // The cut that is near enough to take hold of. A thumb needs more room than a mouse.
-  const near = (event) => {
-    const away = ([from]) => (Math.abs(from - frameAt(event)) / frames) * canvas.clientWidth;
-    const [nearest] = plan.slice(1).map((piece, n) => [n + 1, away(piece)]).sort((a, b) => a[1] - b[1]);
-    return nearest && nearest[1] < (event.pointerType === 'mouse' ? 9 : 24) ? nearest[0] : 0;
-  };
-  canvas.onpointerdown = (event) => {
-    if (event.button || !frames || busy || drag) return;
-    canvas.setPointerCapture(event.pointerId);
-    drag = { id: event.pointerId, x: event.clientX, take, from: frameAt(event), to: frameAt(event) };
-    if (take === undefined) drag.cut = near(event);
-  };
-  canvas.onpointermove = (event) => {
-    if (!drag && take === undefined) canvas.style.cursor = frames && near(event) ? 'ew-resize' : '';
-    if (event.pointerId !== drag?.id || (!drag.moved && Math.abs(event.clientX - drag.x) < 6)) return;
-    if (!drag.moved && drag.cut) desk.hold(drag.cut);
-    drag.moved = true;
-    drag.to = frameAt(event);
-    if (drag.cut) {
-      desk.drag(Math.round(drag.to));
-      planned(true);
-    } else paint();
-  };
-  canvas.onpointerup = (event) => {
-    if (event.pointerId !== drag?.id) return;
-    const { moved, from, cut } = drag;
-    const to = frameAt(event);
-    drag = undefined;
-    if (cut && moved) {
-      desk.let_go();
-      planned();
-    } else if (!moved || take === undefined) seek(to);
-    else {
-      use(take, Math.min(from, to), Math.max(from, to));
-      // Standing still, it goes to just before the stretch, so that Play lets you hear how it comes in.
-      if (!playing) seek(Math.min(from, to) - rate / 2);
-      animate();
+const best = bindWaveform($('best'), {
+  seek,
+  cut(piece, frame) {
+    if (!before) {
+      before = plan;
+      desk.hold(piece);
     }
-  };
-  canvas.onpointercancel = (event) => {
-    if (event.pointerId !== drag?.id) return;
-    const { cut, moved } = drag;
-    drag = undefined;
-    if (cut && moved) {
-      desk.let_go();
-      planned();
-    }
-    animate();
-  };
+    desk.drag(frame);
+    planned(true);
+  },
+  drop: letGoOfCut,
+  cancel() {
+    const was = before;
+    letGoOfCut();
+    if (String(was) !== String(plan)) undo();
+  },
+}, { label: 'What is heard. Pull a cut to move it, press to go there', format });
+
+function letGoOfCut() {
+  if (!before) return;
+  before = undefined;
+  desk.let_go();
+  planned();
 }
-touch(best);
-lanes.forEach(({ canvas, all }, take) => {
-  touch(canvas, take);
-  all.onclick = () => use(take, 0, frames);
+
+// A take: what a swipe marks is heard from this one.
+const lanes = [...document.querySelectorAll('[data-take]')].map((lane, take) => {
+  let marked;
+  const view = bindWaveform(lane.querySelector('.wave'), {
+    seek,
+    stretch(next) {
+      marked = next;
+      view.mark(next);
+    },
+    drop() {
+      view.mark(null);
+      if (!marked || busy) return;
+      use(take, ...marked);
+      // Standing still, it goes to just before the stretch, so that Play lets you hear how it comes in.
+      if (!playing) seek(marked[0] - rate / 2);
+    },
+    cancel: () => view.mark(null),
+  }, { label: `Take ${LETTERS[take]}. Swipe across a stretch to hear it from here`, format });
+  lane.querySelector('.all').onclick = () => use(take, 0, frames);
+  return { lane, view, name: lane.querySelector('.name') };
 });
 
 const KEYS = {
@@ -382,7 +303,7 @@ function typed(event) {
   // A slider keeps its own keys, except Space, which means nothing to it.
   if (event.target.matches('input') && key !== ' ') return;
   event.preventDefault();
-  if (event.type === 'keydown' && frames && !drag && !event.repeat) KEYS[key]();
+  if (event.type === 'keydown' && frames && !before && !event.repeat) KEYS[key]();
 }
 
 function wavFile() {
@@ -420,7 +341,6 @@ addEventListener('drop', (event) => {
   $('drop').hidden = true;
   openFiles(event.dataTransfer.files);
 });
-new ResizeObserver(paint).observe($('lanes'));
 
 // Something to choose from at once. It is made here, by the same module.
 if (desk.open_demo()) {

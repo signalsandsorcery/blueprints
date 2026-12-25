@@ -19,7 +19,7 @@ from a text file and opens no device. Both are the same engine.
 
 ## The formula
 
-Which frame was heard at a moment + a sequencer + musical time with lines + a synth kit + queues that never lock + MIDI
+Which frame was heard at a moment + a sequencer + musical time with lines + a synth kit + held keys + queues that never lock + MIDI
 files + a browser's audio thread + **the app's own rules for whole notes** = play it in. Every component is a Rust crate that you can use in your
 own app.
 
@@ -29,6 +29,7 @@ own app.
 | [`orrery-time`](https://github.com/signalsandsorcery/orrery-musical-time/tree/8f1e3c6bc7352d15419ccaefa1fafea9d39708bd/crates/orrery-time) at `8f1e3c6` | Tempo, meter and lines | Says which tick a frame is, where the nearest line to a tick is, and the place a part of the way to it. | [`src/phrase.rs`](src/phrase.rs) |
 | [`procession`](https://crates.io/crates/procession) 0.1.0 ([source](https://github.com/signalsandsorcery/procession-timeline-engine)) | A sequencer | Plays the round: every note and every click on its exact frame, also while the notes are changed. | [`src/engine.rs`](src/engine.rs) |
 | [`cantrips-synth`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/7b56e3a5dd43ae0b6cbf5ff5623dccac33933b03/crates/cantrips-synth) at `7b56e3a` | A synth kit | Makes an instrument of one voice, with notes on exact frames. | [`src/sound.rs`](src/sound.rs) |
+| [`cantrips`](https://github.com/signalsandsorcery/cantrips-audio-dsp/tree/7b56e3a5dd43ae0b6cbf5ff5623dccac33933b03/crates/cantrips) at `7b56e3a` | Held keys | Keeps a tap that is over before the next block sounding for 20 ms, and says which note ends when its key comes again. | [`src/engine.rs`](src/engine.rs) |
 | [`runecraft-core`](https://crates.io/crates/runecraft-core) 0.4.1 ([source](https://github.com/signalsandsorcery/runecraft-audio-core)) | Queues that never lock | Carry the notes and the key presses to the audio side, and the times of its calls back. | [`src/engine.rs`](src/engine.rs) |
 | [`scriptorium-midi`](https://github.com/signalsandsorcery/scriptorium-audio-media/tree/f2d5139b9c338bce6f1a287b4546b2123a31b673/crates/scriptorium-midi) at `f2d5139` | MIDI files | Writes the notes that sound as a file. | [`src/midi.rs`](src/midi.rs) |
 | [`scriptorium-codec`](https://crates.io/crates/scriptorium-codec) 0.1.0 ([source](https://github.com/signalsandsorcery/scriptorium-audio-media)) | WAV files | Writes two rounds as sound. | [`src/main.rs`](src/main.rs) |

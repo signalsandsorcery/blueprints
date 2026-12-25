@@ -1,5 +1,5 @@
 //! The count-in recorder's command line: record through the default input and output devices, render the click
-//! track to a WAV file, or run the self-test.
+//! track to a WAV file, or run the self-test. The microphone is opened only for `--microphone`.
 //!
 //! This file is the only part that knows about a terminal or a real device. Everything else is in the library and
 //! runs the same way against simulated devices.
@@ -10,6 +10,7 @@ use std::time::{Duration, Instant};
 
 use aethergate::{Direction, Host, OpenRequest};
 use aethergate_cpal::CpalHost;
+use blueprint_testkit::made_up_input;
 use count_in_recorder::click::Settings;
 use count_in_recorder::engine::{self, Counters, TimeSource};
 use count_in_recorder::recorder::{Phase, Recorder, StreamFacts, Take};
@@ -24,7 +25,8 @@ const HELP: &str = "\
 count-in-recorder: blueprint 06, the count-in recorder
 
 USAGE
-  count-in-recorder [options]              count in, record, show the input level, report
+  count-in-recorder [options]              count in, record a made-up input, show its level, report
+  count-in-recorder --microphone           the same with your default input; nothing else opens a microphone
   count-in-recorder --out take.wav         the same, and write the take as a 24-bit WAV file
   count-in-recorder --render clicks.wav    write the click track with no audio device
   count-in-recorder --self-test            run the headless checks; exit 0 if all pass
@@ -40,6 +42,7 @@ OPTIONS
 struct Args {
     self_test: bool,
     help: bool,
+    microphone: bool,
     render: Option<String>,
     out: Option<String>,
     rate: u32,
@@ -50,6 +53,7 @@ fn parse_args(args: impl Iterator<Item = String>) -> Result<Args, String> {
     let mut out = Args {
         self_test: false,
         help: false,
+        microphone: false,
         render: None,
         out: None,
         rate: 48_000,
@@ -60,6 +64,7 @@ fn parse_args(args: impl Iterator<Item = String>) -> Result<Args, String> {
         let mut value = |name: &str| args.next().ok_or_else(|| format!("{name} needs a value"));
         match arg.as_str() {
             "--self-test" => out.self_test = true,
+            "--microphone" => out.microphone = true,
             "--help" | "-h" => out.help = true,
             "--render" => out.render = Some(value("--render")?),
             "--out" => out.out = Some(value("--out")?),
@@ -146,15 +151,19 @@ fn db(linear: f32) -> String {
     }
 }
 
-/// Count in, record and report, through the default input and output devices.
+/// Count in, record and report. The output is the default device; the input is it only for `--microphone`.
 fn record(args: &Args) -> Result<i32, String> {
     let t0 = Instant::now();
     let (player, capture, wiring) = engine::parts(args.settings, TimeSource::Since(t0));
     let host = CpalHost::new();
     // The input first, so it is running when the first beat sounds.
-    let input = host
-        .open(&OpenRequest::new(Direction::Input), Box::new(capture))
-        .map_err(|e| format!("could not open the default input device: {e:?}"))?;
+    let input = if args.microphone {
+        host.open(&OpenRequest::new(Direction::Input), Box::new(capture))
+            .map_err(|e| format!("could not open the default input device: {e:?}"))?
+    } else {
+        println!("{}", made_up_input::NO_MICROPHONE);
+        made_up_input::open(Box::new(capture), 48_000).map_err(|e| e.to_string())?
+    };
     let output = host
         .open(&OpenRequest::new(Direction::Output), Box::new(player))
         .map_err(|e| format!("could not open the default output device: {e:?}"))?;
@@ -320,5 +329,8 @@ mod tests {
         assert!(args(&["--bars", "0"]).is_err());
         assert!(args(&["--loud"]).is_err());
         assert!(args(&["--self-test"]).unwrap().self_test);
+        // No microphone unless it is asked for by name.
+        assert!(!a.microphone && !args(&["--out", "take.wav"]).unwrap().microphone);
+        assert!(args(&["--microphone"]).unwrap().microphone);
     }
 }

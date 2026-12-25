@@ -34,7 +34,8 @@ is a Rust crate that you can use in your own app.
 - **The plan:** which take is heard from where, what a swipe does to it, a cut that is dragged, and undo:
   [`src/plan.rs`](src/plan.rs).
 - **The player:** it goes round, and takes a new plan at any moment: [`src/engine.rs`](src/engine.rs).
-- **The page:** the waves, the swipe and the hands on them: [`web/page/app.js`](web/page/app.js).
+- **The page:** what a swipe and a pulled cut do: [`web/page/app.js`](web/page/app.js). The waves with their colours and cuts, and the
+  slider, are [Glyphwork](https://github.com/signalsandsorcery/glyphwork-audio-ui)'s, our component for audio controls.
 - **Three takes to try it with**, from plain arithmetic: [`src/demo.rs`](src/demo.rs).
 
 To build it step by step, read the [tutorial](TUTORIAL.md).

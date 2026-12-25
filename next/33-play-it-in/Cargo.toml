@@ -28,6 +28,7 @@ harness = false
 # The version is named beside it, because the workspace gives the released 0.1.0 to whatever asks this repository for
 # any version.
 aethergate = { git = "https://github.com/signalsandsorcery/aethergate-audio-platform", rev = "bb4c5d5aa66c65e90a5470eccee3b5b691cfb02e", version = "0.2.0" }
+cantrips.workspace = true
 cantrips-synth.workspace = true
 orrery-time.workspace = true
 procession.workspace = true

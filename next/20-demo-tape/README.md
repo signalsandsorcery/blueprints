@@ -10,7 +10,7 @@ in a release yet, so this blueprint takes it from its public repository.
   of their calls.
 - **Input that never arrives is silence of the same length,** and it is counted. Everything after it stays in its place.
 - **What is saved is what is heard,** to the bit: the file is made by the same player that plays.
-- **No microphone is needed to try it.** The app makes a melody of its own that fits the beat, and takes any WAV file as
+- **No microphone is opened unless you ask:** by itself `--record` takes an input that sings. `--microphone` takes yours. The app also makes a melody of its own that fits the beat, and takes any WAV file as
   a take.
 
 ## The formula
@@ -51,7 +51,8 @@ cargo run --release -p demo-tape -- --melody --save tape.wav           # the tes
 cargo run --release -p demo-tape -- --take a.wav --take b.wav --choose A --level -3 --pan 0.5 --save tape.wav
 cargo run --release -p demo-tape -- --melody --beat -48 --save melody.wav    # the take alone: at -48 the beat is silent
 cargo run --release -p demo-tape -- --melody --play                    # round and round until Enter
-cargo run --release -p demo-tape -- --record take.wav --save tape.wav  # count in, record four bars, write both files
+cargo run --release -p demo-tape -- --record take.wav --save tape.wav  # count in, record four bars of an input that sings, write both files
+cargo run --release -p demo-tape -- --record take.wav --microphone     # the same with your default input
 cargo run --release -p demo-tape -- --self-test                        # no audio device needed
 ```
 
@@ -59,7 +60,9 @@ A take is one channel and as long as the four bars: 10 seconds at 96 beats a min
 taken, from its first frame on; that frame is the downbeat. A shorter file leaves the rest silent, and of a longer one
 the app takes the first four bars and says so. A file must have the tape's sample rate: the app does not change one.
 
-`--record` opens the default input and the default output, counts one bar in and records four. It writes the take as it
+`--record` counts one bar in through the default output and records four. **Changed:** it used to record the default input at
+once. Starting a program should not record anybody, so it now records a made-up input and says so, and yours with
+`--microphone`. It writes the take as it
 was recorded, in 32-bit floating point. `--offset` is for what the devices do not report: if your take lies 12 ms late,
 record again with `--offset 12`, or keep the take and put it earlier with `--take take.wav --shift -12`. With loudspeakers and a microphone, the take holds the beat as the room gave it back.
 Use headphones for a take without it.
