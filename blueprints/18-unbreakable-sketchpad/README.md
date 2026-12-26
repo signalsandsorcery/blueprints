@@ -21,11 +21,11 @@ Crash-safe store + a queue to the audio thread + audio callback + limiter + loud
 | --- | --- | --- | --- |
 | [`tapestry-store`](https://crates.io/crates/tapestry-store) 0.1.0 ([source](https://github.com/signalsandsorcery/tapestry-session-model)) | A project folder that survives a crash | Keeps every edit in a log, and makes the log and the tune's file last together or not at all. Its simulated disk is what the self-test pulls the plug on. | [`src/keep.rs`](src/keep.rs) |
 | [`runecraft-core`](https://crates.io/crates/runecraft-core) 0.4.1 ([source](https://github.com/signalsandsorcery/runecraft-audio-core)) | Parts for the audio thread | The queue that takes each new tune to the audio callback without a lock. | [`src/play.rs`](src/play.rs) |
-| [`aethergate`](https://crates.io/crates/aethergate) 0.1.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | The audio callback | Is the one interface the player is written for, and says how far the ear is behind it. It also runs it with no device, for WAV files and tests. | [`src/play.rs`](src/play.rs) |
-| [`cantrips`](https://crates.io/crates/cantrips) 0.5.0 ([source](https://github.com/signalsandsorcery/cantrips-audio-dsp)) | Effects | The limiter at the way out, for a full hand of keys. | [`src/play.rs`](src/play.rs) |
-| [`aethergate-cpal`](https://crates.io/crates/aethergate-cpal) 0.1.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | Loudspeakers on a computer | Plays the tune on Windows, macOS and Linux. | [`src/main.rs`](src/main.rs) |
+| [`aethergate`](https://crates.io/crates/aethergate) 0.2.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | The audio callback | Is the one interface the player is written for, and says how far the ear is behind it. It also runs it with no device, for WAV files and tests. | [`src/play.rs`](src/play.rs) |
+| [`cantrips`](https://crates.io/crates/cantrips) 0.6.0 ([source](https://github.com/signalsandsorcery/cantrips-audio-dsp)) | Effects | The limiter at the way out, for a full hand of keys. | [`src/play.rs`](src/play.rs) |
+| [`aethergate-cpal`](https://crates.io/crates/aethergate-cpal) 0.2.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | Loudspeakers on a computer | Plays the tune on Windows, macOS and Linux. | [`src/main.rs`](src/main.rs) |
 | [`runecraft-rt`](https://crates.io/crates/runecraft-rt) 0.4.1 ([source](https://github.com/signalsandsorcery/runecraft-audio-core)) | A guard for the audio thread | Stops the program if the audio callback ever asks for memory. | [`src/main.rs`](src/main.rs) |
-| [`scriptorium-codec`](https://crates.io/crates/scriptorium-codec) 0.1.0 ([source](https://github.com/signalsandsorcery/scriptorium-audio-media)) | Audio files | Writes the tune to a WAV file. | [`src/main.rs`](src/main.rs) |
+| [`scriptorium-codec`](https://crates.io/crates/scriptorium-codec) 0.3.0 ([source](https://github.com/signalsandsorcery/scriptorium-audio-media)) | Audio files | Writes the tune to a WAV file. | [`src/main.rs`](src/main.rs) |
 
 ### The app's own part
 

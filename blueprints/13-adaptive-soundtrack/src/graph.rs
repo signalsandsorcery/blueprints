@@ -30,6 +30,7 @@ pub enum Part {
 }
 
 /// What a node keeps between two blocks.
+#[allow(clippy::large_enum_variant)]
 pub enum Memory {
     /// Of a layer.
     Layer(Layer),
