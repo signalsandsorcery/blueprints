@@ -1,5 +1,9 @@
 # Signals & Sorcery blueprints
 
+<p align="center">
+  <img src="docs/images/blueprints.png" alt="Two mechanical arms assemble a drum machine above a blueprint" width="100%">
+</p>
+
 Signals & Sorcery is a platform for creating and playing interactive music. Its engine is a set of small Rust
 crates on crates.io: a timeline sequencer, a sampler, an audio device layer, a realtime foundation and more.
 
