@@ -231,11 +231,13 @@ fn record(args: &Args) -> Result<i32, String> {
     let wait = Instant::now();
     while wait.elapsed() < Duration::from_secs(3) && !input.is_stopped() {
         rec.pump();
-        if let Ok(a) = rec.align()
-            && rec.has_take(&a)
-        {
-            taken = rec.take(&a).map(|t| (t, a));
-            break;
+        match rec.align() {
+            Ok(a) if rec.has_take(&a) => {
+                taken = rec.take(&a).map(|t| (t, a));
+                break;
+            }
+            Ok(_) => taken = Err("the input did not reach the end of the take".into()),
+            Err(why) => taken = Err(why),
         }
         std::thread::sleep(Duration::from_millis(5));
     }
