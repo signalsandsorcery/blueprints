@@ -287,6 +287,17 @@ From [`web/src/lib.rs`](web/src/lib.rs):
 song.set_point(parameter, before, value as f32, line)?;
 ```
 
+**Save** makes a file on the page. The module is there a second time, with nobody waiting for its sound, so it renders as fast as
+it can, a piece at a time. `scriptorium-codec` makes the bytes. The file is the second round of the loop, so an echo of the end is
+heard in its beginning.
+
+From [`web/src/lib.rs`](web/src/lib.rs):
+
+```rust
+let render = move |sides: &mut Sides| m.block(sides);
+let saving = Saving::new(sample_rate, skip, round, bits, render);
+```
+
 **See and hear it.** Build the page and open it:
 
 ```sh

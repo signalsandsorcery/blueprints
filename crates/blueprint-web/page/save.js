@@ -22,5 +22,9 @@ async function wavInPieces(desk) {
       since = performance.now();
     }
   } while (desk.save_piece());
-  return new Blob(parts, { type: 'audio/wav' });
+  const file = new Blob(parts, { type: 'audio/wav' });
+  // The header came first and says how long the file is. An engine that gave up on the way has made less.
+  const header = new DataView(parts[0].buffer);
+  if (header.byteLength < 8 || (header.getUint32(0) === 0x52494646 && header.getUint32(4, true) + 8 !== file.size)) throw new Error('the engine did not finish the file');
+  return file;
 }

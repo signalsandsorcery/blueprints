@@ -30,7 +30,7 @@ part** = a synthesizer. Every component is a Rust crate that you can use in your
 | [`aethergate-cpal`](https://crates.io/crates/aethergate-cpal) 0.2.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | Loudspeakers on a computer | Plays the engine on Windows, macOS and Linux. | [`src/main.rs`](src/main.rs) |
 | [`aethergate-web`](https://crates.io/crates/aethergate-web) 0.2.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | Loudspeakers in a browser | Plays the same engine in a web page. | [`web/src/lib.rs`](web/src/lib.rs) |
 | [`runecraft-rt`](https://crates.io/crates/runecraft-rt) 0.4.1 ([source](https://github.com/signalsandsorcery/runecraft-audio-core)) | A guard for the audio thread | Stops the program if the audio callback ever asks for memory. | [`src/main.rs`](src/main.rs) |
-| [`scriptorium-codec`](https://crates.io/crates/scriptorium-codec) 0.3.0 ([source](https://github.com/signalsandsorcery/scriptorium-audio-media)) | Audio files | Writes what the synth plays to a WAV file. | [`src/main.rs`](src/main.rs) |
+| [`scriptorium-codec`](https://crates.io/crates/scriptorium-codec) 0.3.0 ([source](https://github.com/signalsandsorcery/scriptorium-audio-media)) | Audio files | Writes what the synth plays to a WAV file, in the terminal and in the page. | [`src/main.rs`](src/main.rs) |
 
 ### The app's own part
 
@@ -78,6 +78,12 @@ cargo run --release -p my-synth-web         # writes 32-build-your-own-synth/web
 
 The result is one HTML file with everything in it. Put it on any web host that serves `https`, or double-click it.
 
+**Save** gives the tune with your sound as a WAV file with 24 bits, once through and until its last note has died away. What you
+play on the keys is not in it.
+
+The sound stays in the page's address: a reload brings it back, and a link shows your synth to somebody else.
+**Undo** goes back up to 200 changes, and after a reload to the sound that the page comes with.
+
 The page has no table of controls and no arithmetic of its own. It starts the engine's module a second time and asks it:
 which controls there are, which value a knob position means, and the numbers of both drawings. So the page cannot
 disagree with the sound.
@@ -98,6 +104,8 @@ measures what the engine put out, with the loudspeaker silent:
 | A hundred moves of a knob | Sent before the engine's first block, as when a browser holds the sound back: the result is the same sample for sample as with the last move alone. |
 | Dim knobs | Pulse width, glide and the LFO's speed are drawn dim while the other settings leave them without work. Dim, they change no sample from one end to the other. Bright, they do. |
 | The tune | Under the ceiling by itself, and each of its steps is told to the page on its exact frame. |
+| Save | The file is the tune as the audio thread plays it, sample for sample, once through and until its last note has died away. One frame late would be noticed. |
+| The address | It has every knob to the bit, and it alone is enough for another browser. An address that is damaged, or from a later version, is refused in one line, and the page starts as usual. |
 | The keys | A letter of the computer's keyboard holds a key down, and the engine refuses nothing. |
 | Speed | Sixteen voices with notes taken away all the time: 20 seconds in about 0.6 s in Chrome and 1.1 s in WebKit on an Apple M1 that was busy with other work. |
 | After a lock | When the browser stops the sound, the page shows it, and one press starts it again. |
@@ -153,7 +161,7 @@ All of them pass in Chrome 159 and in WebKit 26 on macOS, at 1000 and at 390 pix
 | [`src/picture.rs`](src/picture.rs) | The wave and the filter's curve, for a drawing | `cantrips-synth` |
 | [`src/selftest.rs`](src/selftest.rs) | The headless checks | `aethergate` (offline), `blueprint-testkit` |
 | [`src/main.rs`](src/main.rs) | The terminal, the real device, the WAV file | `aethergate-cpal`, `runecraft-rt`, `scriptorium-codec` |
-| [`web/src/lib.rs`](web/src/lib.rs) | The engine as functions a page can call, and the tune going round | `aethergate-web` |
+| [`web/src/lib.rs`](web/src/lib.rs) | The engine as functions a page can call, and the tune going round | `aethergate-web`, `scriptorium-codec` |
 | [`web/page/`](web/page/) | The page: knobs, keyboard, drawings | none |
 
 ### A decision worth copying
@@ -210,7 +218,7 @@ What this app needed and does not have. The first part is for the crates' owners
 | The LFO starts again with each note that begins from silence. | So the notes of a chord sway together without a shared LFO. |
 | The page was checked in Chrome and in WebKit on a Mac only: not in Firefox, not on Windows or Linux, and not on a real phone, where only the layout at 390 pixels was looked at. | Those were the browsers at hand. |
 | Nobody has heard the page: the checks ran with the loudspeaker silent. | They measure samples. |
-| The page keeps no sound: a reload starts from the first values. | A saved sound needs a format, and this app has none. |
+| A sound is kept in the page's address and in the browser, and not in a file. The terminal cannot read it. | A file of sounds needs a format, and this app has none. |
 | What one voice costs has not been measured on a quiet machine. | It is planned. |
 
 ## License

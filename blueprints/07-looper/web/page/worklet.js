@@ -15,14 +15,24 @@ registerProcessor('engine', class extends EngineProcessor {
   //   { press: [kind, bars] }   the other buttons
   //   { mix: [[level, mute]] }  for each layer
   //   { beat }                  whether the beat is heard
-  change(engine, { tempo, play, press, mix, beat }) {
+  //   { copy: [layer, from] }   a piece of a layer, from a frame on: it is sent back
+  change(engine, { tempo, play, press, mix, beat, copy }) {
     let taken = true;
+    if (copy) this.copy(engine, ...copy);
     if (tempo !== undefined) taken = engine.tempo(tempo) && taken;
     if (play !== undefined) taken = engine.press(play ? 0 : 1, 0) && taken;
     if (press) taken = engine.press(...press) && taken;
     if (beat !== undefined) taken = engine.beat(beat) && taken;
     mix?.forEach(([level, mute], layer) => { taken = engine.level(layer, level) && engine.mute(layer, mute) && taken; });
     return Boolean(taken);
+  }
+
+  // A layer is on this thread alone. The page asks for it piece by piece, so that no block of sound is late.
+  copy(engine, layer, from) {
+    const count = engine.tape_piece(layer, from);
+    // The views are made after the call, which can move the memory.
+    const sides = [0, 1].map((side) => new Float32Array(engine.memory.buffer, engine.tape_side(side), count).slice());
+    this.port.postMessage({ of: [layer, from], tape: engine.tape(layer), bars: engine.tape_bars(layer), begins: engine.tape_begins(layer), frames: engine.tape_frames(layer), sides }, sides.map(({ buffer }) => buffer));
   }
 
   // With each sixteenth comes the picture of the layer that is being recorded, as far as it is drawn.

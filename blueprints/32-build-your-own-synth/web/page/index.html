@@ -15,6 +15,7 @@
 <main class="machine">
   <header>
     <h1>Build your own synth</h1>
+    <button class="save" id="save" title="The tune with this sound, as a WAV file">Save</button>
     <button class="play" id="play" aria-pressed="false" aria-label="Play the tune">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path class="go" d="M8 5.2v13.6L19 12z"/><path class="halt" d="M7 7h10v10H7z"/></svg>
     </button>
@@ -44,6 +45,7 @@
 
   <footer>
     <p id="status" role="status"></p>
+    <button id="undo">Undo</button><button id="redo">Redo</button>
   </footer>
 </main>
 <p class="hints"><span><kbd>A</kbd> <kbd>W</kbd> <kbd>S</kbd> <kbd>E</kbd> <kbd>D</kbd> … play</span> <span><kbd>Z</kbd> <kbd>X</kbd> an octave down or up</span> <span><kbd>Space</kbd> the tune</span> <span>Drag a knob up or down, with <kbd>Shift</kbd> for small steps. Press it twice to put it back</span></p>

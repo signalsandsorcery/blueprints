@@ -29,12 +29,15 @@ const played = new Map();
 const thisSound = () => `${name}/${rate}/${frames}`;
 
 function takeSound(title) {
-  if (frames) played.set(thisSound(), { patch, looped });
+  // Each sound has its own steps, and they are there again with it.
+  const were = steps.swap();
+  if (frames) played.set(thisSound(), { patch, looped, steps: were });
   [name, rate, frames] = [title, desk.rate(), desk.frames()];
   const numbers = new Float64Array(desk.memory.buffer, desk.numbers(), 10);
   const own = numbers.slice();
   const before = played.get(thisSound());
   if (before) numbers.set(before.patch);
+  if (before) steps.swap(before.steps);
   patch = numbers.slice();
   version += 1;
   looped = before?.looped ?? patch[LOOPING] > 0;
@@ -55,6 +58,24 @@ function setPatch(changes, find = false) {
   patch = new Float64Array(desk.memory.buffer, desk.numbers(), 10).slice();
   if (live && given === live) tell(() => ({ patch: patch.slice() }));
   showPatch();
+}
+
+const steps = keepSteps({
+  now: () => ({ patch: patch.slice(), looped }),
+  go(was) {
+    ({ looped } = was);
+    patch = was.patch.slice();
+    setPatch({});
+    hearAgain();
+  },
+  same: (a, b) => String(a.patch) === String(b.patch),
+});
+// A change that is over at once.
+function once(name, change) {
+  const was = steps.now();
+  change();
+  steps.step(name, was);
+  hearAgain();
 }
 
 const MOST_BYTES = 2 ** 30;
@@ -358,6 +379,7 @@ function say(message) {
 // ───────────────────────── hands ─────────────────────────
 
 let drag; // { id, mark, view }
+const PLACES = { [START]: 'Start', [END]: 'End', [LOOP_START]: 'Loop from', [LOOP_END]: 'Loop to' };
 
 // What can be taken hold of in the wave: the ends above, the loop below.
 function marks() {
@@ -389,6 +411,7 @@ $('wave').onpointerdown = (event) => {
   if (mark === undefined) return;
   $('wave').setPointerCapture(event.pointerId);
   // The view stays while the finger is down.
+  steps.begin();
   drag = { id: event.pointerId, mark, view: shown(), off: patch[mark] - pointed(event).frame, before: patch.slice() };
 };
 $('wave').onpointermove = (event) => {
@@ -400,18 +423,22 @@ $('wave').onpointermove = (event) => {
 };
 $('wave').onpointerup = (event) => {
   if (event.pointerId !== drag?.id) return;
+  steps.step(PLACES[drag.mark]);
   drag = undefined;
   showPatch();
   hearAgain();
 };
 $('wave').onpointercancel = () => {
   if (!drag) return;
-  patch = drag.before;
   drag = undefined;
-  setPatch({});
+  steps.cancel();
 };
 
-const dial = (id, unit, home, onInput) => bindSlider($(id), $(`${id}Text`), { unit, home, onInput });
+const dial = (id, unit, home, onInput) => bindSlider($(id), $(`${id}Text`), {
+  unit, home,
+  onInput(value) { steps.begin(); onInput(value); },
+  onEnd: () => steps.step($(id).labels[0].textContent),
+});
 const dials = {
   crossfade: dial('crossfade', 'ms', 20, (ms) => setPatch({ [CROSSFADE]: Math.round((ms / 1000) * rate) })),
   attack: dial('attack', 'ms', 0, (ms) => setPatch({ [ATTACK]: ms })),
@@ -421,23 +448,20 @@ const dials = {
 for (const id of Object.keys(dials)) $(id).addEventListener('change', hearAgain);
 for (const [id, mark] of [['start', START], ['end', END], ['loopStart', LOOP_START], ['loopEnd', LOOP_END]]) {
   $(id).onchange = () => {
-    setPatch({ [mark]: Math.round($(id).valueAsNumber * rate) });
+    once(PLACES[mark], () => setPatch({ [mark]: Math.round($(id).valueAsNumber * rate) }));
     $(id).value = inSeconds(patch[mark], id.startsWith('loop') ? 4 : 3);
-    hearAgain();
   };
 }
 $('root').append(...Array.from({ length: 73 }, (_, n) => new Option(noteName(24 + n), 24 + n)));
-$('root').onchange = () => {
-  setPatch({ [ROOT]: +$('root').value });
-  hearAgain();
-};
+$('root').onchange = () => once('Its own key', () => setPatch({ [ROOT]: +$('root').value }));
 
 function setLoop() {
   const on = !patch[LOOPING];
   // The first time it looks for a good one by itself.
-  setPatch({ [LOOPING]: on ? 1 : 0 }, on && !looped);
-  looped ||= on;
-  hearAgain();
+  once(on ? 'Loop on' : 'Loop off', () => {
+    setPatch({ [LOOPING]: on ? 1 : 0 }, on && !looped);
+    looped ||= on;
+  });
 }
 
 // Space plays the tune everywhere on the page, so it must not press the button that has the focus as well. Enter still does.
@@ -449,10 +473,7 @@ function space(event) {
 
 $('play').onclick = press;
 $('loop').onclick = setLoop;
-$('find').onclick = () => {
-  setPatch({}, true);
-  hearAgain();
-};
+$('find').onclick = () => once('Find a smooth loop', () => setPatch({}, true));
 $('closer').onclick = () => { close = !close; showPatch(); };
 $('hold').onclick = () => setHolding(!holding);
 for (const button of $('sounds').children) button.onclick = () => takeDemo(+button.dataset.sound);

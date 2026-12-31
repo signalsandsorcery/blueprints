@@ -24,14 +24,17 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   background: linear-gradient(#1c2026, var(--panel) 120px); border: 1px solid var(--edge);
   box-shadow: inset 0 1px #ffffff12, 0 30px 80px #0009;
 }
-header { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; }
-h1 { margin: 0; font-size: 1.3rem; font-weight: 600; letter-spacing: -.01em; }
+header { display: flex; align-items: center; gap: 12px 16px; }
+h1 { flex: 1; margin: 0; font-size: 1.3rem; font-weight: 600; letter-spacing: -.01em; }
 h2 { margin: 0; grid-column: 1 / -1; font-size: .8rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--quiet); }
 
 .play { flex: none; width: 46px; height: 46px; border-radius: 50%; display: grid; place-content: center; background: var(--lamp); color: #14171b; box-shadow: inset 0 1px #ffffff55, 0 2px 6px #0008; }
 .play svg { width: 24px; height: 24px; fill: currentColor; }
 .play .halt, .play[aria-pressed=true] .go { display: none; }
 .play[aria-pressed=true] .halt { display: block; }
+
+.save { flex: none; min-height: 44px; padding: 0 16px; border-radius: 9px; border: 1px solid #343b45; font-weight: 500; }
+.save:hover { background: #262c34; }
 
 /* Two panels with a drawing, then three without. */
 .panels { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin-top: 18px; }
@@ -56,7 +59,11 @@ canvas { grid-column: 1 / -1; width: 100%; height: 120px; border-radius: 8px; ba
 /* Glyphwork's keyboard: its own style, and here its place and its height. On a phone it has a strip to move along. */
 #keyboard { height: 120px; margin: 16px 0 0; --key-min: 26px; }
 
-footer { min-height: 1.5em; margin-top: 12px; }
+footer { display: flex; align-items: center; gap: 6px; min-height: 44px; margin-top: 12px; }
+footer p { flex: 1; min-width: 0; }
+footer button { flex: none; min-height: 44px; padding: 0 14px; border-radius: 9px; border: 1px solid #343b45; }
+footer button:hover:enabled { background: #262c34; }
+footer button:disabled { opacity: .4; cursor: default; }
 #status { margin: 0; color: var(--quiet); }
 .hints { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 18px; justify-content: center; color: var(--quiet); font-size: .86rem; }
 kbd { font: inherit; padding: 1px 6px; border-radius: 5px; border: 1px solid var(--edge); background: var(--panel); color: var(--text); }

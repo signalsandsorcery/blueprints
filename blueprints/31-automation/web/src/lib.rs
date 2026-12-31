@@ -23,9 +23,10 @@ use automation::curves::{
     BARS, BEAT, BEATS, Curve, LENGTH, MOST_POINTS, PARAMETERS, Song, TABLE, TEMPOS, Ticks,
 };
 use automation::engine::{self, Control};
+use blueprint_web::saving::{self, BLOCK, Saving, Sides};
 
 /// The most frames [`render`] does at once: what browsers ask a worklet for.
-const MAX_FRAMES: u32 = 128;
+const MAX_FRAMES: u32 = BLOCK as u32;
 /// How often a second the page is told where the playhead is.
 const READINGS: u32 = 30;
 /// The most values [`trace`] gives.
@@ -52,6 +53,25 @@ struct Machine {
     tick: Ticks,
     /// The value at which a hand holds each parameter.
     hands: [Option<f32>; PARAMETERS],
+}
+
+impl Machine {
+    /// The next `frames` frames.
+    fn render(&mut self, frames: usize) {
+        // Sending events fails only on a song the engine has already refused.
+        let _ = self.control.pump();
+        self.runner.render_quantum(frames);
+    }
+
+    /// The next block, for a file.
+    fn block(&mut self, sides: &mut Sides) {
+        self.render(BLOCK);
+        for (channel, side) in sides.iter_mut().enumerate() {
+            if let Some(from) = self.runner.planar_out_channel(channel, BLOCK) {
+                side.copy_from_slice(from);
+            }
+        }
+    }
 }
 
 thread_local! {
@@ -184,11 +204,7 @@ pub extern "C" fn output(channel: usize) -> *const f32 {
 /// Render the next `frames` frames (at most 128).
 #[unsafe(no_mangle)]
 pub extern "C" fn render(frames: usize) {
-    with(|m| {
-        // Sending events fails only on a song the engine has already refused.
-        let _ = m.control.pump();
-        m.runner.render_quantum(frames);
-    });
+    with(|m| m.render(frames));
 }
 
 /// Look where the playhead is. True if there is a new reading: see [`light_step`], [`light_frame`], [`place`],
@@ -417,6 +433,52 @@ pub extern "C" fn trouble() -> f64 {
     with(|m| m.control.stats().trouble as f64).unwrap_or(0.0)
 }
 
+// ───────────── A file, on the page's own instance ─────────────
+
+/// Begin a WAV file of the loop, with 24 bits, or 32 for floats: the curves that were applied last, with no hand on them.
+/// It is the second round, so the echo of the loop's end is in its beginning, and it goes round as the loop does. False
+/// with [`refusal`] if it cannot.
+///
+/// It makes an engine of its own, and the file has it: this instance has none afterwards.
+#[unsafe(no_mangle)]
+pub extern "C" fn save(sample_rate: u32, bits: u32) -> bool {
+    let starts = start(sample_rate);
+    let engine = MACHINE.take().filter(|_| starts);
+    let begun = engine
+        .ok_or_else(|| format!("the engine does not run at {sample_rate} Hz"))
+        .and_then(|mut m| {
+            let round = SONG.with_borrow(|song| song.tempo_map(sample_rate))?;
+            let round = round.frame_at(LENGTH);
+            let skip = m.control.play(0)? + round;
+            let render = move |sides: &mut Sides| m.block(sides);
+            let saving = Saving::new(sample_rate, skip, round, bits, render);
+            if saving::begin(saving) {
+                Ok(())
+            } else {
+                Err("there is no file of nothing".into())
+            }
+        });
+    taken(begun)
+}
+
+/// Make the next bytes of the file. False when it is complete.
+#[unsafe(no_mangle)]
+pub extern "C" fn save_piece() -> bool {
+    saving::piece()
+}
+
+/// Where the bytes are that are ready.
+#[unsafe(no_mangle)]
+pub extern "C" fn saved() -> *const u8 {
+    saving::at()
+}
+
+/// How many there are.
+#[unsafe(no_mangle)]
+pub extern "C" fn saved_bytes() -> usize {
+    saving::count()
+}
+
 // ───────────── For callers in Rust ─────────────
 //
 // A test in Rust cannot read or write through the pointers above without unsafe code, so these three do it.
@@ -631,5 +693,40 @@ mod tests {
         example();
         assert!(apply());
         assert_eq!((value(0), value(1)), (-18.0, 220.0));
+    }
+
+    /// The left side of the next frames that the worklet would play.
+    fn heard(frames: usize) -> Vec<f32> {
+        let mut all = Vec::new();
+        while all.len() < frames {
+            render(BLOCK);
+            let block = with(|m| m.runner.planar_out_channel(0, BLOCK).map(<[f32]>::to_vec));
+            all.extend(block.flatten().unwrap_or_default());
+        }
+        all
+    }
+
+    /// The left side of the last frames of a file of floats.
+    fn filed(frames: usize) -> Vec<f32> {
+        let file = saving::whole();
+        let sound = file[file.len() - 8 * frames..].as_chunks::<8>().0;
+        let left = sound.iter().map(|f| [f[0], f[1], f[2], f[3]]);
+        left.map(f32::from_le_bytes).collect()
+    }
+
+    #[test]
+    fn the_file_is_the_second_round_as_it_is_heard() {
+        assert!(start(48_000) && play());
+        let begun = with(|m| m.begun).unwrap() as usize;
+        let map = SONG.with_borrow(|song| song.tempo_map(48_000)).unwrap();
+        let round = map.frame_at(LENGTH) as usize;
+        let heard = heard(begun + 2 * round);
+        assert!(save(48_000, 32), "{}", said());
+        let filed = filed(round);
+        assert!(filed.iter().any(|x| x.abs() > 0.05));
+        assert!(filed == heard[begun + round..begun + 2 * round]);
+        // Its engine went with it, and it can be made again.
+        assert!(!play() && save(48_000, 24) && !save(1, 24));
+        assert_eq!(said(), "the engine does not run at 1 Hz");
     }
 }

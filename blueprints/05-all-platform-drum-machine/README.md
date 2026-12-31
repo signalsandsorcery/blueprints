@@ -38,7 +38,7 @@ Sampler + musical time + sequencer + audio callback + loudspeakers + lock-free q
 | [`aethergate-web`](https://crates.io/crates/aethergate-web) 0.2.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | Loudspeakers in a browser | Plays the same engine in a web page. | [`web/src/lib.rs`](web/src/lib.rs) |
 | [`runecraft-core`](https://crates.io/crates/runecraft-core) 0.4.1 ([source](https://github.com/signalsandsorcery/runecraft-audio-core)) | A queue with no lock | Carries notes, taps and Shuffle to the audio thread, which never waits. | [`src/engine.rs`](src/engine.rs) |
 | [`runecraft-rt`](https://crates.io/crates/runecraft-rt) 0.4.1 ([source](https://github.com/signalsandsorcery/runecraft-audio-core)) | A guard for the audio thread | Stops the program if the audio callback ever asks for memory. | [`src/main.rs`](src/main.rs) |
-| [`scriptorium-codec`](https://crates.io/crates/scriptorium-codec) 0.3.0 ([source](https://github.com/signalsandsorcery/scriptorium-audio-media)) | Audio files | Reads the samples, and writes the beat to a WAV file. | [`src/kit.rs`](src/kit.rs) |
+| [`scriptorium-codec`](https://crates.io/crates/scriptorium-codec) 0.3.0 ([source](https://github.com/signalsandsorcery/scriptorium-audio-media)) | Audio files | Reads the samples, and writes the beat to a WAV file, in the terminal and in the page. | [`src/kit.rs`](src/kit.rs) |
 
 The 64 drum samples come from the Signals & Sorcery drum pack, which we made with our own open-source generator and
 Stable Audio 3. [Which ones, and their prompts](samples/README.md).
@@ -127,7 +127,9 @@ double-click it. It loads nothing from anywhere and sends nothing.
 - Space plays and stops, `1` to `8` strike the drums, Shift and `1` to `8` shuffle them, the arrow keys and Enter work the grid, and
   Shift with an arrow draws. Every step has a name for screen readers.
 - The beat and its sounds are kept when the page is closed. The page's address holds them too, so **Copy link** shares
-  them.
+  them. So the page never asks before you leave it. A link that is damaged, or from a later version, is refused in one line.
+- **Save** gives four bars as a WAV file with 24 bits. It goes round without a seam: a cymbal that rings on over the last bar is
+  heard at the beginning of the first. The name says the beat, the tempo and the meter.
 
 | Browser | Checked |
 | --- | --- |
@@ -159,6 +161,9 @@ callbacks, and handing it to the sequencer allocates there. Rendering never does
 `web/src/lib.rs` exports its functions by name, and Rust calls `#[unsafe(no_mangle)]` unsafe code. This crate therefore
 says `deny` where the workspace says `forbid`. It has no `unsafe` block.
 
+**Save makes the file on the page.** The engine's module is there a second time, gets the same beat, and renders faster than
+real time into a WAV file, a piece at a time, so that the page never stands still. The sound goes on meanwhile.
+
 ### The page's proof
 
 `cargo test` runs the worklet's functions natively under the guarded allocator: no allocation in a minute of the fullest
@@ -173,6 +178,7 @@ works the real controls and measures what the worklet put out; the loudspeaker s
 | Strokes and keys | Escape in the middle of a stroke puts every step back, and leaves nothing for Undo. With a step in focus a digit still strikes its drum, and the arrows lead to the two buttons and back. |
 | Old links | Links from the time when Hip hop was the name of a kit open the same beat with the same sounds. The page had 7/8 once: a link with it opens in 4/4 with all its steps. |
 | Meters | The numbers and the gaps over the steps are where the beats of 4/4, 3/4 and 6/8 start. |
+| Save | In 4/4 and in 6/8 the file is whole bars long, and it is what the worklet renders when the beat has gone round for four seconds, sample for sample. One frame late would be noticed. An empty beat gives no file, and the page says why. |
 | Shuffle | 48 presses never bring back one of a drum's last four sounds and never touch another drum. Undo goes back through all of them. The link holds the sounds. |
 | The light's frames | The frame sent with each step is that same frame. |
 | Light and sound | While it plays, a second worklet notes the frame each sound starts on. In every picture drawn the light is on the step that is heard. It is never ahead, and behind by at most one picture and 10 ms (measured: 18 to 24 ms in all, at 60 pictures a second). It takes the browser's word for the loudspeaker's delay. |
@@ -219,7 +225,7 @@ Start reading at [`src/engine.rs`](src/engine.rs). It is the whole design in one
 | [`src/engine.rs`](src/engine.rs) | The control side, the audio side and the ring between them | `procession`, `cantrips`, `runecraft-core`, `aethergate` |
 | [`src/selftest.rs`](src/selftest.rs) | The headless checks | `aethergate` (offline), `blueprint-testkit` |
 | [`src/main.rs`](src/main.rs) | The terminal, the real device, the WAV file | `aethergate-cpal`, `runecraft-rt`, `scriptorium-codec` |
-| [`web/`](web/) | The web page | `aethergate-web` |
+| [`web/`](web/) | The web page | `aethergate-web`, `scriptorium-codec` |
 
 ### Three decisions worth copying
 

@@ -25,7 +25,7 @@ in your own app.
 | [`procession`](https://crates.io/crates/procession) 0.2.0 ([source](https://github.com/signalsandsorcery/procession-timeline-engine)) | A sequencer | Gives every note the frame it is due on, by the map, and says where in the bars the song is and how fast it moves. It keeps back a note that only goes on where Play begins, and ends the note that sounds when it stops: the engine has no line for either. | [`src/engine.rs`](src/engine.rs) |
 | [`cantrips`](https://crates.io/crates/cantrips) 0.6.0 ([source](https://github.com/signalsandsorcery/cantrips-audio-dsp)) | Effects | The stretch, which plays the drum loop slower or faster at the pitch it has, and a limiter at the end. | [`src/engine.rs`](src/engine.rs) |
 | [`cantrips-synth`](https://crates.io/crates/cantrips-synth) 0.1.0 ([source](https://github.com/signalsandsorcery/cantrips-audio-dsp)) | A synth kit | The voice of the bass line, and the filter and the noise of the built-in drums. | [`src/engine.rs`](src/engine.rs) |
-| [`scriptorium-codec`](https://crates.io/crates/scriptorium-codec) 0.3.0 ([source](https://github.com/signalsandsorcery/scriptorium-audio-media)) | WAV and AIFF files | Reads a loop that is dropped in. | [`src/loops.rs`](src/loops.rs) |
+| [`scriptorium-codec`](https://crates.io/crates/scriptorium-codec) 0.3.0 ([source](https://github.com/signalsandsorcery/scriptorium-audio-media)) | WAV and AIFF files | Reads a loop that is dropped in, and writes the page's file. | [`src/loops.rs`](src/loops.rs) |
 | [`runecraft-core`](https://crates.io/crates/runecraft-core) 0.4.1 ([source](https://github.com/signalsandsorcery/runecraft-audio-core)) | Queues that never lock | Carry the notes, a new loop and the two levels from the control side to the audio side. | [`src/engine.rs`](src/engine.rs) |
 | [`aethergate`](https://crates.io/crates/aethergate) 0.2.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | The audio callback | Is the one interface the engine is written for, with a device or without one. It never asks for more frames at once than it promised, and splits a larger call of the device: the engine makes its room once and checks no size. | [`src/engine.rs`](src/engine.rs) |
 | [`aethergate-web`](https://crates.io/crates/aethergate-web) 0.2.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | Loudspeakers in a browser | Plays the engine in a web page, with the same promise about the size of a call. | [`web/src/lib.rs`](web/src/lib.rs) |
@@ -66,6 +66,12 @@ done says why and ends with the exit status 1.
 
 [`web/`](web/) is the page. Press in the lane to put a point in, drag it, press it twice to take it out. "Hold" and
 "Ramp" say how the line goes on from the chosen point to the next. Drop a WAV or AIFF loop anywhere on the page.
+
+**Save** gives the eight bars as a WAV file with 24 bits, with the notes and the drums as loud as they are set. It is the second
+round, so the last note rings on in the first bar.
+
+The tempo line stays in the page's address, so a reload brings it back, and a link shows it to somebody else. A loop of your own
+is not in it: drop it again. **Undo** goes back up to 200 changes of the line.
 
 ```sh
 cargo run --release -p tempo-track-web      # writes 37-tempo-track/web/dist/tempo-track.html
@@ -181,7 +187,7 @@ What this app needed and does not have. The first part is for the crates' owners
 | "As a device calls it" is the engine called the way a device does, not a device. | The checks ran with no loudspeaker, and the terminal program opens none. |
 | What the engine costs as a native program was not measured. The stretch runs for every frame while the loop is heard. | The page's test renders 30 seconds as wasm and takes the time: 0.8 s in Chrome and 0.9 s in WebKit on an Apple M1 that was busy with other work, about 3 % of one core. |
 | Nobody has heard it. The bass line, the built-in drums and the tempo line it comes with are our own numbers, new, and not yet judged by ear. | The checks measure frames and pitches. |
-| Nothing is saved, and a reloaded page has the line and the loop it came with. | Files are another blueprint's subject. |
+| The line is in the page's address and in no file. A reloaded page has the loop it came with. | Files of songs are another blueprint's subject. |
 
 ## Sources
 

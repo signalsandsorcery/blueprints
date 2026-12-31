@@ -122,7 +122,7 @@ kbd { font: inherit; color: var(--text); padding: 1px 6px; border-radius: 4px; b
   h1 { font-size: 1.1rem; }
   .play { width: 56px; height: 56px; }
   .beats { margin-left: auto; }
-  .switches { width: 100%; }
+  .switches { width: 100%; flex-wrap: wrap; }
   .switches button { flex: 1; min-height: 44px; }
   #status { flex: none; width: 100%; min-height: 1.4em; text-align: left; }
   .grid { grid-template-columns: 52px repeat(5, minmax(0, 1fr)); gap: 5px; margin: 10px 0 16px; }

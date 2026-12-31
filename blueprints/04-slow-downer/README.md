@@ -148,7 +148,7 @@ in the third scenario: a part that is cut off at its end, and not joined to its 
 | Speed | At 100 % the song is not changed, bit for bit. At 50, 70 and 95 % it takes as long as it should, and a tone keeps its pitch to 0.1 %. |
 | Pitch | 12 and 5 semitones lower, 7 and 12 higher: right to 0.1 %, and as long as before. |
 | Faster each time | Twelve rounds from 50 by 5 up to 100 %, at the song's pitch, 5 semitones higher and 7 lower. Each has its length and its pitch, and no step is more than 1 % larger than the tone's own. |
-| Drums | A loop of 32 hits, two rounds. At 100, 75 and 50 % each hit is heard once: 0 of 64 are lost, 0 doubled. |
+| Drums | A loop of 32 hits, three rounds, of which the second and the third are looked at. A hit is heard once if around its place, from 25 ms before to 40 ms after, there is exactly one attack at least a tenth as steep as the steepest. At 100, 75 and 50 % that is so for all 64: none has no attack, and none has two. |
 | Hands | 40 jumps, speeds, pitches and parts while it plays make no step larger than the tone's own. Pause fades to silence, and Play goes on from there. |
 | The end | It stops, and Play begins again. A song at another rate than the device's is refused in words. |
 | Block sizes | Blocks of 128, 256 and ragged sizes give the same audio, bit for bit, also while it gets faster. |

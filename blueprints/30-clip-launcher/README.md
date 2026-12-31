@@ -68,7 +68,8 @@ It plays on Windows, macOS and Linux through the system's default output device.
 ## Run it in a browser
 
 [`web/`](web/) is the same engine in a web page: the grid, a tempo, and Save. Press a clip that waits to take it back, and one
-that plays to end it.
+that plays to end it. **Undo** is one more press: what played before comes back on the next bar, and the file has it as you heard it.
+In silence only the tempo can be taken back. If you have played something that is in no file, the browser asks before the page is left or loaded again.
 
 ```sh
 cargo run --release -p clip-launcher-web         # writes 30-clip-launcher/web/dist/clip-launcher.html

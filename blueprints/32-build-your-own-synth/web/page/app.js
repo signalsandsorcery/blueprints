@@ -81,7 +81,7 @@ function build() {
         control = make('div', 'choice', { role: 'group', 'aria-label': name, id });
         choices.forEach((choice, value) => {
           const button = make('button', '', {}, choice);
-          button.onclick = () => set(number, value);
+          button.onclick = () => { const was = steps.now(); set(number, value); steps.step(`${name}, ${choice}`, was); };
           control.append(button);
         });
       } else {
@@ -93,7 +93,8 @@ function build() {
           unit: UNITS[unit],
           home: kit.position_of(number, start),
           format: (way) => words(kit.value_at(number, way), unit),
-          onInput: (way) => set(number, kit.value_at(number, way)),
+          onInput: (way) => { steps.begin(); set(number, kit.value_at(number, way)); },
+          onEnd: () => steps.step(name),
         }));
       }
       panel.insertBefore(control, before);
@@ -124,8 +125,46 @@ function show() {
 
 function set(number, value) {
   values[number] = value;
+  changed();
+}
+function changed() {
   show();
+  keep.save();
   tell(() => ({ values }));
+}
+function setAll(all) {
+  all.forEach((value, number) => { values[number] = value; });
+  changed();
+}
+const steps = keepSteps({ now: () => [...values], go: setAll, same: (a, b) => String(a) === String(b) });
+
+// The page's address has the sound: every control's value, in the engine's order. The engine keeps them with 24 bits, and the shortest
+// number that means the same one is enough.
+function short(value) {
+  for (let digits = 1; digits < 9; digits++) {
+    const less = Number(value.toPrecision(digits));
+    if (Math.fround(less) === Math.fround(value)) return less;
+  }
+  return value;
+}
+const written = () => numbersToText(values.map(short));
+const can = (value, { min, max, choices }) => (choices.length ? Number.isInteger(value) && value >= 0 && value < choices.length : value >= min && value <= max);
+const keep = keepInAddress('my-synth.sound', {
+  write: written,
+  read(text) {
+    const numbers = textToNumbers(text);
+    return numbers?.length === table.length && numbers.every((value, number) => can(value, table[number])) ? numbers : null;
+  },
+  onLink(linked) {
+    const was = steps.now();
+    setAll(linked);
+    steps.step('Another link', was);
+  },
+});
+if (keep.opened) {
+  const own = steps.now(); // the sound that the page comes with: Undo goes back to it
+  keep.opened.forEach((value, number) => { values[number] = value; });
+  steps.step('The sound from before', own);
 }
 
 // ───────────────────────── playing ─────────────────────────
@@ -173,6 +212,31 @@ function say(text) {
   $('status').textContent = text;
 }
 
+// ───────────────────────── a file ─────────────────────────
+
+// The tune, once through and with this sound. It is made here and not on the audio thread, so the keyboard plays on meanwhile.
+async function wavFile(bits) {
+  if (!kit.save(context?.sampleRate ?? 48000, bits)) throw new Error('the synth does not run at this sample rate');
+  return wavInPieces(kit);
+}
+
+let making = false;
+async function saveSound() {
+  if (making) return;
+  making = true;
+  const name = 'my-synth-tune.wav';
+  try {
+    saveFile(await wavFile(24), name);
+    say(`Saved ${name}`);
+  } catch (error) {
+    say(`Not saved: ${error.message}.`);
+  } finally {
+    making = false;
+  }
+}
+$('save').onclick = saveSound;
+
 build();
 show();
 showPlaying();
+if (keep.why) say(keep.why);

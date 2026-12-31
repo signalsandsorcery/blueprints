@@ -267,6 +267,17 @@ The page draws the tempo line with [Glyphwork](https://github.com/signalsandsorc
 curve that you see is not worked out by the page: a second copy of the engine's module says what tempo the line gives
 at each place, so what is drawn is what is played.
 
+**Save** makes a file on the page. The module is there a second time, with nobody waiting for its sound, so it renders as fast as
+it can, a piece at a time. `scriptorium-codec` makes the bytes. The file is the second round of the eight bars, so it goes round with
+no seam.
+
+From [`web/src/lib.rs`](web/src/lib.rs):
+
+```rust
+let render = move |sides: &mut Sides| m.block(sides);
+let saving = Saving::new(sample_rate, skip, round, bits, render);
+```
+
 **Use it.** Build the page and open the file:
 
 ```sh

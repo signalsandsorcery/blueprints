@@ -91,9 +91,10 @@ function putOn(next) {
 // The pattern and the sounds as text for the address and for storage: after the pattern one digit for each drum. An
 // address without them has the first kit.
 const address = () => (sounds.every((number) => number === 1) ? write(pattern) : `${write(pattern)}-${sounds.join('')}`);
+const DIGITS = /^[0-8]{8}$/;
 function readSounds(text) {
   const digits = (text ?? '').split('-')[5] ?? '';
-  return /^[0-8]{8}$/.test(digits) ? [...digits].map(Number) : KITS.Acoustic;
+  return DIGITS.test(digits) ? [...digits].map(Number) : KITS.Acoustic;
 }
 
 // ───────────────────────── keeping it ─────────────────────────
@@ -104,18 +105,19 @@ const store = {
   set(key, value) { try { localStorage.setItem(`drum-machine.${key}`, value); } catch { /* the address still has it */ } },
 };
 
-const kept = [location.hash.slice(1), store.get('pattern')].find(read);
-let pattern = read(kept) ?? copy(STYLES.Rock.beat);
-putOn(readSounds(kept));
-
-let saving;
-function save() {
-  clearTimeout(saving);
-  const text = address();
-  store.set('pattern', text);
-  // Browsers limit how often a page may change its address, and a slider changes the pattern sixty times a second.
-  saving = setTimeout(() => history.replaceState(null, '', `#${text}`), 250);
-}
+// The page's address has the beat and its sounds, and so has the browser.
+const keep = keepInAddress('drum-machine.pattern', {
+  write: address,
+  read(text) {
+    const linked = read(text);
+    const [, , , , , digits, more] = text.split('-');
+    if (more !== undefined || (digits !== undefined && !DIGITS.test(digits))) return null; // cut off or added to
+    return linked && { pattern: linked, sounds: readSounds(text) };
+  },
+  onLink: (linked) => choose(linked, ''),
+});
+let pattern = keep.opened?.pattern ?? copy(STYLES.Rock.beat);
+putOn(keep.opened?.sounds ?? KITS.Acoustic);
 
 // ───────────────────────── the page ─────────────────────────
 
@@ -219,7 +221,7 @@ function change(edit, dial) {
   dragged = dial;
   say('');
   show();
-  save();
+  keep.save();
   tell(() => ({ pattern }));
 }
 
@@ -251,7 +253,7 @@ function hear(next, message) {
   dragged = undefined;
   say(message);
   show();
-  save();
+  keep.save();
   if (beatToo) {
     // At once and not with the next picture, so that the beat and its sounds come together.
     tell(() => ({ pattern }));
@@ -310,13 +312,48 @@ function say(message) {
 }
 
 async function share() {
-  clearTimeout(saving);
-  history.replaceState(null, '', `#${address()}`);
+  keep.put();
   try {
     await navigator.clipboard.writeText(location.href);
     say('Link copied. It holds the pattern and the sounds.');
   } catch {
     say('This browser did not allow copying. The page’s address is the link.');
+  }
+}
+
+// ───────────────────────── a file ─────────────────────────
+
+const BARS = 4; // in a file
+
+// The engine's module once more, on this page, where it makes the file. It is told the beat as the one on the audio thread is.
+let desk;
+async function wavFile(bits) {
+  desk ??= (await WebAssembly.instantiate(wasm)).instance.exports;
+  const { steps, meter, tempo, swing } = pattern;
+  desk.start(context?.sampleRate ?? 48000);
+  steps.forEach((row, pad) => row.forEach((value, step) => desk.set_step(pad, step, value)));
+  desk.apply(...meter.split('/').map(Number), tempo * 1000, swing);
+  desk.choose(+sounds.join(''));
+  if (!desk.save(BARS, bits)) throw new Error('there is no beat yet');
+  return wavInPieces(desk);
+}
+const fileName = () => {
+  const [style] = Object.entries(STYLES).find(([, { beat }]) => same(beat, pattern)) ?? ['Drum'];
+  return `${style.toLowerCase().replace(' ', '-')}-beat-${pattern.tempo}bpm-${pattern.meter.replace('/', '-')}-${BARS}-bars.wav`;
+};
+
+let making = false;
+async function saveSound() {
+  if (making) return;
+  making = true;
+  const name = fileName();
+  try {
+    saveFile(await wavFile(24), name);
+    say(`Saved ${name}`);
+  } catch (error) {
+    say(`Not saved: ${error.message}.`);
+  } finally {
+    making = false;
   }
 }
 
@@ -353,13 +390,9 @@ for (const button of $('meter').children) {
 }
 $('clear').onclick = () => change(() => { pattern.steps = EMPTY_STEPS(); });
 $('share').onclick = share;
+$('save').onclick = saveSound;
 $('shuffleAll').onclick = () => choose({ pattern, sounds: PADS.map((_, pad) => another(pad)) }, 'Another sound for every drum');
 $('undo').onclick = undo;
 document.addEventListener('keydown', key);
 document.addEventListener('keyup', key);
-// Another link opened in this tab changes only the part after the #.
-addEventListener('hashchange', () => {
-  const text = location.hash.slice(1);
-  const linked = read(text);
-  if (linked) choose({ pattern: linked, sounds: readSounds(text) }, '');
-});
+if (keep.why) say(keep.why);

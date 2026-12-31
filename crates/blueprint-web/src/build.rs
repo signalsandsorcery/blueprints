@@ -22,8 +22,8 @@
 //!
 //! Some shared scripts are only for the pages whose `app.js` calls their function, also for a page without sound:
 //! `fileBytes()` is in `page/file.js` and asks a file's size before its bytes, `dropFiles()` is in `page/drop.js` and takes
-//! files that are dragged onto the page, and `saveFile()` is in `page/save.js` and gives a person a file. The tests of the
-//! first two come with them.
+//! files that are dragged onto the page, `saveFile()` is in `page/save.js` and gives a person a file, and
+//! `keepInAddress()` is in `page/address.js` and keeps the work of a page over a reload. Their tests come with them.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -33,10 +33,12 @@ const TARGET: &str = "wasm32-unknown-unknown";
 
 /// The shared scripts that a page gets when its `app.js` calls their function: the call, the script, and what `test.html`
 /// gets with it.
-const BY_CALL: [(&str, &str, Option<&str>); 3] = [
+const BY_CALL: [(&str, &str, Option<&str>); 5] = [
     ("fileBytes(", "file.js", Some("file-test.js")),
     ("dropFiles(", "drop.js", Some("drop-test.js")),
-    ("saveFile(", "save.js", None),
+    ("saveFile(", "save.js", Some("save-test.js")),
+    ("keepInAddress(", "address.js", Some("address-test.js")),
+    ("keepSteps(", "undo.js", Some("undo-test.js")),
 ];
 
 /// Where the page shows the README's section "The formula".

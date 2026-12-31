@@ -20,6 +20,9 @@
 //!
 //! **The join lies before the bar, not behind it.** So a drum on the first beat keeps the whole of its attack.
 //!
+//! **A file** is made by a second engine, which gets copies of the tapes ([`Tape::copy`], [`Looper::lay`]). So the sound goes
+//! on meanwhile, and the audio side has no work with it.
+//!
 //! **The first round.** A layer begins to sound while the last 10 ms of it are still being recorded. Nothing behind them is
 //! there yet, and nothing of it is needed: there is no old round to fade out, because it was heard as it was played. What
 //! fades in are the 10 ms from before the first bar, and they were on the tape before the first round began.
@@ -27,7 +30,7 @@
 //! Nothing here allocates, frees, locks or waits. Tapes are made by the control side and go back to it.
 
 use std::sync::Arc;
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 
 use cantrips::join::Join;
 use cantrips_synth::Glide;
@@ -50,35 +53,100 @@ const PAST: usize = 4;
 const LEAVING: usize = 2 * LAYERS;
 
 /// The memory for one layer.
+///
+/// The audio side writes it, and the control side keeps a handle, so that it can read a layer for a file at any time. So
+/// each sample is an atomic number: neither side waits for the other. The machine moves it as it moves any number.
 #[derive(Debug)]
 pub struct Tape {
-    sides: [Vec<f32>; 2],
+    /// Another one for each tape, from 1 up.
+    id: u64,
+    sides: [Vec<AtomicU32>; 2],
     /// Frames before position 0.
     lead: usize,
     bars: u32,
+    /// Its rounds begin on the bars `begins`, `begins + bars` and so on.
+    begins: AtomicU64,
 }
 
 impl Tape {
     /// An empty tape for a number of bars. Two rounds differ by one frame at most.
-    pub fn new(clock: &Clock, bars: u32) -> Tape {
+    pub fn new(clock: &Clock, bars: u32, id: u64) -> Tape {
         let lead = join(clock.rate());
         let frames = lead + clock.bar(u64::from(bars)) as usize + 1 + PAST;
+        let empty = || (0..frames).map(|_| AtomicU32::new(0)).collect();
         Tape {
-            sides: [vec![0.0; frames], vec![0.0; frames]],
+            id,
+            sides: [empty(), empty()],
             lead,
             bars,
+            begins: AtomicU64::new(0),
         }
+    }
+
+    /// The number it was made with.
+    pub fn id(&self) -> u64 {
+        self.id
+    }
+
+    /// How many bars a round of it lasts.
+    pub fn bars(&self) -> u32 {
+        self.bars
+    }
+
+    /// The first bar on which a round of it begins, from 0 and less than [`Tape::bars`].
+    pub fn begins(&self) -> u64 {
+        self.begins.load(Ordering::Relaxed) % u64::from(self.bars)
+    }
+
+    /// All its frames, with those before position 0 and behind its last one.
+    pub fn frames(&self) -> usize {
+        self.sides[0].len()
+    }
+
+    /// Copy one side from frame `from` on into `out`, as far as there is any. Returns how many frames that were.
+    pub fn copy(&self, side: usize, from: usize, out: &mut [f32]) -> usize {
+        let cells = self.sides.get(side).and_then(|side| side.get(from..));
+        let cells = cells.unwrap_or_default();
+        for (out, cell) in out.iter_mut().zip(cells) {
+            *out = f32::from_bits(cell.load(Ordering::Relaxed));
+        }
+        cells.len().min(out.len())
+    }
+
+    /// Write on one side from frame `from` on. What finds no room is left out.
+    fn put(&self, side: usize, from: usize, samples: &[f32]) {
+        for (cell, sample) in self.sides[side].iter().skip(from).zip(samples) {
+            cell.store(sample.to_bits(), Ordering::Relaxed);
+        }
+    }
+
+    /// The same frames as [`Tape::copy`] gave, on a new tape. An error if they are not as many as it has.
+    pub fn fill(&self, begins: u64, sides: [&[f32]; 2]) -> Result<(), String> {
+        if sides.iter().any(|side| side.len() != self.frames()) {
+            return Err(format!(
+                "a layer of this length has {} frames",
+                self.frames()
+            ));
+        }
+        self.begins.store(begins, Ordering::Relaxed);
+        for (n, side) in sides.into_iter().enumerate() {
+            self.put(n, 0, side);
+        }
+        Ok(())
     }
 
     /// Frames from position 0 on.
     fn room(&self) -> i64 {
-        (self.sides[0].len() - self.lead) as i64
+        (self.frames() - self.lead) as i64
     }
 
     #[inline]
     fn read(&self, position: i64) -> [f32; 2] {
         let at = usize::try_from(position + self.lead as i64).unwrap_or(usize::MAX);
-        [0, 1].map(|side| self.sides[side].get(at).copied().unwrap_or(0.0))
+        [0, 1].map(|side| {
+            let cell = self.sides[side].get(at);
+            cell.map_or(0.0, |cell| f32::from_bits(cell.load(Ordering::Relaxed)))
+        })
     }
 }
 
@@ -120,30 +188,44 @@ pub struct Report {
     pub what: What,
 }
 
-/// The pictures of the layers: for each column the largest sample. The audio side draws them while it records.
+/// What the control side can see of the layers: for each column of a picture the largest sample, which the audio side draws
+/// while it records, and which tape a layer is on.
 #[derive(Debug)]
-pub struct Pictures([[AtomicU32; COLUMNS]; LAYERS]);
+pub struct Pictures {
+    columns: [[AtomicU32; COLUMNS]; LAYERS],
+    /// The number of its tape, or 0. It stays when the layer goes: [`Pictures::tape`] is for a layer that is there.
+    tapes: [AtomicU64; LAYERS],
+}
 
 impl Default for Pictures {
     fn default() -> Pictures {
-        Pictures([const { [const { AtomicU32::new(0) }; COLUMNS] }; LAYERS])
+        Pictures {
+            columns: [const { [const { AtomicU32::new(0) }; COLUMNS] }; LAYERS],
+            tapes: [const { AtomicU64::new(0) }; LAYERS],
+        }
     }
 }
 
 impl Pictures {
     /// The largest sample in a column of a layer.
     pub fn column(&self, layer: usize, column: usize) -> f32 {
-        let cell = self.0.get(layer).and_then(|layer| layer.get(column));
+        let cell = self.columns.get(layer).and_then(|layer| layer.get(column));
         cell.map_or(0.0, |cell| f32::from_bits(cell.load(Ordering::Relaxed)))
     }
 
+    /// The number of the tape that a layer is on.
+    pub fn tape(&self, layer: usize) -> u64 {
+        let tape = self.tapes.get(layer);
+        tape.map_or(0, |tape| tape.load(Ordering::Relaxed))
+    }
+
     fn put(&self, layer: usize, column: usize, value: f32) {
-        self.0[layer][column].store(value.to_bits(), Ordering::Relaxed);
+        self.columns[layer][column].store(value.to_bits(), Ordering::Relaxed);
     }
 }
 
 struct Layer {
-    tape: Tape,
+    tape: Arc<Tape>,
     /// Its rounds begin on the bars `begins`, `begins + bars` and so on.
     begins: u64,
     /// The output frame on which its recording began, and the one on which it ended or will end.
@@ -198,7 +280,7 @@ pub struct Looper {
     count: usize,
     leaving: [Option<Layer>; LEAVING],
     /// An empty tape, and the first bar on which it can begin.
-    waiting: Option<(Tape, u64)>,
+    waiting: Option<(Arc<Tape>, u64)>,
     /// The last frames of what was played, for the 10 ms before a bar.
     before: [Vec<f32>; 2],
     /// How the end of a round goes over into the beginning of the next one.
@@ -206,7 +288,7 @@ pub struct Looper {
     /// The fall when Stop is pressed.
     out: Glide,
     fall: Vec<f32>,
-    gone: Producer<Tape>,
+    gone: Producer<Arc<Tape>>,
     reports: Producer<Report>,
     lost: u64,
     pictures: Arc<Pictures>,
@@ -218,7 +300,7 @@ impl Looper {
     pub fn new(
         rate: u32,
         block: usize,
-        gone: Producer<Tape>,
+        gone: Producer<Arc<Tape>>,
         reports: Producer<Report>,
         pictures: Arc<Pictures>,
     ) -> Looper {
@@ -271,10 +353,11 @@ impl Looper {
         self.lost += u64::from(self.reports.push(Report { frame, what }).is_err());
     }
 
-    fn give_back(&mut self, tape: Tape) {
+    fn give_back(&mut self, tape: Arc<Tape>) {
         if let Err(tape) = self.gone.push(tape) {
-            // There is room for every tape that was made. If there were none, memory must still not be freed here.
-            std::mem::forget(tape);
+            // There is room for every tape that was made. The control side has a handle until it gets this one, so nothing
+            // is freed here even if there were none.
+            drop(tape);
         }
     }
 
@@ -324,7 +407,7 @@ impl Looper {
     }
 
     /// Record on the next free bar. If nothing runs yet, it begins to run, and there is a bar to count in.
-    pub fn record(&mut self, here: i64, tape: Tape) {
+    pub fn record(&mut self, here: i64, tape: Arc<Tape>) {
         if self.waiting.is_some() || self.count == LAYERS || self.clock.is_none() {
             self.give_back(tape);
             self.tell(here, What::Nothing);
@@ -334,6 +417,34 @@ impl Looper {
         self.again |= fresh;
         self.waiting = Some((tape, if fresh { FIRST + 1 } else { 0 }));
         self.tell(here, What::Waits);
+    }
+
+    /// Put a layer in that was recorded before, after the last one that is there. It is heard when Play is pressed. While
+    /// the loop runs, or with every place taken, it is refused.
+    pub fn lay(&mut self, here: i64, tape: Arc<Tape>) {
+        if self.running || self.waiting.is_some() || self.count == LAYERS {
+            self.give_back(tape);
+            self.tell(here, What::Nothing);
+            return;
+        }
+        let n = self.count;
+        if let Some(old) = self.layers[n].take() {
+            self.leave(old);
+        }
+        self.pictures.tapes[n].store(tape.id, Ordering::Relaxed);
+        self.layers[n] = Some(Layer {
+            begins: tape.begins(),
+            start: here,
+            ends: here,
+            written: tape.room(),
+            tape,
+            full: here,
+            on: true,
+            mute: false,
+            level: 1.0,
+            gain: self.out.clone(),
+        });
+        self.count += 1;
     }
 
     /// What waits is let go, and what is being recorded is thrown away. False if there was neither.
@@ -508,7 +619,14 @@ impl Looper {
     }
 
     /// A layer is recorded from here on.
-    fn begin_layer(&mut self, here: i64, bar: u64, mut tape: Tape, live: [&[f32]; 2], done: usize) {
+    fn begin_layer(
+        &mut self,
+        here: i64,
+        bar: u64,
+        tape: Arc<Tape>,
+        live: [&[f32]; 2],
+        done: usize,
+    ) {
         // What was taken off cannot come back now.
         for n in self.count..LAYERS {
             if let Some(layer) = self.layers[n].take() {
@@ -516,11 +634,10 @@ impl Looper {
             }
         }
         // The 10 ms before the bar: the end of the last block, and the beginning of this one.
-        for (side, (live, before)) in tape.sides.iter_mut().zip(live.iter().zip(&self.before)) {
-            let from_block = done.min(tape.lead);
-            let (old, new) = side[..tape.lead].split_at_mut(tape.lead - from_block);
-            old.copy_from_slice(&before[from_block..]);
-            new.copy_from_slice(&live[done - from_block..done]);
+        let from_block = done.min(tape.lead);
+        for (side, (live, before)) in live.iter().zip(&self.before).enumerate() {
+            tape.put(side, 0, &before[from_block..]);
+            tape.put(side, tape.lead - from_block, &live[done - from_block..done]);
         }
         let n = self.count;
         let ends = self.frame(bar + u64::from(tape.bars));
@@ -529,8 +646,11 @@ impl Looper {
         }
         let mut gain = self.out.clone();
         gain.jump(1.0);
+        let begins = bar % u64::from(tape.bars);
+        tape.begins.store(begins, Ordering::Relaxed);
+        self.pictures.tapes[n].store(tape.id, Ordering::Relaxed);
         self.layers[n] = Some(Layer {
-            begins: bar % u64::from(tape.bars),
+            begins,
             tape,
             start: here,
             ends,
@@ -555,8 +675,8 @@ impl Looper {
             }
             debug_assert_eq!(here - layer.start, layer.written);
             let at = layer.tape.lead + layer.written as usize;
-            for (side, live) in layer.tape.sides.iter_mut().zip(live) {
-                side[at..at + count].copy_from_slice(&live[..count]);
+            for (side, live) in live.iter().enumerate() {
+                layer.tape.put(side, at, &live[..count]);
             }
             let frames = layer.ends - layer.start;
             for (i, (l, r)) in live[0].iter().zip(live[1]).take(count).enumerate() {
