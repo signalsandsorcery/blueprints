@@ -221,6 +221,9 @@ dependencies = [
 [[package]]
 name = "blueprint-web"
 version = "0.1.0"
+dependencies = [
+ "scriptorium-codec",
+]
 
 [[package]]
 name = "build-your-own-synth"

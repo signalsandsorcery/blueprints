@@ -391,6 +391,29 @@ function restore() {
   send({ tap: { sounds } });
 }
 
+// Save gives four bars, as they are heard when the beat has gone round for four seconds.
+async function theFile() {
+  for (const [style, meter, tempo] of [['House', '4/4', 124], ['Ballad', '6/8', 87], ['Hip hop', '4/4', 97]]) {
+    press('beats', style);
+    setDial('tempo', tempo);
+    const rate = context?.sampleRate ?? 48000;
+    const [left] = await wavSamples(await wavFile(32));
+    const bar = left.length / BARS;
+    const due = (METERS[meter].steps / 4) * (60 / tempo) * rate;
+    check(`${style}: a file is whole bars long`, Number.isInteger(bar) && Math.abs(bar - due) <= 1, `${bar} frames a bar, ${due.toFixed(1)} due`);
+    const before = Math.ceil((4 * rate) / bar) * bar;
+    const { samples, lights } = await render(rate, (before + left.length + 6000) / rate, [...first(), { play: true }]);
+    checkLoop(style, left, samples, lights[0].frame + before);
+  }
+  press('beats', 'Waltz');
+  const { blob, name } = await pressSave();
+  check('Save gives a file with a name that says what it is', name === 'waltz-beat-132bpm-3-4-4-bars.wav' && blob.type === 'audio/wav', `${name}, ${blob.size} bytes, "${$('status').textContent}"`);
+  $('clear').click();
+  $('save').click();
+  await sleep(500);
+  check('an empty beat gives no file, and the page says why', /^Not saved: there is no beat yet\.$/.test($('status').textContent), $('status').textContent);
+}
+
 async function checks() {
   await exactFrames('Acoustic', '4/4', 120, 50, 48000);
   await exactFrames('Trap', '3/4', 133, 62, 44100);
@@ -401,10 +424,12 @@ async function checks() {
   undone();
   strokesAndKeys();
   links();
+  await checkAddress(keep, address, () => setDial('tempo', pattern.tempo === 111 ? 112 : 111), ['1-44-120-50-0.0.0.0.0.0.0.0-1234567', '1-44-120-50-0.0.0.0.0.0.0.0-12345678-1', '1-44-120-50-0.0.0', '1-44-x-50-0.0.0.0.0.0.0.0', '1-44-120-50-zzzzzz.0.0.0.0.0.0.0']);
   oldLinks();
   await sevenEight();
   meters();
   await speed();
+  await theFile();
   await aChangeBeforeHiding(() => setDial('tempo', 90), ({ pattern }) => pattern?.tempo === 90);
   await lightOnTheGrid();
   await stopWhileItStarts();

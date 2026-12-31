@@ -23,12 +23,12 @@ function read(numbers) {
 }
 const numbersOf = ({ tempo, curves }) => Float64Array.from([tempo, ...curves.flatMap((points) => [points.length, ...points.flatMap(({ at, value, shape }) => [at, value, shape])])]);
 
-function applied(next) {
-  const numbers = numbersOf(next);
+function taken(numbers) {
   const room = desk.plan_room(numbers.length);
   if (room) new Float64Array(desk.memory.buffer, room, numbers.length).set(numbers);
   return Boolean(room && desk.apply());
 }
+const applied = (next) => taken(numbersOf(next));
 // Put `next` in the place of what is there. If the engine refuses it, everything stays, and the page says why.
 function change(next) {
   if (!applied(next)) {
@@ -39,6 +39,7 @@ function change(next) {
   }
   song = next;
   show();
+  keep.save();
   tell(message);
   return true;
 }
@@ -48,26 +49,34 @@ const withPoint = (param, id, more) => withCurve(param, song.curves[param].map((
 
 // ───────── Undo ─────────
 
-let past = []; // { song, name }: what was there before each step, and what the step was
-let future = [];
-let before; // as it was when a hand began a change: that change is one step
+const steps = keepSteps({
+  now: () => song,
+  go(was) {
+    change(was);
+    if (chosen && !pointOf(chosen)) choose(null);
+  },
+});
 
-function step(name, was = before) {
-  before = undefined;
-  if (!was || was === song) return;
-  past.push({ song: was, name });
-  if (past.length > 200) past.shift();
-  future = [];
-  showButtons();
-}
-function history(from, to, done) {
-  const last = from.pop();
-  if (!last) return;
-  to.push({ song, name: last.name });
-  change(last.song);
-  if (chosen && !pointOf(chosen)) choose(null);
-  say(`${last.name}: ${done}.`);
-  showButtons();
+// ───────── keeping it ─────────
+
+// The page's address has the curves, as the row of numbers that the engine takes. The engine says whether they can be.
+const written = () => numbersToText(numbersOf(song));
+const keep = keepInAddress('automation.curves', {
+  write: written,
+  read(text) {
+    const numbers = textToNumbers(text);
+    return numbers && taken(numbers) ? read(numbers) : null;
+  },
+  onLink(linked) {
+    const was = song;
+    choose(null);
+    if (change(linked)) steps.step('Another link', was);
+  },
+});
+const own = song; // the curves that the page comes with: Undo goes back to them
+if (keep.opened) {
+  song = keep.opened;
+  steps.step('The curves from before', own);
 }
 
 // ───────────────────────── playing ─────────────────────────
@@ -160,15 +169,15 @@ const lanes = PARAMS.map((rule, param) => {
       const shape = points.findLast((point) => point.at < at)?.shape ?? points[0]?.shape ?? 1;
       const id = nextId++;
       if (!change(withCurve(param, [...points, { id, at, value: round(value), shape }].sort((a, b) => a.at - b.at)))) return null;
-      before = was;
+      steps.begin(was);
       adding = true;
       return id;
     },
-    grab() { before = song; adding = false; return true; },
+    grab() { steps.begin(); adding = false; return true; },
     move: (id, at, value) => { change(withPoint(param, id, { at, value: round(value) })); },
-    drop: () => step(`${name}, ${adding ? 'new point' : 'move'}`),
-    cancel() { const was = before; before = undefined; change(was); if (chosen && !pointOf(chosen)) choose(null); },
-    remove(id) { const was = song; if (change(withCurve(param, song.curves[param].filter((point) => point.id !== id)))) step(`${name}, point taken out`, was); },
+    drop: () => steps.step(`${name}, ${adding ? 'new point' : 'move'}`),
+    cancel: () => steps.cancel(),
+    remove(id) { const was = song; if (change(withCurve(param, song.curves[param].filter((point) => point.id !== id)))) steps.step(`${name}, point taken out`, was); },
     select: (id) => choose(id === null ? null : { param, id }),
   }, { label: `${name} over ${BARS} bars`, scale, format: words, ...(rule.min < 0 && rule.max > 0 && !unit ? { zero: 0 } : {}) });
   return { lane, knob, curve };
@@ -192,10 +201,6 @@ function showValue(param, value, held, at) {
 }
 
 function showButtons() {
-  for (const [id, steps] of [['undo', past], ['redo', future]]) {
-    $(id).disabled = !steps.length;
-    $(id).title = steps.at(-1)?.name ?? '';
-  }
   const point = chosen && pointOf(chosen);
   const last = point && song.curves[chosen.param].at(-1) === point;
   for (const button of $('shapes').querySelectorAll('button')) {
@@ -219,28 +224,50 @@ function say(message) {
   if (message) quiet = setTimeout(() => { $('status').textContent = ''; }, 6000);
 }
 
+// ───────────────────────── a file ─────────────────────────
+
+// Made here and not on the audio thread, so the sound goes on meanwhile. The curves are the page's own instance's already.
+async function wavFile(bits) {
+  if (!desk.save(context?.sampleRate ?? 48000, bits)) throw new Error(words('refusal'));
+  return wavInPieces(desk);
+}
+
+let making = false;
+async function saveSound() {
+  if (making) return;
+  making = true;
+  const name = `automation-${BARS}-bars-${song.tempo}bpm.wav`;
+  try {
+    saveFile(await wavFile(24), name);
+    say(`Saved ${name}`);
+  } catch (error) {
+    say(`Not saved: ${error.message}.`);
+  } finally {
+    making = false;
+  }
+}
+
 // ───────────────────────── the rest ─────────────────────────
 
 $('play').onclick = press;
-$('undo').onclick = () => history(past, future, 'taken back');
-$('redo').onclick = () => history(future, past, 'done again');
+$('save').onclick = saveSound;
 for (const button of $('shapes').querySelectorAll('button')) {
   button.onclick = () => {
     const was = song;
     const { param, id } = chosen;
-    if (change(withPoint(param, id, { shape: Number(button.dataset.shape) }))) step(`${PARAMS[param].name}, ${button.textContent.toLowerCase()}`, was);
+    if (change(withPoint(param, id, { shape: Number(button.dataset.shape) }))) steps.step(`${PARAMS[param].name}, ${button.textContent.toLowerCase()}`, was);
   };
 }
 $('out').onclick = () => {
   const { param, id } = chosen;
   const was = song;
-  if (change(withCurve(param, song.curves[param].filter((point) => point.id !== id)))) step(`${PARAMS[param].name}, point taken out`, was);
+  if (change(withCurve(param, song.curves[param].filter((point) => point.id !== id)))) steps.step(`${PARAMS[param].name}, point taken out`, was);
   choose(null);
 };
 $('clear').onclick = () => {
   const { param } = chosen;
   const was = song;
-  if (change(withCurve(param, []))) step(`${PARAMS[param].name}, emptied`, was);
+  if (change(withCurve(param, []))) steps.step(`${PARAMS[param].name}, emptied`, was);
   choose(null);
 };
 const GRIDS = { '1/4': 1, '1/8': 1 / 2, '1/16': 1 / 4, '1/32': 1 / 8, Off: 0 }; // in beats
@@ -251,17 +278,14 @@ $('grid').onchange();
 
 Object.assign($('tempo'), { min: TEMPOS[0], max: TEMPOS[1], value: song.tempo });
 const tempo = Glyphwork.bindSlider($('tempo'), $('tempoText'), {
-  unit: 'bpm', home: song.tempo,
-  onInput: (value) => { before ??= song; change({ ...song, tempo: value }); },
-  onEnd: () => step('Tempo'),
+  unit: 'bpm', home: own.tempo,
+  onInput: (value) => { steps.begin(); change({ ...song, tempo: value }); },
+  onEnd: () => steps.step('Tempo'),
 });
 
 document.addEventListener('keydown', (event) => {
   const { key, target } = event;
-  if ((event.ctrlKey || event.metaKey) && !event.altKey && ['z', 'y'].includes(key.toLowerCase())) {
-    event.preventDefault();
-    $(key.toLowerCase() === 'y' || event.shiftKey ? 'redo' : 'undo').click();
-  } else if (key === ' ' && !event.ctrlKey && !event.metaKey && !event.altKey && !['SELECT', 'SUMMARY'].includes(target.tagName)) {
+  if (key === ' ' && !event.ctrlKey && !event.metaKey && !event.altKey && !['SELECT', 'SUMMARY'].includes(target.tagName)) {
     // Everywhere on the page, so it must not press the button that has the focus as well. Enter still does.
     event.preventDefault();
     if (!event.repeat) press();
@@ -273,3 +297,4 @@ document.addEventListener('keyup', (event) => { if (event.key === ' ' && event.t
 applied(song);
 show();
 showPlaying();
+if (keep.why) say(keep.why);

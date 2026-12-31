@@ -95,6 +95,33 @@ async function speed() {
   check('with 128 points in every lane it is faster than it needs to be', ms < 15000 && samples.some((x) => x !== 0), `30 s took ${ms.toFixed(0)} ms, ${(ms / 300).toFixed(1)} % of one core`);
 }
 
+// Save gives the second round of the loop, as the audio thread plays it.
+async function theFile() {
+  const rate = context?.sampleRate ?? 48000;
+  const [left, right] = await wavSamples(await wavFile(32));
+  const long = left.length;
+  check('the file is the four bars', Math.abs(long - framesOf(LENGTH, song.tempo, rate)) <= 1 && right.some((x, n) => x !== left[n]), `${long} frames`);
+  const { samples, lights } = await render(rate, (2 * long + 6000) / rate, [...first(), { play: true }]);
+  checkLoop('the loop', left, samples, lights[0].frame + long);
+  change({ ...song, tempo: 133 });
+  steps.step('Tempo', own);
+  check('its name says what it is', (await pressSave()).name === 'automation-4-bars-133bpm.wav', $('status').textContent);
+  takeAllBack();
+}
+
+// The curves are in the address, and in the browser alone when they are too many for a link.
+async function theAddress() {
+  await checkAddress(keep, written, () => { change({ ...song, tempo: 87.5 }); steps.step('Tempo', own); },
+    [[120], [120, 0, 0, 0], [120, 0, 0, 0, 0, 0], [120, -1, 0, 0, 0], [120, 1e-9, 0, 0, 0], [120, 999999999, 0, 0, 0], [NaN, 0, 0, 0, 0], [1, 0, 0, 0, 0], [120, 0, 1, 0, 1000000, 0, 0, 0]].map(numbersToText));
+  const many = song.curves.map((_, n) => Array.from({ length: 128 }, (_, at) => ({ id: nextId++, at: at * 60, value: PARAMS[n].min + ((PARAMS[n].max - PARAMS[n].min) * (at % 7)) / 7.3, shape: 1 })));
+  change({ ...song, curves: many });
+  steps.step('Many points', own);
+  const text = written();
+  await sleep(500);
+  check('curves that are too long for a link stay in the browser, and a reload has them', text.length > 2000 && location.hash === '#in-this-browser' && keep.find().text === text, `${text.length} characters, ${location.hash}`);
+  takeAllBack();
+}
+
 // ───────── hands ─────────
 
 const EDGE = 9; // the free pixels around a lane
@@ -123,13 +150,13 @@ async function onThePage() {
   hand(CUTOFF, 'mouse', placeOf(CUTOFF, 1000, 3000), placeOf(CUTOFF, 1100, 2000), placeOf(CUTOFF, 1210, 1000));
   const made = pointOf(chosen);
   check('a press puts a point in, and the same hand moves it, on the grid', song.curves[CUTOFF].length === count + 1 && made.at === 1200 && Math.abs(made.value / 1000 - 1) < 0.05, `tick ${made.at}, ${made.value} Hz`);
-  check('that is one step', past.length === 1 && past[0].name === 'Cutoff, new point', past.map(({ name }) => name).join(', '));
+  check('that is one step', steps.past.length === 1 && steps.past[0].name === 'Cutoff, new point', steps.past.map(({ name }) => name).join(', '));
   hand(CUTOFF, 'touch', placeOf(CUTOFF, 1200, made.value), placeOf(CUTOFF, 1440, made.value), placeOf(CUTOFF, 1680, 4000));
-  check('a finger moves it', pointOf(chosen).at === 1680 && pointOf(chosen).id === made.id && past.length === 2, `tick ${pointOf(chosen).at}`);
+  check('a finger moves it', pointOf(chosen).at === 1680 && pointOf(chosen).id === made.id && steps.past.length === 2, `tick ${pointOf(chosen).at}`);
   hand(CUTOFF, 'mouse', placeOf(CUTOFF, 1680, pointOf(chosen).value));
   hand(CUTOFF, 'mouse', placeOf(CUTOFF, 1680, pointOf(chosen).value));
-  check('two presses take it out', song.curves[CUTOFF].length === count && past.at(-1).name === 'Cutoff, point taken out', past.at(-1).name);
-  while (past.length) history(past, future, 'taken back');
+  check('two presses take it out', song.curves[CUTOFF].length === count && steps.past.at(-1).name === 'Cutoff, point taken out', steps.past.at(-1).name);
+  while (steps.past.length) steps.undo();
   check('Undo goes all the way back', same(song, example) && $('undo').disabled && !$('redo').disabled, `${song.curves[CUTOFF].length} points`);
 
   // From a point to the next.
@@ -139,7 +166,7 @@ async function onThePage() {
   check('the way to the next point is shown, and what cannot be is not offered', shapes[1].ariaPressed === 'true' && shapes[2].disabled && !shapes[0].disabled, shapes.map((one) => `${one.textContent}${one.disabled ? ' off' : ''}`).join(', '));
   shapes[0].click();
   const middle = Math.round((TRACE * 1500) / LENGTH);
-  check('and can be changed', Math.abs(traces[PAN][middle] - song.curves[PAN][1].value) < 1e-6 && traces[PAN][middle] !== flat[middle] && past.at(-1).name === 'Pan, hold', past.at(-1).name);
+  check('and can be changed', Math.abs(traces[PAN][middle] - song.curves[PAN][1].value) < 1e-6 && traces[PAN][middle] !== flat[middle] && steps.past.at(-1).name === 'Pan, hold', steps.past.at(-1).name);
   $('clear').click();
   check('a lane can be emptied, and then has one value', song.curves[PAN].length === 0 && traces[PAN].every((x) => x === PARAMS[PAN].start), `${traces[PAN][0]}`);
   takeAllBack();
@@ -152,7 +179,7 @@ async function onThePage() {
   pressKey('ArrowDown');
   pressKey('ArrowRight', undefined, { shiftKey: true });
   const to = pointOf(chosen);
-  check('arrows choose a point and move it', from.id === to.id && to.value < from.value && to.at === from.at + PPQ / 4 && past.length === 2, `${from.at}, ${from.value} dB to ${to.at}, ${to.value} dB`);
+  check('arrows choose a point and move it', from.id === to.id && to.value < from.value && to.at === from.at + PPQ / 4 && steps.past.length === 2, `${from.at}, ${from.value} dB to ${to.at}, ${to.value} dB`);
   pressKey('Delete');
   check('Delete takes it out', !song.curves[LEVEL].some(({ id }) => id === from.id), `${song.curves[LEVEL].length} points`);
   takeAllBack();
@@ -160,7 +187,7 @@ async function onThePage() {
   setDial('tempo', 140);
   setDial('tempo', 150);
   $('tempo').dispatchEvent(new Event('change'));
-  check('a drag of the tempo is one step', song.tempo === 150 && past.length === 1, `${song.tempo} bpm`);
+  check('a drag of the tempo is one step', song.tempo === 150 && steps.past.length === 1, `${song.tempo} bpm`);
   takeAllBack();
   const knob = lanes[CUTOFF].lane.querySelector('input');
   check('at rest a knob stands where its curve begins', knob.getAttribute('aria-valuetext') === `${song.curves[CUTOFF][0].value} Hz`, knob.getAttribute('aria-valuetext'));
@@ -168,8 +195,8 @@ async function onThePage() {
   check('every control has a name', !unnamed.length, `${unnamed.length} without`);
 }
 function takeAllBack() {
-  while (past.length) history(past, future, 'taken back');
-  future = [];
+  while (steps.past.length) steps.undo();
+  steps.swap();
 }
 
 async function whileItPlays() {
@@ -205,7 +232,7 @@ async function whileItPlays() {
   const was = song;
   change({ ...song, curves: song.curves.map((points, n) => (n === LEVEL ? [point(0, PARAMS[LEVEL].min)] : n === ECHO ? [point(0, 0)] : points)) });
   check('a curve that is changed while it plays is heard at once', await wait(() => loud() < 0.01, 3000), loud().toFixed(4));
-  step('Checks', was);
+  steps.step('Checks', was);
   $('undo').click();
   check('and Undo as well', await wait(() => loud() > 0.02), loud().toFixed(3));
   pressKey(' ', $('undo'));
@@ -214,10 +241,13 @@ async function whileItPlays() {
   node.connect(volume).connect(now.destination);
 }
 
+const mine = song; // what the page was opened with
 async function checks() {
   takeAllBack();
   for (const rate of [44100, 48000]) await theEngine(rate);
   await speed();
+  await theFile();
+  await theAddress();
   await onThePage();
   await whileItPlays();
   await stopWhileItStarts();
@@ -227,4 +257,5 @@ function restore() {
   if (playing) $('play').click();
   takeAllBack();
   choose(null);
+  if (mine !== own) change(mine);
 }

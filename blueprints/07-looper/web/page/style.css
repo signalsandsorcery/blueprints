@@ -203,3 +203,7 @@ kbd { font: inherit; color: var(--text); padding: 1px 6px; border-radius: 4px; b
 @media (forced-colors: active) {
   .hit, .records { outline: 3px solid; }
 }
+@media (min-width: 600px) and (max-width: 760px) and (max-height: 500px) {
+  /* The name gives its place in the row to the buttons. */
+  h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}

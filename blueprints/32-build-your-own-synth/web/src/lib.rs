@@ -14,14 +14,15 @@ use std::cell::RefCell;
 use std::fmt::Write;
 
 use aethergate_web::WebRunner;
+use blueprint_web::saving::{self, BLOCK, Saving, Sides};
 use blueprint_web::{DARK, Lights};
 use my_synth::engine::{self, Control, Frame};
 use my_synth::picture;
 use my_synth::tune::DEMO;
-use my_synth::voice::{TABLE, defaults};
+use my_synth::voice::{RELEASE, TABLE, defaults};
 
 /// The most frames [`render`] does at once: what browsers ask a worklet for.
-const MAX_FRAMES: u32 = 128;
+const MAX_FRAMES: u32 = BLOCK as u32;
 /// The points of a drawing.
 const POINTS: usize = 400;
 
@@ -70,6 +71,11 @@ impl Machine {
             }
         }
     }
+}
+
+/// The tune begins a twentieth of a second after Play.
+fn soon(rate: u32) -> Frame {
+    Frame::from(rate / 20)
 }
 
 /// What the page's own instance holds: the values the knobs show, and the last text and drawing asked for.
@@ -204,7 +210,7 @@ pub extern "C" fn steps_again() -> bool {
 pub extern "C" fn play_tune() -> bool {
     with(|m| {
         m.take_back();
-        let from = m.control.now() + Frame::from(m.control.rate() / 20);
+        let from = m.control.now() + soon(m.control.rate());
         m.tune = Some((from, from));
         m.go_round();
         m.tune.is_some_and(|(_, sent)| sent > from)
@@ -315,6 +321,60 @@ pub extern "C" fn curve(sample_rate: u32) -> *const f32 {
         picture::curve(&s.values, sample_rate, &mut s.line);
         s.line.as_ptr()
     })
+}
+
+// ───────────── A file, on the page's own instance ─────────────
+
+/// Begin a WAV file of the demo tune, with 24 bits, or 32 for floats: once through its four bars with the values given
+/// to [`show`], and on until its last note has died away. False if the engine does not run at this rate.
+///
+/// It makes an engine of its own, and the file has it: this instance has none afterwards.
+#[unsafe(no_mangle)]
+pub extern "C" fn save(sample_rate: u32, bits: u32) -> bool {
+    let starts = start(sample_rate);
+    let engine = MACHINE.take().filter(|_| starts);
+    let Some(mut m) = engine else {
+        return false;
+    };
+    let values = shown(|s| s.values);
+    let set = values
+        .iter()
+        .enumerate()
+        .all(|(control, value)| m.control.set(control, *value, 0));
+    let from = soon(sample_rate);
+    let (true, Some(end)) = (set, m.control.play(&DEMO, from)) else {
+        return false;
+    };
+    // The envelope falls by 60 dB in the release's time and is silent at 100 dB.
+    let dies = f64::from(sample_rate) * (f64::from(values[RELEASE]) * 5.0 / 3.0 + 0.05);
+    let frames = end - from + dies as Frame;
+    let render = move |sides: &mut Sides| {
+        m.runner.render_quantum(BLOCK);
+        for (channel, side) in sides.iter_mut().enumerate() {
+            if let Some(block) = m.runner.planar_out_channel(channel, BLOCK) {
+                side.copy_from_slice(block);
+            }
+        }
+    };
+    saving::begin(Saving::new(sample_rate, from, frames, bits, render))
+}
+
+/// Make the next bytes of the file. False when it is complete.
+#[unsafe(no_mangle)]
+pub extern "C" fn save_piece() -> bool {
+    saving::piece()
+}
+
+/// Where the bytes are that are ready.
+#[unsafe(no_mangle)]
+pub extern "C" fn saved() -> *const u8 {
+    saving::at()
+}
+
+/// How many there are.
+#[unsafe(no_mangle)]
+pub extern "C" fn saved_bytes() -> usize {
+    saving::count()
 }
 
 #[cfg(test)]
@@ -439,5 +499,45 @@ mod tests {
         }
         assert!(loudest.0 > 0.05, "the key made no sound: {}", loudest.0);
         assert_eq!((loudest.1, sounding(), trouble()), (0.0, 0, 0.0));
+    }
+
+    /// The left side of the next frames that the worklet would play.
+    fn heard(frames: usize) -> Vec<f32> {
+        let mut all = Vec::new();
+        while all.len() < frames {
+            render(BLOCK);
+            let block = with(|m| m.runner.planar_out_channel(0, BLOCK).map(<[f32]>::to_vec));
+            all.extend(block.flatten().unwrap_or_default());
+        }
+        all
+    }
+
+    /// The left side of the last frames of a file of floats.
+    fn filed(frames: usize) -> Vec<f32> {
+        let file = saving::whole();
+        let sound = file[file.len() - 8 * frames..].as_chunks::<8>().0;
+        let left = sound.iter().map(|f| [f[0], f[1], f[2], f[3]]);
+        left.map(f32::from_le_bytes).collect()
+    }
+
+    #[test]
+    fn the_file_is_the_tune_as_it_is_heard_until_it_has_died_away() {
+        let values = [(RELEASE, 1.5), (0, 2.6)];
+        let round = DEMO.length(48_000) as usize;
+        assert!(start(48_000) && values.iter().all(|(control, value)| set(*control, *value)));
+        assert!(play_tune());
+        let from = soon(48_000) as usize;
+        let heard = heard(from + round);
+        for (control, value) in values {
+            show(control, value);
+        }
+        assert!(save(48_000, 32));
+        // The last key goes up a little before the four bars are over.
+        let last = DEMO.notes.iter().map(|note| DEMO.frames(note, 48_000).1);
+        let frames = last.max().unwrap() as usize + (48_000.0 * 2.55) as usize;
+        let filed = filed(frames);
+        assert!(filed[..round] == heard[from..from + round]);
+        assert!(filed.iter().any(|x| x.abs() > 0.05) && filed[frames - 1_000] == 0.0);
+        assert!(filed[frames - 48_000] != 0.0, "no longer than it takes");
     }
 }

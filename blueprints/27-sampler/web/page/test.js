@@ -161,12 +161,37 @@ async function itsOwnSettings() {
   check('a sound that comes back has the settings you gave it, a file too', !lost.length, lost.join('; ') || `${seen()}; ${$('status').textContent}`);
 }
 
+async function takenBack() {
+  const press = (title) => [...$('sounds').children].find((button) => button.textContent === title).click();
+  const type = (id, value) => { $(id).value = value; $(id).dispatchEvent(new Event('change')); };
+  // A slider is moved in three places and let go: one step.
+  const slide = (id, value) => {
+    for (const part of [0.3, 0.6, 1]) {
+      $(id).value = value * part;
+      $(id).dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    $(id).dispatchEvent(new Event('change', { bubbles: true }));
+  };
+  const state = () => `${patch}|${[...document.querySelectorAll('.machine input:not(#volume), .machine select')].map((one) => one.value)}|${$('loop').ariaPressed}`;
+  press('Bell');
+  const loop = patch[LOOPING] ? 'Loop off' : 'Loop on';
+  await checkSteps(steps, [['Fade in', () => slide('attack', 200)], [loop, () => $('loop').click()], ['Start', () => type('start', '0.1')], ['Its own key', () => type('root', '50')]], state);
+  // Each sound has its own steps.
+  slide('attack', 300);
+  const mine = steps.past.length;
+  press('Reed');
+  const others = steps.past.length;
+  press('Bell');
+  check('another sound has its own steps, and these are there again', mine > 0 && steps.past.length === mine && steps.past.at(-1).name === 'Fade in' && others !== mine, `${mine}, then ${others}, then ${steps.past.length}`);
+}
+
 async function checks() {
   $('volume').value = 0;
   setLevel();
   await theSound();
   await thePage();
   await itsOwnSettings();
+  await takenBack();
   await stopWhileItStarts();
 }
 

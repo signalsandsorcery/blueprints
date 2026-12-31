@@ -13,7 +13,8 @@
 //! a layer that comes round while you play the next one.
 //!
 //! The audio side never allocates, frees, locks or waits. The memory for a layer is made by `Control::record`, sent as an
-//! empty [`Tape`], and comes back when nothing needs it any more.
+//! empty [`Tape`], and comes back when nothing needs it any more. Until then the control side has a handle to it too, and
+//! can copy a layer for a file.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, AtomicU32, AtomicU64, Ordering};
@@ -24,7 +25,7 @@ use cantrips::limiter::{Limiter, LimiterConfig};
 use cantrips_synth::{Instrument, NoteId};
 use runecraft_core::handoff::{Consumer, Producer, ring};
 
-use crate::clock::{Clock, STEPS};
+use crate::clock::{Clock, STEPS, join};
 use crate::looper::{FIRST, LENGTHS, Looper, Pictures, Report, Tape};
 use crate::voice::{Note, PADS, Sound, TABLE};
 
@@ -69,7 +70,8 @@ enum Order {
     },
     Play,
     Stop,
-    Record(Tape),
+    Record(Arc<Tape>),
+    Lay(Arc<Tape>),
     Undo,
     Redo,
     Clear,
@@ -110,9 +112,10 @@ struct Shared {
 pub struct Control {
     orders: Producer<Order>,
     reports: Consumer<Report>,
-    gone: Consumer<Tape>,
-    /// Tapes that have not come back.
-    out: usize,
+    gone: Consumer<Arc<Tape>>,
+    /// Tapes that have not come back, and the number of the last one that was made.
+    tapes: Vec<Arc<Tape>>,
+    made: u64,
     /// Every clock the audio side may still hold. The last one is in use, or will be on the next bar.
     clocks: Vec<Arc<Clock>>,
     shared: Arc<Shared>,
@@ -121,7 +124,7 @@ pub struct Control {
 impl std::fmt::Debug for Control {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Control")
-            .field("tapes", &self.out)
+            .field("tapes", &self.tapes.len())
             .finish_non_exhaustive()
     }
 }
@@ -165,8 +168,7 @@ impl Control {
     /// Free the tapes that are not needed any more. [`Control::act`] does it too.
     pub fn tend(&mut self) {
         while let Some(tape) = self.gone.pop() {
-            self.out -= 1;
-            drop(tape);
+            self.tapes.retain(|kept| kept.id() != tape.id());
         }
     }
 
@@ -191,19 +193,61 @@ impl Control {
             Act::Redo => Order::Redo,
             Act::Clear => Order::Clear,
             Act::Record(bars) => {
-                if !LENGTHS.contains(&bars) {
-                    return Err(format!("a layer lasts 1, 2 or 4 bars, not {bars}"));
-                }
-                if self.out == TAPES {
-                    return Err("too many tapes are on their way".into());
-                }
-                let tape = Tape::new(self.clock(), bars);
-                self.order(Order::Record(tape))?;
-                self.out += 1;
-                return Ok(());
+                let tape = self.new_tape(bars)?;
+                return self.send_tape(tape, Order::Record);
             }
         };
         self.order(order)
+    }
+
+    fn new_tape(&mut self, bars: u32) -> Result<Tape, String> {
+        if !LENGTHS.contains(&bars) {
+            return Err(format!("a layer lasts 1, 2 or 4 bars, not {bars}"));
+        }
+        if self.tapes.len() == TAPES {
+            return Err("too many tapes are on their way".into());
+        }
+        self.made += 1;
+        Ok(Tape::new(self.clock(), bars, self.made))
+    }
+
+    fn send_tape(&mut self, tape: Tape, order: fn(Arc<Tape>) -> Order) -> Result<(), String> {
+        let tape = Arc::new(tape);
+        self.order(order(Arc::clone(&tape)))?;
+        self.tapes.push(tape);
+        Ok(())
+    }
+
+    /// The tape of a layer that was reported as recorded and is still there. Every frame of it is on it once the layer goes
+    /// round.
+    pub fn tape(&mut self, layer: usize) -> Option<&Tape> {
+        self.tend();
+        let id = self.shared.pictures.tape(layer);
+        let tape = self.tapes.iter().find(|tape| tape.id() == id);
+        tape.map(Arc::as_ref)
+    }
+
+    /// Put a layer in before the first Play, from what [`Tape::copy`] gave: of an engine with this sample rate, at the tempo
+    /// that is set. `begins` is [`Tape::begins`].
+    pub fn lay(&mut self, bars: u32, begins: u64, sides: [&[f32]; 2]) -> Result<(), String> {
+        self.tend();
+        let tape = self.new_tape(bars)?;
+        tape.fill(begins, sides)?;
+        self.send_tape(tape, Order::Lay)
+    }
+
+    /// Where the layers that [`Control::lay`] put in go round together, once they have been heard for a while: an output frame
+    /// if Play is pressed on the first one, and how many frames the round has. It is a round of the longest layer. `None`
+    /// without layers.
+    pub fn round(&self) -> Option<(u64, u64)> {
+        // Of several that are as long, the one that was recorded first: the last maximum from behind.
+        let longest = self.tapes.iter().rev().max_by_key(|tape| tape.bars())?;
+        let bars = u64::from(longest.bars());
+        // The bars are counted from FIRST, a multiple of every length. One round goes by first.
+        let bar = FIRST + bars + longest.begins();
+        let clock = self.clock();
+        let begin = join(clock.rate()) as u64 + clock.bar(bar) - clock.bar(FIRST);
+        Some((begin, clock.bar(bar + bars) - clock.bar(bar)))
     }
 
     /// A pad goes down on output frame `at`. A frame that has passed means now. The same `id` lets it go.
@@ -296,6 +340,7 @@ impl Audio {
                         self.beat.all_sound_off();
                     }
                     Order::Record(tape) => self.looper.record(here, tape),
+                    Order::Lay(tape) => self.looper.lay(here, tape),
                     Order::Undo => self.looper.undo(here),
                     Order::Redo => self.looper.redo(here),
                     Order::Clear => self.looper.clear(here),
@@ -467,7 +512,7 @@ fn build(rate: u32, max_frames: u32) -> Result<(Control, Audio), String> {
     let limiter = Limiter::new(rate, 2, LimiterConfig::SAFETY).map_err(|e| e.to_string())?;
     let (order, orders) = ring::<Order>(ORDERS);
     let (report, reports) = ring::<Report>(REPORTS);
-    let (tape, gone) = ring::<Tape>(TAPES);
+    let (tape, gone) = ring::<Arc<Tape>>(TAPES);
     let shared = Arc::new(Shared::default());
     let mut looper = Looper::new(rate, block, tape, report, Arc::clone(&shared.pictures));
     looper.use_clock(0, Arc::clone(&clock));
@@ -481,7 +526,8 @@ fn build(rate: u32, max_frames: u32) -> Result<(Control, Audio), String> {
         orders: order,
         reports,
         gone,
-        out: 0,
+        tapes: Vec::with_capacity(TAPES),
+        made: 0,
         clocks: vec![clock],
         shared: Arc::clone(&shared),
     };

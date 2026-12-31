@@ -103,6 +103,9 @@ dependencies = [
 [[package]]
 name = "blueprint-web"
 version = "0.1.0"
+dependencies = [
+ "scriptorium-codec 0.3.0 (registry+https://github.com/rust-lang/crates.io-index)",
+]
 
 [[package]]
 name = "bumpalo"
@@ -853,6 +856,12 @@ name = "scriptorium-codec"
 version = "0.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0a7a4717acb79407aff5407900bd5ba7dbe30fcc06ab0e986db8956fa1563429"
+
+[[package]]
+name = "scriptorium-codec"
+version = "0.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ee23d1918772c3e7088612e4c83457775ee139f0fa1be2d4128173e835ac9573"
 
 [[package]]
 name = "scriptorium-codec"

@@ -66,18 +66,19 @@ ring carries it over along with the order to record.
 From [`src/engine.rs`](src/engine.rs):
 
 ```rust
-let tape = Tape::new(self.clock(), bars);
-self.order(Order::Record(tape))?;
+let tape = Arc::new(tape);
+self.order(order(Arc::clone(&tape)))?;
+self.tapes.push(tape);
 ```
 
-When nobody reads it any more it comes back through another ring, and is freed here:
+Both sides have a handle to it. When the audio side needs it no more, its handle comes back through another ring, and the
+control side lets go of both. So the memory is freed here and never in the callback:
 
 From [`src/engine.rs`](src/engine.rs):
 
 ```rust
 while let Some(tape) = self.gone.pop() {
-    self.out -= 1;
-    drop(tape);
+    self.tapes.retain(|kept| kept.id() != tape.id());
 }
 ```
 
@@ -235,6 +236,16 @@ let runner = WebRunner::new(process, sample_rate, 2, MAX_FRAMES);
 ```
 
 The page shows what the engine reports, at the moment when you hear it. So the hand of a layer is at the top when its bar begins.
+
+**Save** makes a file on the page. The module is there a second time, with nobody waiting for its sound, so it renders as fast as
+it can, a piece at a time. `scriptorium-codec` makes the bytes. The layers are on the audio thread alone, so the page asks for them first and lays
+them into the second engine.
+
+From [`web/src/lib.rs`](web/src/lib.rs):
+
+```rust
+saving::begin(Saving::new(rate, skip, frames, bits, render))
+```
 
 **Hear it.** This writes one HTML file and prints where. Open it, press Record, and after one bar play the pads:
 

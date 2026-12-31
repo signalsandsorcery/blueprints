@@ -9,5 +9,8 @@ repository.workspace = true
 homepage.workspace = true
 publish.workspace = true
 
+[dependencies]
+scriptorium-codec.workspace = true
+
 [lints]
 workspace = true

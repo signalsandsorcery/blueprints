@@ -71,6 +71,7 @@ async function whileItPlays() {
   const loud = () => { ear.getFloatTimeDomainData(wave); return peak(wave); };
   const shown = () => `level ${loud().toFixed(4)}`;
 
+  const untouched = asksToStay();
   cell(DRUMS, 1).click();
   check('the first clip begins at once', await wait(() => has(DRUMS, 1, 'plays') && loud() > 0.02, 1500), `${shown()}, ${says(DRUMS, 1)}`);
   cell(BASS, 1).click();
@@ -93,6 +94,23 @@ async function whileItPlays() {
   const ending = says(BASS, 1);
   check('a clip that plays is ended by a press, on the bar', await wait(() => !has(BASS, 1, 'plays')) && has(DRUMS, 1, 'plays') && beat.number % BEATS === 0, `${ending}; beat ${beat.number}`);
 
+  // Undo is one more press: it comes on the bar, and the other tracks go on.
+  cell(BASS, 1).click();
+  await wait(() => has(BASS, 1, 'plays'));
+  $('undo').click();
+  const ends = await wait(() => has(BASS, 1, 'ends'), 1000) && has(BASS, 1, 'plays');
+  const gone = await wait(() => !has(BASS, 1, 'plays')) && beat.number % BEATS === 0 && has(DRUMS, 1, 'plays');
+  check('Undo ends the clip on the bar', ends && gone, `${says(BASS, 1)}; beat ${beat.number}; "${$('status').textContent}"`);
+  $('redo').click();
+  check('and Redo brings it back', await wait(() => has(BASS, 1, 'plays')) && has(DRUMS, 1, 'plays'), says(BASS, 1));
+  cell(BASS, 2).click();
+  await wait(() => has(BASS, 2, 'waits'), 1000);
+  $('undo').click();
+  const left = await wait(() => !has(BASS, 2, 'waits') && !has(BASS, 1, 'ends'), 1000);
+  const since = beat.number;
+  await wait(() => beat.number >= since + BEATS + 1);
+  check('Undo before the bar: nothing changes', left && has(BASS, 1, 'plays') && !has(BASS, 2, 'plays'), `${says(BASS, 1)}; ${says(BASS, 2)}`);
+
   document.dispatchEvent(new KeyboardEvent('keydown', { key: '4' }));
   await wait(() => tracks.some(({ waits }) => waits === 3), 1000);
   const wanted = tracks.map((_, track) => (desk.bars(track, 3) ? 3 : undefined));
@@ -111,12 +129,21 @@ async function whileItPlays() {
   $('tempo').dispatchEvent(new Event('input'));
   $('tempo').dispatchEvent(new Event('change'));
   check('another tempo is silent first', await wait(() => !playing && lit === -1 && loud() < 1e-4 && tempo === 150), `${shown()}, "${$('status').textContent}"`);
+  await wait(() => $('undo').title === 'Tempo', 1000);
+  const only = steps.past.length === 1;
+  $('undo').click();
+  const slower = await wait(() => tempo === 112 && $('tempo').value === '112', 1000);
+  $('redo').click();
+  check('in silence only the tempo can be taken back', only && slower && await wait(() => tempo === 150 && $('tempo').value === '150', 1000), `${steps.past.map(({ name }) => name)}; ${tempo}`);
   cell(DRUMS, 2).click();
   await wait(() => beat.number === 0);
   const first = beat.at;
   await wait(() => beat.number >= 4);
   check('and then the beats come as fast', beat.at - first === barAt(1, now.sampleRate, 150) * (beat.number / 4), `4 beats in ${beat.at - first} frames`);
   const bytes = await (await wavFile(24)).arrayBuffer();
+  const worked = asksToStay();
+  await pressSave();
+  check('leaving the page asks only when something was played that no file has', !untouched && worked && !asksToStay(), `asks ${untouched} untouched, ${worked} after playing, ${asksToStay()} with the file`);
   check('Save while it plays', bytes.byteLength > 6 * now.sampleRate && playing, `${bytes.byteLength} bytes`);
 
   $('end').click();

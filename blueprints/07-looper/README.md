@@ -27,7 +27,7 @@ part** = looper. Every component is a Rust crate that you can use in your own ap
 | [`aethergate-web`](https://crates.io/crates/aethergate-web) 0.2.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | Loudspeakers in a browser | Plays the same engine in a web page. | [`web/src/lib.rs`](web/src/lib.rs) |
 | [`runecraft-core`](https://crates.io/crates/runecraft-core) 0.4.1 ([source](https://github.com/signalsandsorcery/runecraft-audio-core)) | A queue with no lock | Carries pads, buttons and empty tapes to the audio thread, and brings used tapes and reports back. | [`src/engine.rs`](src/engine.rs) |
 | [`runecraft-rt`](https://crates.io/crates/runecraft-rt) 0.4.1 ([source](https://github.com/signalsandsorcery/runecraft-audio-core)) | A guard for the audio thread | Stops the program if the audio callback ever asks for memory. | [`src/main.rs`](src/main.rs) |
-| [`scriptorium-codec`](https://crates.io/crates/scriptorium-codec) 0.3.0 ([source](https://github.com/signalsandsorcery/scriptorium-audio-media)) | Audio files | Writes the demo as a WAV file. | [`src/demo.rs`](src/demo.rs) |
+| [`scriptorium-codec`](https://crates.io/crates/scriptorium-codec) 0.3.0 ([source](https://github.com/signalsandsorcery/scriptorium-audio-media)) | Audio files | Writes the demo as a WAV file, and in the page what you have played. | [`src/demo.rs`](src/demo.rs) |
 
 ### The app's own part
 
@@ -69,6 +69,10 @@ It plays on Windows, macOS and Linux through the system's default output device.
 Each layer is a disc with its sound around it and a hand that goes round.
 However quickly a finger leaves a pad, its note lasts 0.12 seconds, so a tap on a phone is heard.
 
+**Save** gives what goes round as a WAV file with 24 bits, one round of the longest layer. Muted layers are not in it, and
+the beat is in it if it is on. Put on a loop, it has no seam. What you have played is nowhere else. So the browser asks before the
+page is left or loaded again, until a file has all the layers.
+
 ```sh
 cargo run --release -p looper-web         # writes 07-looper/web/dist/looper.html
 ```
@@ -77,7 +81,8 @@ The result is one HTML file with everything in it. Put it on any web host that s
 also writes `web/dist/test.html`, the same page with one more button, which works the real controls and reports.
 
 `cargo test --release -p looper-web` calls the engine's functions in the order the page does, and counts that a minute of
-playing and recording asks for no memory in the callback.
+playing and recording asks for no memory in the callback. It also copies four layers of the greatest length while they play:
+that asks for none either, and the callback takes no longer than without it.
 
 ## How it works
 
@@ -124,6 +129,10 @@ playing and recording asks for no memory in the callback.
 ask for it. So Record sends an empty tape of the right length along with the order. When nothing reads the tape any more, it
 comes back through another ring and is freed where that does no harm.
 
+**A file is made by a second engine.** The layers are on the browser's audio thread alone. Save asks for them, a third of a second
+of sound at a time between two callbacks, and lays them into another engine on the page. That one plays the file's round, faster
+than real time. What you hear goes on meanwhile.
+
 ## The self-test
 
 `--self-test` runs the loop and the whole engine with no device and checks what came out. It prints one line per check and exits
@@ -142,6 +151,7 @@ is 114 frames off after a thousand rounds, and that has to be noticed.
 | Layers | Four layers of one, two and four bars are what was played, added up, at three tempos and sample rates. The beat is on none of them. |
 | Undo | Pressed in the middle of a block: nothing changes before it, 10 ms later the layer is gone, and after Redo every sample is as if nothing had been pressed. |
 | Odd moments | Undo while a layer waits, while it is recorded, and in the 10 ms in which it already comes back. A fifth layer, a level that is no number, Stop, Play, Clear. Every tape comes back. |
+| A file | The tapes are copied a piece at a time and laid into a second engine. Its layers are those of the first one, bit for bit, two of them at levels of their own. A layer that begins a bar later is noticed. The round is as long as the longest layer, and what comes after it is what it began with. |
 | Block sizes | Blocks of 64, 97, 256 and 1024 frames give the same audio, bit for bit, and the same reports. |
 | The demo | It is loud enough and never too loud, nothing is lost, and every bar is as loud as written in the test. |
 | Allocations | A minute in which everything is pressed asks for no memory in the callback, and frees none. |
@@ -162,8 +172,10 @@ What this app needed and does not have. The first part is for the crates' owners
 | It records its own pads, and no microphone or guitar. | One purpose. Blueprint 20, the demo tape, records what comes in. |
 | The tempo is fixed as long as there are layers. | They were played in it. Another tempo needs a time-stretch. |
 | Four layers, and at most four bars each. | The memory is known before the callback needs it. |
-| Your layers are gone when you close the page or end the app, or when the browser takes the sound away from the page, as a phone can. The page says so. | They are kept by the audio side alone. |
-| `--save` writes the demo and not what you have played. | The app keeps layers, not a performance. |
+| Your layers are gone when you close the page or end the app, or when the browser takes the sound away from the page, as a phone can. The page says so. | They are kept by the audio side alone. Save them before. |
+| A saved file cannot be opened here again as layers. | It is one sound. |
+| With the beat on, the hi-hat in a file is not the very one that you heard. | No two of its strokes have the same noise. Your layers are the same to the bit. |
+| In the terminal `--save` writes the demo and not what you have played. | The page is where one plays by hand. |
 | The four sounds and the beat are our own numbers. | The checks measure samples. Nobody has judged them by ear yet. |
 | `--demo` and playing by hand were not run through a loudspeaker for this version. | The checks run with no device. |
 

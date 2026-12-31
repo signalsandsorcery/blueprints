@@ -71,6 +71,7 @@ double-click it. It loads nothing from anywhere and sends nothing.
 - If your sound is out of tune, set **its own key**: the note that was recorded.
 - Each sound keeps its loop, fades and tuning while another one is played, a file of yours too: open it again and they are there.
   When the page is loaded again, all sounds begin as they came.
+- **Undo** and **Redo**, or Ctrl or Command with Z, go through your last 200 changes to a sound, one by one. Each sound has its own.
 - A to K play the white keys and the row above them the black ones. Z and X go an octave down and up. Space plays the tune.
 
 | Browser | Checked |

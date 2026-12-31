@@ -1,6 +1,7 @@
 //! What the blueprints' web pages share.
 //!
 //! - [`Lights`], for the worklet: which step begins on which frame, told to the page a little ahead of the audio.
+//! - [`saving`], for the page's own instance of an engine: what is heard as a WAV file, made a piece at a time.
 //! - `build`, for your computer: a web crate and its `page/` folder as one HTML file.
 //! - `page/`, the scripts every page starts with: `sound.js` (starting the sound, and the clock of what is *heard*),
 //!   `worklet.js` (running an engine in an AudioWorklet), `test.js` (measuring both in the browser) and `slider.js`
@@ -11,10 +12,12 @@
 //!   names, in place of the slider alone. `page/glyphwork.js` is all of it, for a page that uses more than the widgets.
 //!   They are copies that nobody edits, see `page/glyphwork.from`.
 //! - `page/file.js`, for a page that opens a person's files: it asks a file's size before its bytes. `page/drop.js` takes
-//!   files that are dragged onto the page, and `page/save.js` gives a person one. A page has them by calling them.
+//!   files that are dragged onto the page, and `page/save.js` gives a person one. A page has them by calling them, and its
+//!   `test.html` has `page/save-test.js` then: it reads such a file, and asks whether the page would let itself be left.
 
 #[cfg(not(target_family = "wasm"))]
 pub mod build;
+pub mod saving;
 
 /// The step [`Lights`] gives when nothing plays.
 pub const DARK: i32 = -1;

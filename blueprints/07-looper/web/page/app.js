@@ -22,7 +22,7 @@ const layers = Array.from({ length: LAYERS }, (_, n) => {
   const made = document.importNode($('reel').content, true).firstElementChild;
   const [disc, title, knob, mute] = made.children;
   const [label, output, input] = knob.children;
-  const layer = { n, state: 'empty', bars: 0, begins: 0, mute: false, wave: undefined, made, hand: disc.querySelector('.hand'), says: disc.querySelector('.says'), canvas: disc.querySelector('canvas'), title, input, button: mute };
+  const layer = { n, state: 'empty', bars: 0, begins: 0, mute: false, wave: undefined, kept: false, made, hand: disc.querySelector('.hand'), says: disc.querySelector('.says'), canvas: disc.querySelector('canvas'), title, input, button: mute };
   input.id = `level${n}`;
   label.htmlFor = output.htmlFor = input.id;
   input.ariaLabel = `Layer ${n + 1}, level`;
@@ -43,7 +43,7 @@ const recording = () => is('records')[0];
 const there = () => is('records', 'plays').length;
 
 function empty(layer) {
-  Object.assign(layer, { state: 'empty', mute: false, wave: undefined });
+  Object.assign(layer, { state: 'empty', mute: false, wave: undefined, kept: false });
   layer.knob.show(FULL);
   stand(layer);
   draw(layer);
@@ -113,7 +113,7 @@ function light(at, report) {
     waits = false;
     say('');
     is('off').forEach(empty);
-    Object.assign(layer, { state: 'records', bars: Math.round((number * tempoNow()) / (240 * rate())), begins: step, mute: false, wave: undefined });
+    Object.assign(layer, { state: 'records', bars: Math.round((number * tempoNow()) / (240 * rate())), begins: step, mute: false, wave: undefined, kept: false });
     layer.knob.show(FULL);
     turn(layer);
     draw(layer);
@@ -159,6 +159,7 @@ function show() {
   $('undo').disabled = !waits && !next;
   $('redo').disabled = waits || !is('off').length;
   $('clear').disabled = !waits && layers.every(({ state }) => state === 'empty');
+  $('save').disabled = !is('plays').length;
   $('tempo').disabled = waits || next > 0;
   $('tempo').title = next ? 'The layers fit this tempo only' : '';
   [...$('beats').children].forEach((dot, n) => dot.classList.toggle('lit', step >= 0 && n === Math.floor(step / BEATS) % BEATS));
@@ -235,6 +236,79 @@ function showPads() {
   });
 }
 
+// ───────────────────────── a file ─────────────────────────
+
+// The layers are on the audio thread, and nowhere else. The page asks for them a piece at a time, and gives them to an engine of
+// its own, which plays one round into the file. The sound goes on meanwhile.
+let desk;
+let sent; // what waits for the next piece
+function engineSays(message) {
+  if (message.sides) sent?.(message);
+}
+function piece(layer, from) {
+  return new Promise((done, fail) => {
+    const late = setTimeout(() => fail(new Error('the browser holds the sound back')), 5000);
+    sent = (message) => {
+      if (String(message.of) !== String([layer, from])) return; // an answer that came too late for its question
+      clearTimeout(late);
+      done(message);
+    };
+    if (live) live.node.port.postMessage({ copy: [layer, from] });
+    else fail(new Error('the browser took the sound away, and the layers with it'));
+  });
+}
+async function copyLayer({ n }) {
+  let first;
+  for (let from = 0, frames = 1; from < frames;) {
+    const next = await piece(n, from);
+    first ??= next;
+    frames = first.frames;
+    // Undo and a new recording, for one, while it was copied.
+    if (!next.tape || next.tape !== first.tape || !next.sides[0].length) throw new Error('the layers changed. Press Save again');
+    if (!from && !desk.lay_room(frames)) throw new Error('there is no room for this layer');
+    next.sides.forEach((side, n) => new Float32Array(desk.memory.buffer, desk.lay_side(n), frames).set(side, from));
+    from += next.sides[0].length;
+  }
+  if (!desk.lay(first.bars, first.begins)) throw new Error('this layer cannot be copied');
+}
+
+const heardNow = () => is('plays').filter(({ mute, input }) => !mute && input.value > 0);
+async function wavFile(bits, chosen = heardNow()) {
+  if (!chosen.length) throw new Error('no layer is heard');
+  desk ??= (await WebAssembly.instantiate(wasm)).instance.exports;
+  const levels = chosen.map(({ input }) => input.value / FULL);
+  desk.start(rate());
+  desk.tempo(tempoNow());
+  desk.beat(beatOn);
+  for (const layer of chosen) await copyLayer(layer);
+  levels.forEach((level, n) => desk.level(n, level));
+  if (!desk.save(bits)) throw new Error('there is nothing to save');
+  return wavInPieces(desk);
+}
+
+let making = false;
+async function saveSound() {
+  if (making) return;
+  making = true;
+  const chosen = heardNow();
+  const long = Math.max(0, ...chosen.map(({ bars }) => bars));
+  const name = `loop-${long}-${long === 1 ? 'bar' : 'bars'}-${tempoNow()}bpm.wav`;
+  const pictures = chosen.map(({ wave }) => wave);
+  const all = chosen.length === is('plays').length;
+  try {
+    saveFile(await wavFile(24, chosen), name);
+    // What you played is safe only in a file with all of it.
+    if (all) chosen.forEach((layer, n) => { if (layer.wave === pictures[n]) layer.kept = true; });
+    say(all ? `Saved ${name}` : `Saved ${name} without the silent layers`);
+  } catch (error) {
+    say(`Not saved: ${error.message}.`);
+  } finally {
+    making = false;
+  }
+}
+// A browser asks before the page is left or loaded again, but only when there is a layer that is in no file with all of them.
+addEventListener('beforeunload', (event) => { if (is('records', 'plays').some(({ kept }) => !kept)) event.preventDefault(); });
+
 // ───────────────────────── hands ─────────────────────────
 
 function choices(host, texts, get, set) {
@@ -267,6 +341,7 @@ $('record').onclick = pressRecord;
 $('undo').onclick = () => press(UNDO);
 $('redo').onclick = () => press(REDO);
 $('clear').onclick = () => press(CLEAR);
+$('save').onclick = saveSound;
 $('beat').onclick = () => {
   beatOn = !beatOn;
   $('beat').ariaPressed = beatOn;

@@ -117,13 +117,17 @@ function light(step, report) {
     beat = { number: -1, at: 0 };
     showBeat();
     // A press that is still on its way begins the next one.
-    if (!asked) setPlaying(false);
+    if (!asked) {
+      setPlaying(false);
+      silent();
+    }
     return;
   }
   const { what, track, scene, number } = report;
   const it = tracks[track];
   if (what === TOOK || what === NOTHING) asked = Math.max(0, asked - 1);
   if (what === TOOK) {
+    took += 1;
     desk.note(report.at, number, track, scene);
   } else if (what === WAITS) Object.assign(it, { waits: scene, at: number });
   else if (what === LEFT) it.waits = undefined;
@@ -199,20 +203,66 @@ async function press(kind, track = 0, scene = 0) {
   send({ press: [kind, track, scene] });
 }
 
+// What each track will play when all that was pressed has happened: a scene, or nothing.
+let wanted = tracks.map(() => undefined);
+// Undo is one more press, on the next bar like any other: what played before comes back, and the file has it as it was heard.
+// When all is silent the steps are over. Only the tempo can be taken back then.
+const steps = keepSteps({
+  now: () => ({ wanted: [...wanted], tempo }),
+  go(was) {
+    if (was.tempo !== tempo) {
+      showTempo(was.tempo);
+      retune();
+      return;
+    }
+    was.wanted.forEach((scene, track) => {
+      if (scene === wanted[track]) return;
+      const { plays, waits } = tracks[track];
+      if (scene === plays && waits !== undefined) press(LEAVE, track);
+      else if (scene === undefined) press(STOP, track);
+      else press(CLIP, track, scene);
+    });
+    wanted = [...was.wanted];
+  },
+  same: (a, b) => JSON.stringify(a) === JSON.stringify(b),
+});
+function stepTo(next, name) {
+  const was = steps.now();
+  wanted = next;
+  steps.step(name, was);
+}
+
 let row = 0; // the scene that Play begins with
 function pressScene(scene) {
   row = scene;
+  stepTo(tracks.map((_, track) => (cells[scene][track].name ? scene : undefined)), `All of ${nameOf(-1, scene)}`);
   press(SCENE, 0, scene);
 }
 function pressClip(track, scene) {
   const { plays, waits } = tracks[track];
-  if (waits === scene || (waits === -1 && plays === scene)) press(LEAVE, track);
-  else if (plays === scene && waits === undefined) press(STOP, track);
-  else press(CLIP, track, scene);
+  const to = (next) => stepTo(wanted.with(track, next), nameOf(track, scene));
+  if (waits === scene || (waits === -1 && plays === scene)) {
+    to(plays);
+    press(LEAVE, track);
+  } else if (plays === scene && waits === undefined) {
+    to(undefined);
+    press(STOP, track);
+  } else {
+    to(scene);
+    press(CLIP, track, scene);
+  }
 }
 function pressPlay() {
   if (playing) press(HALT);
   else pressScene(row);
+}
+
+// The clips that played are over, and with them the steps that brought them.
+function silent() {
+  wanted = tracks.map(() => undefined);
+  const { past, future } = steps.swap();
+  const tempi = (all) => all.filter(({ name }) => name === 'Tempo').map(({ state, name }) => ({ name, state: { ...state, wanted: [...wanted] } }));
+  steps.swap({ past: tempi(past), future: tempi(future) });
 }
 
 // Another tempo is another set of loops. Making them takes longer than a block of sound lasts, so it is silent first.
@@ -221,6 +271,8 @@ async function retune() {
   if (wanted === tempo) return;
   const played = playing;
   if (played) press(HALT);
+  silent();
+  const was = steps.now();
   retuning = (async () => {
     for (let wait = 0; wait < 100 && (asked || lit >= 0); wait++) await sleepFor(20);
     tempo = wanted;
@@ -230,6 +282,7 @@ async function retune() {
   })();
   await retuning;
   retuning = undefined;
+  return was;
 }
 const sleepFor = (ms) => new Promise((done) => setTimeout(done, ms));
 
@@ -242,12 +295,16 @@ async function wavFile(bits) {
   return wavInPieces(desk);
 }
 
+let took = 0; // clips that were pressed and heard
+let kept = 0; // and as many of them as a file has
 let saving = false;
 async function save() {
   if (saving) return;
   saving = true;
+  const was = took;
   try {
     saveFile(await wavFile(24), 'clips.wav');
+    kept = was;
     say('Saved what you played as clips.wav');
   } catch (error) {
     say(`Not saved: ${error.message}`);
@@ -255,6 +312,9 @@ async function save() {
     saving = false;
   }
 }
+
+// A browser asks before the page is left or loaded again, but only when something was played that no file has.
+addEventListener('beforeunload', (event) => { if (took !== kept) event.preventDefault(); });
 
 // ───────────────────────── hands ─────────────────────────
 
@@ -271,7 +331,10 @@ function say(message) {
 }
 
 $('play').onclick = pressPlay;
-$('end').onclick = () => press(STOP_ALL);
+$('end').onclick = () => {
+  stepTo(tracks.map(() => undefined), 'End on the bar');
+  press(STOP_ALL);
+};
 $('save').onclick = save;
 
 document.addEventListener('keydown', (event) => {
@@ -282,9 +345,10 @@ document.addEventListener('keydown', (event) => {
 // Space is for the whole page, so it must not press the button that has the focus as well. Enter still does.
 for (const kind of ['keydown', 'keyup']) document.addEventListener(kind, (event) => { if (event.key === ' ') event.preventDefault(); });
 
-bindSlider($('tempo'), $('tempoText'), { unit: 'bpm', home: 112, onInput: () => {} });
-$('tempo').addEventListener('change', retune);
-$('tempo').addEventListener('pointerup', () => setTimeout(retune)); // a double press puts it back without a change event
+const { show: showTempo } = bindSlider($('tempo'), $('tempoText'), { unit: 'bpm', home: 112, onInput: () => {} });
+const tuneByHand = async () => { const was = await retune(); if (was) steps.step('Tempo', was); };
+$('tempo').addEventListener('change', tuneByHand);
+$('tempo').addEventListener('pointerup', () => setTimeout(tuneByHand)); // a double press puts it back without a change event
 bindSlider($('volume'), $('volumeText'), { unit: '%', home: 80, onInput: setLevel });
 
 tracks.forEach((_, track) => showTrack(track));

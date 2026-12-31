@@ -20,13 +20,14 @@
 use std::cell::RefCell;
 
 use aethergate_web::WebRunner;
+use blueprint_web::saving::{self, BLOCK, Saving, Sides};
 use orrery_time::TempoMap;
 use tempo_track::engine::{self, Control};
 use tempo_track::loops::Loop;
 use tempo_track::song::{BARS, BEAT, BEATS, LENGTH, MOST_POINTS, Song, TEMPOS, Tempo, Ticks};
 
 /// The most frames [`render`] does at once: what browsers ask a worklet for.
-const MAX_FRAMES: u32 = 128;
+const MAX_FRAMES: u32 = BLOCK as u32;
 /// How often a second the page is told where the playhead is.
 const READINGS: u32 = 30;
 /// The most values [`trace`] gives, and the most columns [`loop_view`] does.
@@ -56,6 +57,25 @@ struct Machine {
     told: bool,
     /// The tick that played at the last reading. It stays when the song stops.
     tick: Ticks,
+}
+
+impl Machine {
+    /// The next `frames` frames.
+    fn render(&mut self, frames: usize) {
+        // Sending events fails only on a song the engine has already refused.
+        let _ = self.control.pump();
+        self.runner.render_quantum(frames);
+    }
+
+    /// The next block, for a file.
+    fn block(&mut self, sides: &mut Sides) {
+        self.render(BLOCK);
+        for (channel, side) in sides.iter_mut().enumerate() {
+            if let Some(from) = self.runner.planar_out_channel(channel, BLOCK) {
+                side.copy_from_slice(from);
+            }
+        }
+    }
 }
 
 thread_local! {
@@ -196,11 +216,7 @@ pub extern "C" fn output(channel: usize) -> *const f32 {
 /// Render the next `frames` frames (at most 128).
 #[unsafe(no_mangle)]
 pub extern "C" fn render(frames: usize) {
-    with(|m| {
-        // Sending events fails only on a song the engine has already refused.
-        let _ = m.control.pump();
-        m.runner.render_quantum(frames);
-    });
+    with(|m| m.render(frames));
 }
 
 /// Look where the playhead is. True if there is a new reading: see [`light_step`], [`light_frame`], [`place`],
@@ -470,6 +486,56 @@ pub extern "C" fn loop_view(from: usize, to: usize, columns: usize) -> *const f3
     NUMBERS.with_borrow(|numbers| numbers.as_ptr())
 }
 
+/// Begin a WAV file of the eight bars, with 24 bits, or 32 for floats: the desk's tempo line and its loop, with the two
+/// levels as gains. It is the second round, so it goes round as the song does. False with [`refusal`] if it cannot: a
+/// loop from a file is played at its own sample rate only.
+///
+/// It makes an engine of its own, and the file has it: the desk has none afterwards.
+#[unsafe(no_mangle)]
+pub extern "C" fn save(sample_rate: u32, bits: u32, notes: f32, loudness: f32) -> bool {
+    let drums = drums(Loop::clone);
+    let starts = start(sample_rate);
+    let engine = MACHINE.take().filter(|_| starts);
+    MAP.set(None);
+    let begun = engine
+        .ok_or_else(|| format!("the engine does not run at {sample_rate} Hz"))
+        .and_then(|mut m| {
+            // The engine has the loop that it comes with, made for its own sample rate.
+            if drums != Loop::built_in(drums.rate()) {
+                m.control.set_loop(drums)?;
+            }
+            m.control.set_levels(notes, loudness)?;
+            let round = m.control.song().tempo_map(sample_rate)?.frame_at(LENGTH);
+            let skip = m.control.play(0)? + round;
+            let render = move |sides: &mut Sides| m.block(sides);
+            let saving = Saving::new(sample_rate, skip, round, bits, render);
+            if saving::begin(saving) {
+                Ok(())
+            } else {
+                Err("there is no file of nothing".into())
+            }
+        });
+    taken(begun)
+}
+
+/// Make the next bytes of the file. False when it is complete.
+#[unsafe(no_mangle)]
+pub extern "C" fn save_piece() -> bool {
+    saving::piece()
+}
+
+/// Where the bytes are that are ready.
+#[unsafe(no_mangle)]
+pub extern "C" fn saved() -> *const u8 {
+    saving::at()
+}
+
+/// How many there are.
+#[unsafe(no_mangle)]
+pub extern "C" fn saved_bytes() -> usize {
+    saving::count()
+}
+
 // ───────────── On the audio thread ─────────────
 
 /// Play from the song's beginning, also while it plays. False with [`refusal`] if it cannot.
@@ -731,5 +797,56 @@ mod tests {
             (-1, 0.0, 0.0, 0.0)
         );
         assert!(!next_light() && output(0).is_null());
+    }
+
+    /// The left side of the next frames that the worklet would play.
+    fn heard(frames: usize) -> Vec<f32> {
+        let mut all = Vec::new();
+        while all.len() < frames {
+            render(BLOCK);
+            let block = with(|m| m.runner.planar_out_channel(0, BLOCK).map(<[f32]>::to_vec));
+            all.extend(block.flatten().unwrap_or_default());
+        }
+        all
+    }
+
+    /// The left side of the last frames of a file of floats.
+    fn filed(frames: usize) -> Vec<f32> {
+        let file = saving::whole();
+        let sound = file[file.len() - 8 * frames..].as_chunks::<8>().0;
+        let left = sound.iter().map(|f| [f[0], f[1], f[2], f[3]]);
+        left.map(f32::from_le_bytes).collect()
+    }
+
+    #[test]
+    fn the_file_is_the_second_round_as_it_is_heard() {
+        let line = [0.0, 139.0, 1.0, 3_840.0, 120.0, 0.0];
+        // The loop that it comes with, and one from a file at another sample rate.
+        let clicks: Vec<f32> = (0..44_100)
+            .map(|n| if n % 11_025 < 100 { 0.5 } else { 0.0 })
+            .collect();
+        for rate in [48_000, 44_100] {
+            assert!(give(&line) && start(rate));
+            if rate == 44_100 {
+                assert!(give_loop(rate, &[&clicks]));
+            }
+            assert!(levels(0.4, 1.2) && play(), "{}", said());
+            let begun = with(|m| m.begun).unwrap() as usize;
+            let map = SONG.with_borrow(|song| song.tempo_map(rate)).unwrap();
+            let round = map.frame_at(LENGTH) as usize;
+            let heard = heard(begun + 2 * round);
+            MACHINE.set(None);
+            // On the desk the loop is kept, and [`save`] gives it to its engine.
+            if rate == 44_100 {
+                assert!(give_loop(rate, &[&clicks]));
+            }
+            assert!(save(rate, 32, 0.4, 1.2), "{}", said());
+            let filed = filed(round);
+            assert!(filed.iter().any(|x| x.abs() > 0.05));
+            assert!(filed == heard[begun + round..begun + 2 * round], "{rate}");
+        }
+        // The desk's loop is at 44 100 Hz now.
+        assert!(!save(48_000, 24, 1.0, 1.0));
+        assert_eq!(said(), "the loop is at 44100 Hz and the device at 48000 Hz");
     }
 }

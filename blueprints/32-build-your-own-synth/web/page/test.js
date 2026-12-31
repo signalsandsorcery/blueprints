@@ -128,21 +128,76 @@ async function keys() {
   check('the engine refused nothing', $('status').textContent === '', $('status').textContent || 'no message');
 }
 
-const mine = [...values];
+// Save gives the tune, once through and until its last note has died away, with the sound that the knobs make.
+async function theFile() {
+  setKnob('cutoff', 1500);
+  setKnob('release', 1.2);
+  $('shape').children[3].click();
+  check('its name says what it is', (await pressSave()).name === 'my-synth-tune.wav', $('status').textContent);
+  const rate = context?.sampleRate ?? 48000;
+  const [left] = await wavSamples(await wavFile(32));
+  const round = Math.round((16 * 60 * rate) / 104);
+  const { samples, lights } = await render(rate, round / rate + 0.5, [...first(), { play: true }]);
+  const from = lights[0].frame;
+  // The page's tune begins again after four bars, and the file's does not.
+  let off = 0;
+  let late = 0;
+  for (let n = 0; n < round; n++) {
+    off = Math.max(off, Math.abs(left[n] - samples[from + n]));
+    late = Math.max(late, Math.abs(left[n] - samples[from + n + 1]));
+  }
+  check('the file is the tune as it is heard, sample for sample', off === 0 && loudest(left) > 0.05, `${off} off in ${round} frames, the loudest is ${loudest(left).toFixed(3)}`);
+  check('and one frame late would be noticed', late > 1e-4, `${late.toFixed(4)} off`);
+  const tail = left.subarray(round);
+  check('it ends when the last note has died away', tail.length > rate && loudest(tail.subarray(0, rate / 10)) > 0 && loudest(tail.subarray(-rate / 100)) === 0, `${(tail.length / rate).toFixed(2)} s after the four bars, the last 10 ms are ${loudest(tail.subarray(-rate / 100))}`);
+  say('');
+}
+
+// The sound is in the address.
+async function theAddress() {
+  const with_ = (id, value) => numbersToText(values.with(numberOf[id], value));
+  await checkAddress(keep, written, () => { setKnob('cutoff', 1500); $('shape').children[3].click(); },
+    [numbersToText(values.slice(1)), numbersToText([...values, 0]), with_('cutoff', 1e6), with_('cutoff', -1), with_('shape', 9), with_('shape', 0.5), with_('release', 'x')]);
+  // Every place of every knob comes back as the engine has it.
+  const off = table.flatMap(({ choices }, number) => (choices.length ? [] : Array.from({ length: 101 }, (_, n) => kit.value_at(number, n / 100)))).filter((value) => Math.fround(short(value)) !== value);
+  check('a knob is where it was, to the bit', !off.length, `${off.length} are not`);
+  say('');
+}
+
+// The controls go to where they are when the page comes with no sound of anybody's.
+const starts = table.map(({ start }) => start);
+function asNew() {
+  putBack(starts);
+}
+function putBack(all) {
+  setAll(all);
+}
+const mine = [...values]; // what the page was opened with
 function restore() {
-  mine.forEach((value, number) => { values[number] = value; });
-  show();
-  tell(() => ({ values }));
+  putBack(mine);
+}
+
+// A knob is moved in three places and let go: one step.
+function letGo_(id, value) {
+  for (const part of [0.3, 0.6, 1]) setKnob(id, value * part);
+  $(id).dispatchEvent(new Event('change', { bubbles: true }));
 }
 
 async function checks() {
+  asNew();
   controls();
   drawings();
   await aKey();
   await manyMoves();
   await dimKnobs();
-  restore();
+  asNew();
   await tune();
+  await theFile();
+  asNew();
+  await theAddress();
+  asNew();
+  await checkSteps(steps, [['Cutoff', () => letGo_('cutoff', 1500)], ['Shape, Pulse', () => $('shape').children[3].click()], ['Release', () => letGo_('release', 1.2)]], () => `${values}|${[...document.querySelectorAll('output')].map((o) => o.textContent)}`);
+  asNew();
   await keys();
   await speed();
   await stopWhileItStarts();

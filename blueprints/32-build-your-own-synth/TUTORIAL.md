@@ -325,6 +325,16 @@ pub extern "C" fn value_at(control: usize, position: f32) -> f32 {
 }
 ```
 
+**Save** makes a file on the page. The module is there a second time, with nobody waiting for its sound, so it renders as fast as
+it can, a piece at a time. `scriptorium-codec` makes the bytes. The file is the tune once through, and goes on until the last note
+has died away.
+
+From [`web/src/lib.rs`](web/src/lib.rs):
+
+```rust
+saving::begin(Saving::new(sample_rate, from, frames, bits, render))
+```
+
 **Hear it.** This writes one HTML file and prints where. Open it and play:
 
 ```sh

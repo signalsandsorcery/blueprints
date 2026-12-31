@@ -2,6 +2,9 @@
 //!
 //! The browser's audio thread runs one instance of this module. [`render`] is its callback, and everything that makes or
 //! frees memory ([`press`], [`tempo`]) is called between two callbacks.
+//!
+//! The page has a second instance, which makes a file. The layers are on the audio thread alone, so they are copied from there
+//! a piece at a time ([`tape`], [`tape_piece`]) and put into the other engine ([`lay_room`], [`lay`]).
 
 // Exporting a function under a fixed name is the only thing here that Rust calls unsafe.
 #![expect(unsafe_code, reason = "exported names; there is no unsafe block")]
@@ -9,12 +12,16 @@
 use std::cell::RefCell;
 
 use aethergate_web::WebRunner;
+use blueprint_web::saving::{self, BLOCK, Saving, Sides};
 use looper::engine::{self, Act, Control};
 use looper::looper::{COLUMNS, Report, What};
 use looper::voice::Sound;
 
 /// The most frames [`render`] does at once: what browsers ask a worklet for.
-const MAX_FRAMES: u32 = 128;
+const MAX_FRAMES: u32 = BLOCK as u32;
+/// The most frames of a tape that [`tape_piece`] copies at once: a third of a second. The audio thread does it between two
+/// callbacks, and is done with it in a small part of the time that it has.
+const PIECE: usize = 16_384;
 
 struct Machine {
     runner: WebRunner,
@@ -22,10 +29,14 @@ struct Machine {
     report: Option<Report>,
     reports: i32,
     picture: Vec<f32>,
+    /// What [`tape_piece`] copied last.
+    piece: [Vec<f32>; 2],
 }
 
 thread_local! {
     static MACHINE: RefCell<Option<Machine>> = const { RefCell::new(None) };
+    /// A layer on its way into the page's own instance.
+    static LANDING: RefCell<[Vec<f32>; 2]> = const { RefCell::new([const { Vec::new() }; 2]) };
 }
 
 fn with<T>(f: impl FnOnce(&mut Machine) -> T) -> Option<T> {
@@ -52,6 +63,7 @@ pub extern "C" fn start(sample_rate: u32) -> bool {
         report: None,
         reports: 0,
         picture: vec![0.0; COLUMNS],
+        piece: [vec![0.0; PIECE], vec![0.0; PIECE]],
     }));
     true
 }
@@ -242,4 +254,129 @@ pub extern "C" fn number() -> f64 {
         Some(What::Step(step, _)) => step as f64,
         _ => 0.0,
     }
+}
+
+// ───────────── Copying a layer, on the audio thread ─────────────
+
+/// The number of the tape that a layer is on, another one for each recording. 0 if there is no such layer. A layer that was
+/// taken off has its tape until another one is recorded.
+#[unsafe(no_mangle)]
+pub extern "C" fn tape(layer: usize) -> f64 {
+    with(|m| m.control.tape(layer).map_or(0.0, |tape| tape.id() as f64)).unwrap_or(0.0)
+}
+
+/// How many bars a round of it lasts.
+#[unsafe(no_mangle)]
+pub extern "C" fn tape_bars(layer: usize) -> u32 {
+    with(|m| m.control.tape(layer).map_or(0, |tape| tape.bars())).unwrap_or(0)
+}
+
+/// The first bar on which a round of it begins, counted from 0.
+#[unsafe(no_mangle)]
+pub extern "C" fn tape_begins(layer: usize) -> u32 {
+    with(|m| m.control.tape(layer).map_or(0, |tape| tape.begins() as u32)).unwrap_or(0)
+}
+
+/// How many frames it has, with a few before and behind its bars.
+#[unsafe(no_mangle)]
+pub extern "C" fn tape_frames(layer: usize) -> usize {
+    with(|m| m.control.tape(layer).map_or(0, |tape| tape.frames())).unwrap_or(0)
+}
+
+/// Copy the next frames of it, from frame `from` on, to where [`tape_side`] says. Returns how many: at most a third of a
+/// second, and 0 behind the end.
+#[unsafe(no_mangle)]
+pub extern "C" fn tape_piece(layer: usize, from: usize) -> usize {
+    with(|m| {
+        let Some(tape) = m.control.tape(layer) else {
+            return 0;
+        };
+        let [left, right] = &mut m.piece;
+        tape.copy(0, from, left).min(tape.copy(1, from, right))
+    })
+    .unwrap_or(0)
+}
+
+/// Where one side of the piece is.
+#[unsafe(no_mangle)]
+pub extern "C" fn tape_side(side: usize) -> *const f32 {
+    with(|m| m.piece.get(side).map(|side| side.as_ptr()))
+        .flatten()
+        .unwrap_or(std::ptr::null())
+}
+
+// ───────────── A file, on the page's own instance ─────────────
+
+/// Make room for a layer of `frames` frames. [`lay_side`] says where to write its two sides. False for more than a layer can
+/// have.
+#[unsafe(no_mangle)]
+pub extern "C" fn lay_room(frames: usize) -> bool {
+    // Four bars at 60 beats a minute and 192 000 Hz, and a little more.
+    let fits = frames <= 17 * 192_000;
+    LANDING.set(if fits {
+        [vec![0.0; frames], vec![0.0; frames]]
+    } else {
+        Default::default()
+    });
+    fits
+}
+
+/// Where to write one side.
+#[unsafe(no_mangle)]
+pub extern "C" fn lay_side(side: usize) -> *mut f32 {
+    LANDING.with_borrow_mut(|sides| {
+        let side = sides.get_mut(side);
+        side.map_or(std::ptr::null_mut(), |side| side.as_mut_ptr())
+    })
+}
+
+/// Put the layer in that was written, as the next one: [`tape_bars`] and [`tape_begins`] say its numbers. After [`start`] and
+/// [`tempo`]. False if it does not fit there.
+#[unsafe(no_mangle)]
+pub extern "C" fn lay(bars: u32, begins: u32) -> bool {
+    let [left, right] = LANDING.take();
+    done(|c| c.lay(bars, begins.into(), [&left, &right]))
+}
+
+/// Begin a WAV file of the layers that were put in, with 24 bits, or 32 for floats: a round of the longest one, as it is heard
+/// after the first. The beat is in it if it is on. After that this instance has no engine, until the next [`start`]. False if
+/// there are no layers.
+#[unsafe(no_mangle)]
+pub extern "C" fn save(bits: u32) -> bool {
+    let Some(mut m) = MACHINE.take() else {
+        return false;
+    };
+    let rate = m.control.clock().rate();
+    let (Some((skip, frames)), Ok(())) = (m.control.round(), m.control.act(Act::Play)) else {
+        return false;
+    };
+    let render = move |sides: &mut Sides| {
+        m.runner.render_quantum(BLOCK);
+        for (channel, side) in sides.iter_mut().enumerate() {
+            if let Some(block) = m.runner.planar_out_channel(channel, BLOCK) {
+                side.copy_from_slice(block);
+            }
+        }
+        // Nobody reads the reports of this one, and they must not fill its queue.
+        while m.control.report().is_some() {}
+    };
+    saving::begin(Saving::new(rate, skip, frames, bits, render))
+}
+
+/// Make the next bytes of the file. False when it is complete.
+#[unsafe(no_mangle)]
+pub extern "C" fn save_piece() -> bool {
+    saving::piece()
+}
+
+/// Where the bytes are that are ready.
+#[unsafe(no_mangle)]
+pub extern "C" fn saved() -> *const u8 {
+    saving::at()
+}
+
+/// How many there are.
+#[unsafe(no_mangle)]
+pub extern "C" fn saved_bytes() -> usize {
+    saving::count()
 }

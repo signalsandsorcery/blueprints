@@ -308,6 +308,33 @@ async function onThePage() {
   check('every control has a name', !unnamed.length, `${unnamed.length} without`);
 }
 
+// Save gives the second round of the eight bars, as the audio thread plays it, also with another loop and other levels.
+async function theFile() {
+  for (const [name, prepare] of [
+    ['the song', () => {}],
+    ['with a loop from a file and the notes down', async () => { await openFile(new File([wav(44100, clicks(44100, 120, 2))], 'two beats.wav')); setDial('notes', 30); }],
+  ]) {
+    await prepare();
+    const rate = drums?.rate ?? context?.sampleRate ?? 48000;
+    const [left] = await wavSamples(await wavFile(32));
+    const long = left.length;
+    const { samples, lights } = await render(rate, (2 * long + 6000) / rate, [...first(), ...(drums ? [{ loop: drums }] : []), { play: true }]);
+    checkLoop(name, left, samples, lights[0].frame + long);
+  }
+  $('own').click();
+  setDial('notes', 80);
+  await pressSave();
+  check('Save says what the file is called', $('status').textContent === 'Saved tempo-track-8-bars.wav', $('status').textContent);
+}
+
+// The line is in the address.
+async function theAddress() {
+  await checkAddress(keep, written, () => { change([point(0, 100, 1), point(BAR, 88)]); }, [[0, 100], [0, 100, 0, 1], [0, 9999, 0], [0, 100, 7], [480, 100, 0], [0, 100, NaN], Array.from({ length: 51 }, (_, n) => [480 * (n / 3), 100, 0][n % 3])].map(numbersToText));
+  $('again').click();
+  const other = () => { const [a, b] = placeOf(3 * BAR, 100); drag('mouse', [a, b]); };
+  await checkSteps(steps, [['New point', other], ['Hold to the next point', () => $('shapes').querySelector('[data-shape="0"]').click()], ['Point taken out', () => $('out').click()]], written);
+}
+
 // An ear at the engine's output, in the place of the loudspeaker.
 function earOf({ context, node, volume }) {
   volume.disconnect();
@@ -382,9 +409,13 @@ async function whileItPlays() {
   setDial('notes', 80);
 }
 
+const mine = song; // what the page was opened with
 async function checks() {
+  $('again').click();
   for (const rate of [44100, 48000]) await theEngine(rate);
   await speed();
+  await theFile();
+  await theAddress();
   await onThePage();
   await whileItPlays();
   await stopWhileItStarts();
@@ -393,6 +424,6 @@ async function checks() {
 function restore() {
   if (playing) $('play').click();
   choose(null);
-  change(example());
+  change(mine);
   if (drums) $('own').click();
 }

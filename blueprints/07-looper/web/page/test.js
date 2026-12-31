@@ -36,6 +36,7 @@ const states = () => layers.map(({ state }) => state).join(' ');
 const finger = (element, kind, id = 1) => element.dispatchEvent(new PointerEvent(kind, { bubbles: true, pointerId: id, isPrimary: true }));
 
 async function whileItPlays() {
+  const untouched = asksToStay();
   setDial('tempo', 200);
   const { context: now, node, volume } = await open();
   volume.disconnect();
@@ -48,9 +49,9 @@ async function whileItPlays() {
 
   finger(pads[3], 'pointerdown');
   const rings = await wait(() => loud() > 0.02, 2000);
-  const lit = pads[3].classList.contains('hit');
+  const pressed = pads[3].classList.contains('hit');
   finger(pads[3], 'pointerup');
-  check('a pad sounds before anything runs', rings && lit && await wait(() => !pads[3].classList.contains('hit'), 500), `level ${loud().toFixed(3)}`);
+  check('a pad sounds before anything runs', rings && pressed && await wait(() => !pads[3].classList.contains('hit'), 500), `level ${loud().toFixed(3)}`);
   await wait(() => loud() < 1e-4);
   finger(pads[3], 'pointerdown');
   finger(pads[3], 'pointerup');
@@ -73,9 +74,28 @@ async function whileItPlays() {
   check('it is heard with no hand on the pads', one > 0.02, `level ${one.toFixed(3)}`);
   check('its tempo is held', $('tempo').disabled, $('tempo').title);
 
+  // Save, while it plays. With no beat and one layer the file is what is on that layer's tape.
+  const [left, right] = await wavSamples(await wavFile(32));
+  const long = (240 * now.sampleRate) / tempoNow();
+  check('the file is a round of the layer', Math.abs(left.length - long) <= 1 && right.length === left.length && playing, `${left.length} frames, ${long.toFixed(1)} due`);
+  const { sides: [tape] } = await piece(0, 0);
+  const before = Math.floor(now.sampleRate / 100); // the 10 ms from before the bar
+  const apart = (late) => { let most = 0; for (let n = 0; n < 12000; n++) most = Math.max(most, Math.abs(left[n] - tape[before + n + late])); return most; };
+  check('and has what was played, from its first frame on', apart(0) < 1e-6 && peak(left) > 0.05, `${apart(0).toExponential(1)} off, the loudest is ${peak(left).toFixed(3)}`);
+  check('one frame late would be noticed', apart(1) > 1e-4, `${apart(1).toFixed(4)} off`);
+  const [last, most] = [left.at(-1), left.reduce((so, x, n) => (n ? Math.max(so, Math.abs(x - left[n - 1])) : 0), 0)];
+  check('it goes round with no click', Math.abs(left[0] - last) <= most, `a step of ${Math.abs(left[0] - last).toFixed(4)} at the join and up to ${most.toFixed(4)} inside`);
+  const worked = asksToStay();
+  const { name } = await pressSave();
+  check('leaving the page asks only when there is a layer that no file has', !untouched && worked && !asksToStay() && name === 'loop-1-bar-200bpm.wav', `asks ${untouched} untouched, ${worked} with a layer, ${asksToStay()} with ${name}`);
+
   layers[0].button.click();
   await sleep(500);
   const muted = await loudest(1500);
+  $('save').click();
+  await sleep(200);
+  const refused = $('status').textContent;
+  check('with every layer silent there is no file, and the page says why', refused === 'Not saved: no layer is heard.', refused);
   layers[0].button.click();
   await sleep(500);
   const back = await loudest(1500);
@@ -97,6 +117,14 @@ async function whileItPlays() {
   await sleep(400);
   key('keyup', '5');
   check('a second one, played with a key, over the first', await wait(() => layers[1].state === 'plays') && peak(layers[1].wave) > 0.02 && layers[1].bars === 2, states());
+  const two = await wavSamples(await wavFile(32));
+  check('a file of two layers is as long as the longer one', asksToStay() && Math.abs(two[0].length - 2 * long) <= 1, `${two[0].length} frames`);
+  layers[0].button.click();
+  await pressSave();
+  const some = asksToStay();
+  layers[0].button.click();
+  await pressSave();
+  check('a file without a muted layer does not count, and one with all of them does', some && !asksToStay() && !/without/.test($('status').textContent), `asks ${some} and ${asksToStay()}, "${$('status').textContent}"`);
   $('undo').click();
   check('Undo takes it off', await wait(() => layers[1].state === 'off', 2000) && layers[0].state === 'plays', states());
   $('redo').click();
@@ -121,7 +149,7 @@ async function whileItPlays() {
   check('sixty presses in two seconds leave it playing', playing && step >= 0, states());
 
   $('play').click();
-  check('Stop is silence', await wait(() => lit === -1 || (step === -1 && loud() < 1e-4)) && !playing, `level ${loud().toFixed(5)}`);
+  check('Stop is silence', await wait(() => lit === -1 || (step === -1 && loud() < 1e-4)) && !playing, `level ${loud().toFixed(5)}, step ${step}, light ${lit}, ${playing ? 'plays' : 'stopped'}`);
   const kept = states();
   $('play').click();
   await wait(() => step > 0);
@@ -131,7 +159,7 @@ async function whileItPlays() {
   await sleep(900);
   check('Stop and Play at once: it plays', playing && step >= 0, `step ${step}`);
   $('clear').click();
-  check('Clear takes everything', await wait(() => states() === 'empty empty empty empty', 2000) && !$('tempo').disabled, states());
+  check('Clear takes everything', await wait(() => states() === 'empty empty empty empty', 2000) && !$('tempo').disabled && $('save').disabled && !asksToStay(), states());
   $('play').click();
   await wait(() => step === -1 && loud() < 1e-4);
   $('beat').click();

@@ -282,18 +282,14 @@ let (process, ready) = engine::deferred(Settings::default());
 let runner = WebRunner::new(process, sample_rate, 2, MAX_FRAMES);
 ```
 
-A handful of exported functions is all that JavaScript needs.
+A handful of exported functions is all that JavaScript needs. This is what `render` does, which the worklet calls for each block.
 
 From [`web/src/lib.rs`](web/src/lib.rs):
 
 ```rust
-pub extern "C" fn render(frames: usize) {
-    with(|m| {
-        // Sending events fails only on a pattern the engine has already refused in `apply`.
-        let _ = m.control.pump();
-        m.runner.render_quantum(frames);
-    });
-}
+// Sending events fails only on a pattern the engine has already refused in `apply`.
+let _ = self.control.pump();
+self.runner.render_quantum(frames);
 ```
 
 **The grid is [Glyphwork](https://github.com/signalsandsorcery/glyphwork-audio-ui)'s,** our controls for audio pages. It is
@@ -319,6 +315,17 @@ board = Glyphwork.bindSteps($('grid'), {
 
 `board.light(step)` puts the light on the step that is heard. For eight rows of sixteen that call took 3 to 4 µs in Chrome and
 in WebKit on an Apple laptop, without the browser's own drawing.
+
+**Save** makes a file on the page. The module is there a second time, with nobody waiting for its sound, so it renders as fast as
+it can, a piece at a time. `scriptorium-codec` makes the bytes. It leaves out whole bars at first, for more than four seconds. So a cymbal
+that rings on over the last bar is there in the first one, and the file goes round.
+
+From [`web/src/lib.rs`](web/src/lib.rs):
+
+```rust
+let before = u64::from(BEFORE * rate).div_ceil(bar) * bar;
+let (skip, frames) = (started.effective + before, u64::from(bars) * bar);
+```
 
 **Hear it.** This writes one HTML file and prints where. Open it, press Play, draw along a row, and press the crossed arrows
 beside a drum:

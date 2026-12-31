@@ -28,7 +28,7 @@ automation. Every component is a Rust crate that you can use in your own app.
 | [`aethergate-web`](https://crates.io/crates/aethergate-web) 0.2.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | Loudspeakers in a browser | Plays the same engine in a web page. | [`web/src/lib.rs`](web/src/lib.rs) |
 | [`aethergate-cpal`](https://crates.io/crates/aethergate-cpal) 0.2.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | Loudspeakers on a computer | Plays it on Windows, macOS and Linux. | [`src/main.rs`](src/main.rs) |
 | [`runecraft-rt`](https://crates.io/crates/runecraft-rt) 0.4.1 ([source](https://github.com/signalsandsorcery/runecraft-audio-core)) | A guard for the audio thread | Stops the program if the audio callback ever asks for memory. | [`src/main.rs`](src/main.rs) |
-| [`scriptorium-codec`](https://crates.io/crates/scriptorium-codec) 0.3.0 ([source](https://github.com/signalsandsorcery/scriptorium-audio-media)) | WAV files | Writes the loop to a file. | [`src/main.rs`](src/main.rs) |
+| [`scriptorium-codec`](https://crates.io/crates/scriptorium-codec) 0.3.0 ([source](https://github.com/signalsandsorcery/scriptorium-audio-media)) | WAV files | Writes the loop to a file, in the terminal and in the page. | [`src/main.rs`](src/main.rs) |
 
 ### The app's own part
 
@@ -70,6 +70,14 @@ parameter's range, for one.
 
 [`web/`](web/) is the page: four lanes, each with its curve and its knob. Press in a lane to set a point, drag it, press it
 twice to take it out. A knob goes with its curve while it plays, and your hand on it comes first until you let go.
+
+**Save** gives the four bars as a WAV file with 24 bits. It is the loop's second round, so the end and the beginning fit: an echo
+of the last bar is heard in the first.
+
+The curves and the tempo stay in the page's address, so a reload brings them back, and a link shows them to somebody else. With
+many points the address would be too long for a link: then only this browser has them. An address that was cut off or comes from
+a later version is refused in one line, and the page starts as usual. **Undo** goes back up to 200 changes, and the first step after a
+reload goes back to the curves that the page comes with.
 
 ```sh
 cargo run --release -p automation-web      # writes 31-automation/web/dist/automation.html
@@ -179,7 +187,7 @@ What this app needed and does not have. The first part is for the crates' owners
 | Cutoff, pan and echo are whole-number and `+ − × ÷` arithmetic and must be the same numbers on every system. The gain of the level and the sound use the system's own maths and can differ in the last places from one system to another. | Only one Mac has run it so far. |
 | "As a device calls it" is the engine called the way a device does, not a device. `--play` uses the same engine and was not run for this version. | The checks ran with no loudspeaker. |
 | Nobody has heard it. The curves and the notes are our own numbers, new, and not yet judged by ear. | The checks measure values and samples. |
-| The terminal sets the curves when it starts and cannot draw. The page draws and has Undo. Nothing is saved, and a reloaded page has the curves it came with. | Files are another blueprint's subject. |
+| The terminal sets the curves when it starts and cannot draw. The page draws and has Undo. The page's file is the sound; the curves are in its address and in no file. A hand on a knob is in neither. | Files of songs are another blueprint's subject. |
 
 ## License
 

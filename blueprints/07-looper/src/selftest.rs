@@ -7,6 +7,7 @@
 //!    length of a bar once and adds it up.
 //! 3. **Layers are what was played**, added up, and nothing else: not the beat, and not the other layers.
 //! 4. **Undo and Redo** while it sounds.
+//! 5. **A file**: a second engine with copies of the tapes plays the same samples.
 
 use std::sync::Arc;
 
@@ -39,12 +40,13 @@ type Scenario = fn(&mut Results) -> Result<(), String>;
 
 /// Run every scenario and return the report.
 pub fn run() -> Results {
-    let scenarios: [(&str, Scenario); 8] = [
+    let scenarios: [(&str, Scenario); 9] = [
         ("the seam", the_seam),
         ("no drift", no_drift),
         ("layers", layers),
         ("undo", undo),
         ("odd moments", odd_moments),
+        ("a file", a_file),
         ("block sizes", block_sizes),
         ("the demo", the_demo),
         ("allocations", allocations),
@@ -81,7 +83,9 @@ struct Rig<L: FnMut(i64) -> f32> {
     live: L,
     here: i64,
     reports: Consumer<Report>,
-    gone: Consumer<Tape>,
+    gone: Consumer<Arc<Tape>>,
+    /// The control side's handles, so that no tape is freed on the audio side.
+    tapes: Vec<Arc<Tape>>,
     told: Vec<Report>,
 }
 
@@ -98,12 +102,15 @@ impl<L: FnMut(i64) -> f32> Rig<L> {
             here: 0,
             reports,
             gone,
+            tapes: Vec::new(),
             told: Vec::new(),
         })
     }
 
     fn record(&mut self, bars: u32) {
-        self.looper.record(self.here, Tape::new(&self.clock, bars));
+        let tape = Arc::new(Tape::new(&self.clock, bars, self.tapes.len() as u64 + 1));
+        self.tapes.push(Arc::clone(&tape));
+        self.looper.record(self.here, tape);
     }
 
     /// Run up to an output frame. `hear` gets each block of what the loop adds, with its first frame.
@@ -532,6 +539,97 @@ const SHORT: &[Do<'static>] = &[
     Do::Press(7, Act::Redo),
     Do::Press(9, Act::Stop),
 ];
+
+/// What a file is made of: the bars of each layer, where its rounds begin, and its two sides.
+type Copied = Vec<(u32, u64, [Vec<f32>; 2])>;
+
+fn a_file(report: &mut Results) -> Result<(), String> {
+    const TEMPO: f64 = 97.3;
+    let new = || Take::new(44_100, BLOCK as u32, TEMPO);
+    let bars = |n: u64| bars_by_hand(n, 44_100, TEMPO);
+    let mut first = new()?;
+    first.play(SHORT)?;
+    let mut tapes = Copied::new();
+    for layer in 0..2 {
+        let tape = first.control.tape(layer).ok_or("a layer has no tape")?;
+        let mut sides = [0, 1].map(|_| vec![0.0; tape.frames()]);
+        // In pieces, as the page asks for them.
+        for (side, whole) in sides.iter_mut().enumerate() {
+            for (n, piece) in whole.chunks_mut(5_000).enumerate() {
+                tape.copy(side, n * 5_000, piece);
+            }
+        }
+        tapes.push((tape.bars(), tape.begins(), sides));
+    }
+    let nothing = first.control.tape(2).is_none();
+    report.check(
+        "a file: every layer can be copied, and one that is not there cannot",
+        told(
+            nothing && tapes.iter().all(|(.., [left, _])| peak(left) > 0.05),
+            format!("{} layers", tapes.len()),
+        ),
+    );
+
+    // Without the beat: no two strokes of its hi-hat have the same noise, here as on a real one. The layers are the same.
+    let settings = |take: &mut Take| -> Result<(), String> {
+        take.control.beat(false)?;
+        take.control.level(0, 0.5)?;
+        take.control.level(1, 1.1)
+    };
+    let second = |tapes: &Copied| -> Result<Take, String> {
+        let mut take = new()?;
+        for (long, begins, [left, right]) in tapes {
+            take.control.lay(*long, *begins, [left, right])?;
+        }
+        settings(&mut take)?;
+        Ok(take)
+    };
+    let mut other = second(&tapes)?;
+    let (begin, frames) = other.control.round().ok_or("there is no round")?;
+    let seconds = begin + frames + 10_000;
+    let hear = |take: &mut Take| -> Result<Vec<f32>, String> {
+        take.heard.clear();
+        take.control.act(Act::Play)?;
+        take.to(take.control.now() + seconds);
+        Ok(std::mem::take(&mut take.heard))
+    };
+    settings(&mut first)?;
+    let there = hear(&mut first)?;
+    let here = hear(&mut other)?;
+    report.check(
+        "a file: a second engine with the copies plays what the first one plays",
+        check_identical(&here, &there),
+    );
+    // The bars are counted from 4, the round before goes by first, and the layer has its own first bar.
+    let from = 4 + 2 + tapes[1].1;
+    tapes[1].1 += 1;
+    let late = hear(&mut second(&tapes)?)?;
+    report.check(
+        "a file: a layer that begins a bar later is noticed (deliberate break)",
+        check_noticed(check_identical(&late, &there)),
+    );
+    report.check(
+        "a file: its round is as long as the longest layer",
+        check_same("frames", &[frames], &[bars(from + 2) - bars(from)]),
+    );
+    // What comes after the round is what it began with. Looked at for a sixth of a second.
+    let after = &here[2 * (begin + frames) as usize..];
+    let again = here[2 * begin as usize..].iter().zip(after).take(15_000);
+    let off = again.map(|(a, b)| (a - b).abs()).fold(0.0, f32::max);
+    report.check(
+        "a file: and goes round",
+        told(
+            off < 1e-3 && after.len() >= 15_000,
+            format!("{off:.1e} apart"),
+        ),
+    );
+    let refused = other.control.lay(1, 0, [&[0.0; 10], &[0.0; 10]]);
+    report.check(
+        "a file: a layer of another length is refused in words",
+        told(refused.is_err(), format!("{refused:?}")),
+    );
+    Ok(())
+}
 
 fn block_sizes(report: &mut Results) -> Result<(), String> {
     let play = |block: u32| -> Result<Take, String> {
