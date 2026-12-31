@@ -22,9 +22,9 @@ publish = false
 
 # By version from crates.io, the same versions as the root workspace. Cantrips is one release ahead of it.
 [workspace.dependencies]
-aethergate = "0.1.0"
-aethergate-cpal = "0.1.0"
-aethergate-web = "0.1.0"
+aethergate = "0.2.0"
+aethergate-cpal = "0.2.0"
+aethergate-web = "0.2.0"
 cantrips = "0.6.0"
 leyline = { git = "https://github.com/signalsandsorcery/leyline-audio-graph", rev = "d5df71f884b91dbc224404bc371f817584dfc416" }
 leyline-audio-graph = "0.2.0"
@@ -59,7 +59,7 @@ orrery-time = { git = "https://github.com/signalsandsorcery/orrery-musical-time"
 
 # Minstrel names Aethergate by a commit. Here it takes the released one, so that its player fits the released device crate.
 [patch."https://github.com/signalsandsorcery/aethergate-audio-platform"]
-aethergate = "0.1.0"
+aethergate = "0.2.0"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

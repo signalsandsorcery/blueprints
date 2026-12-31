@@ -4,15 +4,6 @@ version = 4
 
 [[package]]
 name = "aethergate"
-version = "0.1.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "846bdc4c19ad840684ecf3a8fc6b1a7c18f9c914b09f228321cf14cca2fd5982"
-dependencies = [
- "runecraft-core",
-]
-
-[[package]]
-name = "aethergate"
 version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9d7521a10f70d33ebc3534f4a3dbea06ba1fc7d3d46c6c6f8da127e0e8c18c8b"
@@ -22,22 +13,22 @@ dependencies = [
 
 [[package]]
 name = "aethergate-cpal"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8620b265dee457fc5b02081ab3a30a03e912a87a737799b6741dcf4df30bdb9e"
+checksum = "888cec4b690a430849486f2abfba43fc58ece25eea2d40ff13bf6a390ab9d7ff"
 dependencies = [
- "aethergate 0.1.0",
+ "aethergate",
  "cpal",
  "runecraft-rt",
 ]
 
 [[package]]
 name = "aethergate-web"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "622e395cb356f189a4015878d00f25c0bb0f5fe3d5577b617525cf2979865ddb"
+checksum = "4e0b9c1db5d9ed4740c9835ca265bca5b4bb34ecd8ef476b73c7147872418757"
 dependencies = [
- "aethergate 0.1.0",
+ "aethergate",
 ]
 
 [[package]]
@@ -105,7 +96,7 @@ dependencies = [
 name = "blueprint-testkit"
 version = "0.1.0"
 dependencies = [
- "aethergate 0.2.0",
+ "aethergate",
  "runecraft-rt",
 ]
 
@@ -465,7 +456,7 @@ name = "minstrel-engine"
 version = "0.1.0"
 source = "git+https://github.com/signalsandsorcery/minstrel-audio-player?rev=3409a1c88c43d3eb87c6a0a11ebcbe0d70a48c9e#3409a1c88c43d3eb87c6a0a11ebcbe0d70a48c9e"
 dependencies = [
- "aethergate 0.1.0",
+ "aethergate",
  "cantrips 0.5.0",
  "orrery-time",
  "procession 0.1.0 (git+https://github.com/signalsandsorcery/procession-timeline-engine?rev=8e005f82209ea6bf1a75ba081ecdfa0a90239bf8)",
@@ -682,7 +673,7 @@ dependencies = [
 name = "plugin-host"
 version = "0.1.0"
 dependencies = [
- "aethergate 0.1.0",
+ "aethergate",
  "aethergate-cpal",
  "blueprint-testkit",
  "cantrips 0.6.0",
@@ -996,7 +987,7 @@ checksum = "a45c9b37f353e2af7d6d19bee9af91fb0c46dec0cdf92fa014e882ee916cb56b"
 name = "song-from-text"
 version = "0.1.0"
 dependencies = [
- "aethergate 0.1.0",
+ "aethergate",
  "aethergate-cpal",
  "blueprint-testkit",
  "cantrips-synth",
@@ -1263,7 +1254,7 @@ dependencies = [
 name = "tracks-from-disk"
 version = "0.1.0"
 dependencies = [
- "aethergate 0.1.0",
+ "aethergate",
  "aethergate-cpal",
  "blueprint-testkit",
  "cantrips 0.6.0",
@@ -1296,7 +1287,7 @@ checksum = "b6f5e870be6c3b371b77fe0ee0bafb859fa4964b4404c27de1d380043c4dda20"
 name = "unbreakable-recorder"
 version = "0.1.0"
 dependencies = [
- "aethergate 0.1.0",
+ "aethergate",
  "aethergate-cpal",
  "blueprint-testkit",
  "cantrips 0.6.0",
