@@ -120,13 +120,26 @@ fn folder() -> Outcome {
     Ok(format!("{} files", found.len()))
 }
 
+const EDITOR: &str = "summoner-lab-editor.vst3";
+
 /// The lab plug-ins: some as they are, and one that is made sick by its knobs.
 fn real(report: &mut Report, lab: &Lab) {
     let file = |name: &str| exam::file(&lab.host, &lab.plug_ins.join(name)).swap_remove(0);
+    // Summoner builds the plug-in with a window on macOS and Windows only, until it has one for X11.
+    let windowless = cfg!(target_os = "linux") && !lab.plug_ins.join(EDITOR).exists();
+    if windowless {
+        report.note(
+            "lab: editor, a good one",
+            "not checked: Summoner has no such lab plug-in on Linux",
+        );
+    }
     let mut check = |what: &str, exam: Exam, expected: &Verdict| {
         report.check(format!("lab: {what}"), verdict(&exam, expected));
     };
     for name in ["synth", "gain", "editor"] {
+        if windowless && name == "editor" {
+            continue;
+        }
         let exam = file(&format!("summoner-lab-{name}.vst3"));
         check(&format!("{name}, a good one"), exam, &Verdict::Good);
     }

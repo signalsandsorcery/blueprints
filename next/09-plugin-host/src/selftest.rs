@@ -55,7 +55,8 @@ struct Stage {
     death: Death,
     /// The knob that makes the plug-in hang inside its audio code.
     hang: Option<u32>,
-    windowed: Setup,
+    /// None where Summoner has no plug-in with a window.
+    windowed: Option<Setup>,
     /// The knob for the loudness, in the instrument and in the effect.
     loudness: u32,
 }
@@ -115,7 +116,13 @@ fn checks(report: &mut Report, stage: &Stage) {
             death(stage, Death::Knob(knob), News::Hung),
         );
     }
-    check("the window opens and closes", window(stage));
+    match &stage.windowed {
+        Some(setup) => check("the window opens and closes", window(setup)),
+        None => report.note(
+            format!("{name}: the window opens and closes"),
+            "not checked: Summoner has no such lab plug-in on Linux",
+        ),
+    }
 }
 
 fn setup(program: &Path, plugin: PluginRef) -> Setup {
@@ -143,7 +150,7 @@ fn pretended(program: &Path) -> Stage {
         name: "stand-in",
         effect: plug_in(r#""gain":"0.5""#),
         fragile: instrument.clone(),
-        windowed: instrument.clone(),
+        windowed: Some(instrument.clone()),
         instrument,
         death: Death::Ended,
         hang: None,
@@ -166,6 +173,9 @@ fn real(lab: &Lab) -> Result<Stage, String> {
         }
         Ok(setup(&lab.host, plugin))
     };
+    // Summoner builds the plug-in with a window on macOS and Windows only, until it has one for X11.
+    let editor = "summoner-lab-editor.vst3";
+    let windowless = cfg!(target_os = "linux") && !lab.plug_ins.join(editor).exists();
     Ok(Stage {
         name: "lab",
         instrument: open("summoner-lab-synth.vst3", true)?,
@@ -173,7 +183,10 @@ fn real(lab: &Lab) -> Result<Stage, String> {
         fragile: open("summoner-lab-knobs.vst3", false)?,
         death: Death::Knob(1),
         hang: Some(4),
-        windowed: open("summoner-lab-editor.vst3", false)?,
+        windowed: match windowless {
+            true => None,
+            false => Some(open(editor, false)?),
+        },
         loudness: 0,
     })
 }
@@ -420,8 +433,8 @@ fn end_process(process: u32) -> Result<(), String> {
         .ok_or("the process could not be ended".into())
 }
 
-fn window(stage: &Stage) -> Outcome {
-    let mut desk = Desk::open(&stage.windowed, false)?;
+fn window(setup: &Setup) -> Outcome {
+    let mut desk = Desk::open(setup, false)?;
     if !desk.host.window()? {
         return Err("it did not open".into());
     }
