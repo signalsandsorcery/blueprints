@@ -2,7 +2,8 @@
 // opened: a tone from an oscillator takes its place.
 
 const wait = async (what, ms = 4000) => {
-  for (const end = performance.now() + ms; !what() && performance.now() < end;) await sleep(10);
+  // Asked once each time: a sound that was heard can be between two beats when it is asked about again.
+  for (const end = performance.now() + ms; performance.now() < end; await sleep(10)) if (what()) return true;
   return Boolean(what());
 };
 const loudest = (samples) => samples.reduce((most, x) => Math.max(most, Math.abs(x)), 0);
@@ -339,9 +340,11 @@ async function onThePage() {
   pressKey('b');
   check('B chooses the second', tape.chosen === 1, NAMES[tape.chosen]);
   lanes[2].out.click();
-  file = { name: 'a.wav', data: await new Blob([sung]).arrayBuffer() };
-  source = 'file'; // a press on its button would open the browser's own window
-  show();
+  await openFile(new File([sung], 'a.wav')); // a press on its button would open the browser's own window
+  const huge = hugeFile('huge.wav');
+  await openFile(huge);
+  checkHuge(huge, status());
+  check('and the file from before is still the one', source === 'file' && file.name === 'a.wav', file.name);
   await steady();
   $('record').click();
   await taken();
