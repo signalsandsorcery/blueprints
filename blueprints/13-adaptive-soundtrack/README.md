@@ -79,7 +79,7 @@ Replace a WAV file, or change `soundtrack.json`: another tempo, another number o
 crossfade in place of a bridge. Up to eight places with eight layers each are played. A layer whose role is `danger` is
 silent until the wolf comes. The map needs places with the names `camp`, `forest`, `ravine` and `keep`.
 
-The web page plays the app's own music only. **Songs made with Signals & Sorcery Studio (`.sasplay`) cannot be opened
+The web page plays the app's own music only. **Songs made with Signals & Sorcery Lab (`.sasplay`) cannot be opened
 here:** see [Gaps](README.md#gaps).
 
 ## Run it in a browser
@@ -209,7 +209,7 @@ What this app needed and does not have. The first part is for the crates' owners
 | --- | --- |
 | `wayfinder-music` 0.1.0 answers a request that is made while a bridge plays with "Ok", and drops it. Its main branch has answered with an error since 24 December 2026; the next release brings that. | [`src/score.rs`](src/score.rs) keeps the wish and asks when the bridge is over. |
 | `wayfinder-music` 0.1.0 cannot take a request back, and does not say on which frame a place will be left. | The same file asks at the last moment and works the frame out itself. The self-test holds the two against each other. |
-| Songs from Studio (`.sasplay`) cannot be opened: the crates that read the present format are not on crates.io. `runepact` 0.1.0 reads the first draft of it, a manifest with loose files. | The app has a song of its own in that first form. |
+| Songs from Lab (`.sasplay`) cannot be opened: the crates that read the present format are not on crates.io. `runepact` 0.1.0 reads the first draft of it, a manifest with loose files. | The app has a song of its own in that first form. |
 | That form has no tempo for a bridge. | A bridge is played in the tempo of the place it leads to. |
 | No published crate plays a file from the disk while it is read. | The whole song is in memory: 71 MB. |
 | `cantrips` has a filter but nothing that moves it smoothly. | The filter is worked out again every 32 frames while it moves. |

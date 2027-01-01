@@ -113,7 +113,7 @@ stand-in's "plug-ins" are so simple that every sample is known. It is this same 
 `cargo test` runs the checks too.
 
 What only this blueprint tests: other people's plug-in windows and saved sounds in a program that is not Signals & Sorcery
-Studio.
+Lab.
 
 | Check | What it proves |
 | --- | --- |

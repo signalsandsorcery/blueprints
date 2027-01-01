@@ -1,6 +1,6 @@
 # Blueprint 21: the song inspector
 
-Give it a song that Signals & Sorcery Studio has published, a file that ends in `.sasplay`. It says whether the file is
+Give it a song that Signals & Sorcery Lab has published, a file that ends in `.sasplay`. It says whether the file is
 whole. If it is, you see its scenes, its transitions, how long they are and how loud. If it is not, you get the reason.
 It is built only from Signals & Sorcery crates. The one that reads songs is not on crates.io yet, so the build takes it from
 its public repository.
@@ -152,7 +152,7 @@ What this app needed and does not have. The first part is for the crates' owners
 | The second step, for a song of more than six minutes, ran in the tests on a computer only. No song that long has been read by the module in a browser. That the module answers "too large" when a browser has no memory left has not been seen to happen: the tests give it a browser that says no. | The kit's songs are short, and no browser here ran out of memory. |
 | The page was checked in Chrome and in WebKit on a Mac only: not in Firefox, not on Windows or Linux, and not on a real phone, where only the layout at 390 pixels was looked at. | Those were the browsers at hand. |
 | The levels are the loudest sample and the average. There is no loudness as broadcasters measure it, and no peak between the samples. | Those need a filter and a resampler. |
-| The example is a song of Runepact's conformance kit, `play-large-two-scenes.sasplay`, made from generated tones. No song that Studio has published has been opened with it. | None was at hand. |
+| The example is a song of Runepact's conformance kit, `play-large-two-scenes.sasplay`, made from generated tones. No song that Lab has published has been opened with it. | None was at hand. |
 | The terminal names the code and not what to do about it. | The sentences are the page's. |
 
 ## License

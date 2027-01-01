@@ -4,7 +4,7 @@ Each step adds one thing and ends with something you can see. The code is the ap
 `// …` stands for lines left out. Run the commands from the repository root. The [root README](../../README.md) says
 what to install.
 
-The words used here: a **song** is a `.sasplay` file that Signals & Sorcery Studio has published. A **scene** is a part
+The words used here: a **song** is a `.sasplay` file that Signals & Sorcery Lab has published. A **scene** is a part
 of it that can repeat. A **transition** is the sound between two scenes, or between a scene and silence. A **frame** is one
 sample of every channel, and a song has 48,000 of them to a second.
 

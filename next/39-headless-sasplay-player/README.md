@@ -42,7 +42,7 @@ To build it step by step, read the [tutorial](TUTORIAL.md).
 ## Run it
 
 From the folder [`next/`](../) (see the [root README](../../README.md) for what to install). You need songs: Signals &
-Sorcery Studio exports them, and blueprint 34 makes one from a few lines of text.
+Sorcery Lab exports them, and blueprint 34 makes one from a few lines of text.
 
 ```sh
 mkdir songs

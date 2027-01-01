@@ -4,7 +4,7 @@ const $ = (id) => document.getElementById(id);
 const RATE = 48000; // of every song
 
 // Why a song is refused, for a person: what is wrong, and what to do.
-const AGAIN = 'Get the file once more: download it again, or publish it again from Studio.';
+const AGAIN = 'Get the file once more: download it again, or publish it again from Lab.';
 const FAULT = 'Publish it again. If that gives the same answer, it is a fault in the program that wrote it: please send its makers the report.';
 const NEWER = 'Update the player, or open it with a newer one.';
 const DAMAGED = ['A part of the file is missing or has changed since it was written.', AGAIN];
@@ -61,7 +61,7 @@ async function inspect(name, bytes, refused) {
   let found = refused;
   if (found) { /* The file stays unread. */ } else if (!bytes.length) found = { words: ['The file is empty.', AGAIN] };
   // Every song begins as a ZIP archive does.
-  else if (bytes[0] !== 0x50 || bytes[1] !== 0x4B) found = { words: ['This is not a song that Studio has published. Those end in .sasplay.', 'In Studio, publish the song first. A project or a sound file is something else.'] };
+  else if (bytes[0] !== 0x50 || bytes[1] !== 0x4B) found = { words: ['This is not a song that Lab has published. Those end in .sasplay.', 'In Lab, publish the song first. A project or a sound file is something else.'] };
   else {
     try {
       found = await reader.open(bytes);
