@@ -61,8 +61,7 @@ async function theSound() {
 }
 
 async function until(what, ms = 4000) {
-  const end = performance.now() + ms;
-  while (!what() && performance.now() < end) await sleep(10);
+  for (const end = performance.now() + ms; performance.now() < end; await sleep(10)) if (what()) return true;
   return Boolean(what());
 }
 const type = (kind, key) => document.body.dispatchEvent(new KeyboardEvent(kind, { bubbles: true, cancelable: true, key, code: `Key${key.toUpperCase()}` }));

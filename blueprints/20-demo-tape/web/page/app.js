@@ -129,6 +129,7 @@ function light(at, report) {
 
 let source = 'melody'; // or 'file' or 'microphone'
 let file; // { name, data }
+const MOST_BYTES = 64 * 2 ** 20; // of a file: the browser makes all of it into sound, and four bars of it are used
 let recording; // { slot, run, samples, got, peaks, over }
 let runs = 0; // recordings so far. A report says which one it is of: that of an earlier Stop may still be on its way
 
@@ -432,15 +433,23 @@ for (const button of $('sources').querySelectorAll('button')) {
     show();
   };
 }
-$('chooser').onchange = async () => {
+$('chooser').onchange = () => {
   const [one] = $('chooser').files;
   $('chooser').value = '';
+  openFile(one);
+};
+async function openFile(one) {
   if (!one) return;
-  file = { name: one.name, data: await one.arrayBuffer() };
+  try {
+    file = { name: one.name, data: (await fileBytes(one, MOST_BYTES)).buffer };
+  } catch (error) {
+    say(`Not opened: ${one.name}: ${error.message}.`);
+    return;
+  }
   source = 'file';
   say(`${one.name} is ready. Press Record.`);
   show();
-};
+}
 
 function wavFile(bits) {
   const size = desk.save(bits);

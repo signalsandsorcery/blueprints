@@ -3,7 +3,7 @@
 const peak = (samples) => samples.reduce((most, x) => Math.max(most, Math.abs(x)), 0);
 const apart = (a, b) => a.reduce((most, x, n) => Math.max(most, Math.abs(x - b[n])), 0);
 const wait = async (what, ms = 4000) => {
-  for (const end = performance.now() + ms; !what() && performance.now() < end;) await sleep(20);
+  for (const end = performance.now() + ms; performance.now() < end; await sleep(20)) if (what()) return true;
   return Boolean(what());
 };
 const [KICK, , , BASS, , , , LEAD] = names.keys();

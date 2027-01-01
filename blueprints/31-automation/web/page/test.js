@@ -1,7 +1,7 @@
 // The checks of the automation: first the engine alone, called as the worklet calls it, then hands on the real page.
 
 const wait = async (what, ms = 4000) => {
-  for (const end = performance.now() + ms; !what() && performance.now() < end;) await sleep(10);
+  for (const end = performance.now() + ms; performance.now() < end; await sleep(10)) if (what()) return true;
   return Boolean(what());
 };
 const loudest = (samples) => samples.reduce((most, x) => Math.max(most, Math.abs(x)), 0);

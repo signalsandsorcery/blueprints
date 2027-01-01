@@ -6,7 +6,7 @@ const same = (a, b) => a.every((note, n) => Object.keys(note).every((name) => no
 const newest = () => notes().reduce((a, b) => (a.id > b.id ? a : b));
 const takeAllBack = () => { while (stepName('undo')) history('undo'); };
 const wait = async (what, ms = 4000) => {
-  for (const end = performance.now() + ms; !what() && performance.now() < end;) await sleep(20);
+  for (const end = performance.now() + ms; performance.now() < end; await sleep(20)) if (what()) return true;
   return Boolean(what());
 };
 

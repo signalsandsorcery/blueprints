@@ -57,8 +57,7 @@ async function speed() {
 }
 
 async function until(what, ms = 9000) {
-  const end = performance.now() + ms;
-  while (!what() && performance.now() < end) await sleep(10);
+  for (const end = performance.now() + ms; performance.now() < end; await sleep(10)) if (what()) return true;
   return Boolean(what());
 }
 const key = (name, type = 'keydown') => document.body.dispatchEvent(new KeyboardEvent(type, { bubbles: true, cancelable: true, key: name }));

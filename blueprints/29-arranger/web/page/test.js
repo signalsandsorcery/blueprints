@@ -65,8 +65,7 @@ async function theSound() {
 
 const key = (name, shiftKey = false) => document.body.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: name, shiftKey }));
 async function until(what, ms = 4000) {
-  const end = performance.now() + ms;
-  while (!what() && performance.now() < end) await sleep(10);
+  for (const end = performance.now() + ms; performance.now() < end; await sleep(10)) if (what()) return true;
   return Boolean(what());
 }
 function point(type, frame, track, down = 0.6) {

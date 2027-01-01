@@ -68,8 +68,7 @@ const key = (name) => document.body.dispatchEvent(new KeyboardEvent('keydown', {
 const heardAt = () => Math.floor(seconds(+$('wave').ariaValueNow));
 const chosenRow = () => [...$('list').children].findIndex((row) => row.querySelector('[aria-current]'));
 async function until(what, ms = 4000) {
-  const end = performance.now() + ms;
-  while (!what() && performance.now() < end) await sleep(10);
+  for (const end = performance.now() + ms; performance.now() < end; await sleep(10)) if (what()) return true;
   return Boolean(what());
 }
 function point(type, part) {

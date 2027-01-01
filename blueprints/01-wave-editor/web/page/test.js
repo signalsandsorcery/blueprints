@@ -49,8 +49,7 @@ const key = (name, more = {}) => document.body.dispatchEvent(new KeyboardEvent('
 const control = (name, more = {}) => key(name, { ctrlKey: true, ...more });
 const press1 = (word) => [...document.querySelectorAll('[data-run]')].find((made) => made.textContent === word).click();
 async function until(what, ms = 4000) {
-  const end = performance.now() + ms;
-  while (!what() && performance.now() < end) await sleep(10);
+  for (const end = performance.now() + ms; performance.now() < end; await sleep(10)) if (what()) return true;
   return Boolean(what());
 }
 function point(type, part, more = {}) {
