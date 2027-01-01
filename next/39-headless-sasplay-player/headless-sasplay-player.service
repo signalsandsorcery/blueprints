@@ -1,0 +1,25 @@
+# Start the player when the computer starts, and again if it ever stops. Copy this file to /etc/systemd/system/ and run:
+#   sudo systemctl enable --now headless-sasplay-player
+[Unit]
+Description=Plays a folder of songs
+# It takes the first screen's keyboard, where a login would be waiting.
+Conflicts=getty@tty1.service
+After=getty@tty1.service sound.target
+
+[Service]
+# Change the two paths and the user to yours. The user must be in the group "audio".
+ExecStart=/home/pi/blueprints/next/target/release/headless-sasplay-player /home/pi/songs
+User=pi
+# The keyboard plugged into the computer works the player.
+StandardInput=tty
+TTYPath=/dev/tty1
+StandardOutput=journal
+# A folder of its own, /var/lib/headless-sasplay-player, for what it remembers.
+StateDirectory=headless-sasplay-player
+# Let the audio thread go before everything else.
+LimitRTPRIO=95
+Restart=always
+RestartSec=1
+
+[Install]
+WantedBy=multi-user.target
