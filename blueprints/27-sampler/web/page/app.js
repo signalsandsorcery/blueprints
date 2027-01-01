@@ -197,7 +197,7 @@ const noteName = (key) => `${NOTES[key % 12]}${Math.floor(key / 12) - 1}`;
 
 // The keys are Glyphwork's. They go down under fingers, with the letters A to K, Z and X, and with the arrows and Enter.
 // How hard a key is struck is 1 to 127, as in MIDI.
-const { bindSlider, bindKeyboard, bindLine } = Glyphwork;
+const { bindSlider, bindKeyboard, bindLine, bindWaveformHandles } = Glyphwork;
 const KEYS = { low: 36, high: 96 };
 let holding = false;
 const keyboard = bindKeyboard($('keyboard'), {
@@ -284,13 +284,6 @@ function paint() {
   context.fillStyle = '#101216b0';
   context.fillRect(0, 0, x(patch[START]), height);
   context.fillRect(x(patch[END]), 0, width, height);
-  for (const { at, colour, top, inwards } of marks()) {
-    context.fillStyle = colour;
-    context.fillRect(x(at) - scale, 0, 2 * scale, height);
-    context.beginPath();
-    context.roundRect(inwards > 0 ? x(at) : x(at) - 14 * scale, top ? 6 * scale : height - 42 * scale, 14 * scale, 36 * scale, 3 * scale);
-    context.fill();
-  }
   context.fillStyle = LAMP;
   for (const [key, { since }] of [...byTune, ...byHand]) {
     const at = placeOf(key, since);
@@ -355,6 +348,7 @@ function showPatch() {
   $('root').value = Math.round(patch[ROOT]);
   $('joinText').textContent = `The join: 12 ms before and after it${patch[CROSSFADE] ? ', faded' : ''}`;
   paintJoin();
+  showMarks();
   paint();
 }
 
@@ -378,61 +372,45 @@ function say(message) {
 
 // ───────────────────────── hands ─────────────────────────
 
-let drag; // { id, mark, view }
+let drag; // { view, before }: how it was when the hand took hold
 const PLACES = { [START]: 'Start', [END]: 'End', [LOOP_START]: 'Loop from', [LOOP_END]: 'Loop to' };
 
-// What can be taken hold of in the wave: the ends above, the loop below.
-function marks() {
-  const ends = [{ mark: START, colour: BLUE, top: true, inwards: 1 }, { mark: END, colour: BLUE, top: true, inwards: -1 }];
-  const loop = [{ mark: LOOP_START, colour: GREEN, inwards: 1 }, { mark: LOOP_END, colour: GREEN, inwards: -1 }];
-  return [...ends, ...(patch[LOOPING] ? loop : [])].map((one) => ({ ...one, at: patch[one.mark] }));
-}
-
-function pointed(event) {
-  const box = canvas.getBoundingClientRect();
-  const view = drag?.view ?? shown();
-  const each = (view[1] - view[0]) / box.width;
-  return { frame: view[0] + (event.clientX - box.left) * each, each, above: event.clientY < box.top + box.height / 2 };
-}
-
-function near(event) {
-  const { frame, each, above } = pointed(event);
-  const reach = event.pointerType === 'mouse' ? 10 : 24;
-  const away = marks().map((one) => ({
-    ...one,
-    // The handle lies beside its line. Where two are close, the half of the wave decides.
-    far: Math.abs(one.at + one.inwards * 5 * each - frame) / each + (Boolean(one.top) === above ? 0 : reach / 2),
-  })).filter(({ far }) => far < reach).sort((a, b) => a.far - b.far);
-  return away[0]?.mark;
-}
-
-$('wave').onpointerdown = (event) => {
-  const mark = frames && !event.button && !drag ? near(event) : undefined;
-  if (mark === undefined) return;
-  $('wave').setPointerCapture(event.pointerId);
-  // The view stays while the finger is down.
-  steps.begin();
-  drag = { id: event.pointerId, mark, view: shown(), off: patch[mark] - pointed(event).frame, before: patch.slice() };
-};
-$('wave').onpointermove = (event) => {
-  if (!drag) $('wave').style.cursor = frames && near(event) !== undefined ? 'ew-resize' : '';
-  if (event.pointerId !== drag?.id) return;
+// What can be taken hold of in the wave, by hand or with the Tab key and the arrows: the ends above, the loop below.
+const handles = bindWaveformHandles($('wave'), {
+  grab() {
+    steps.begin();
+    drag = { view: shown(), before: patch.slice() }; // The view stays while the finger is down.
+  },
   // Always from where it began: a mark that pushed another one away gives it its place back.
-  patch = drag.before.slice();
-  setPatch({ [drag.mark]: Math.round(pointed(event).frame + drag.off) });
-};
-$('wave').onpointerup = (event) => {
-  if (event.pointerId !== drag?.id) return;
-  steps.step(PLACES[drag.mark]);
-  drag = undefined;
-  showPatch();
-  hearAgain();
-};
-$('wave').onpointercancel = () => {
-  if (!drag) return;
-  drag = undefined;
-  steps.cancel();
-};
+  move(mark, frame) {
+    patch = drag.before.slice();
+    setPatch({ [mark]: frame });
+  },
+  drop(mark) {
+    steps.step(PLACES[mark]);
+    drag = undefined;
+    showPatch();
+    hearAgain();
+  },
+  cancel() {
+    drag = undefined;
+    steps.cancel();
+  },
+  // The Tab key has come to one that Closer does not show.
+  reveal() {
+    close = false;
+    showPatch();
+  },
+}, { format: (frame) => `${inSeconds(frame, 4)} seconds`, step: 480 });
+
+function showMarks() {
+  const mark = (at, more) => ({ id: String(at), name: PLACES[at], at: patch[at], ...more });
+  handles.show([
+    mark(START, { colour: BLUE }), mark(END, { colour: BLUE, side: 'before' }),
+    ...(patch[LOOPING] ? [mark(LOOP_START, { colour: GREEN, grip: 'bottom' }), mark(LOOP_END, { colour: GREEN, grip: 'bottom', side: 'before' })] : []),
+  ], frames);
+  handles.look(...(drag?.view ?? shown()));
+}
 
 const dial = (id, unit, home, onInput) => bindSlider($(id), $(`${id}Text`), {
   unit, home,

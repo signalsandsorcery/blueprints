@@ -8,9 +8,10 @@
 //! script: a test page opens no real microphone and no real MIDI device, whatever its scripts ask for.
 //!
 //! A page that plays no sound takes none of the shared scripts: [`quiet_page`] is for it. Its `page/` has `worker.js`,
-//! which runs the module beside the page, and `reader.js`, which comes before `app.js`.
+//! which runs the module beside the page, and `reader.js`, which comes before `app.js`. Of Glyphwork it gets the widgets
+//! that it names, and nothing if it names none.
 //!
-//! Of Glyphwork a page gets the slider alone, `page/slider.js`. A page whose `app.js` names `Glyphwork` gets the
+//! Of Glyphwork a page with sound gets the slider alone, `page/slider.js`. A page whose `app.js` names `Glyphwork` gets the
 //! widgets that it names instead, as `Glyphwork.bindKnob` or in `const { bindKnob, bindLine } = Glyphwork;`. Each
 //! widget is a file of `page/glyphwork/`. A page that uses what no widget has gets `page/glyphwork.js`, which is all of
 //! Glyphwork, and so does a page that hands `Glyphwork` on or gives it another name. A name that Glyphwork does not have
@@ -23,8 +24,9 @@
 //! Some shared scripts are only for the pages whose `app.js` calls their function, also for a page without sound:
 //! `fileBytes()` is in `page/file.js` and asks a file's size before its bytes, `dropFiles()` is in `page/drop.js` and takes
 //! files that are dragged onto the page, `saveFile()` is in `page/save.js` and gives a person a file,
-//! `keepInAddress()` is in `page/address.js` and keeps the work of a page over a reload, and `clockText()` is in
-//! `page/clock.js` and writes a time as a clock shows it. Their tests come with them.
+//! `keepInAddress()` is in `page/address.js` and keeps the work of a page over a reload, `clockText()` is in
+//! `page/clock.js` and writes a time as a clock shows it, and `outlinePeaks()` is in `page/outline.js` and gives Glyphwork
+//! the wave out of a sound's outline. Their tests come with them.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -34,13 +36,14 @@ const TARGET: &str = "wasm32-unknown-unknown";
 
 /// The shared scripts that a page gets when its `app.js` calls their function: the call, the script, and what `test.html`
 /// gets with it.
-const BY_CALL: [(&str, &str, Option<&str>); 6] = [
+const BY_CALL: [(&str, &str, Option<&str>); 7] = [
     ("fileBytes(", "file.js", Some("file-test.js")),
     ("dropFiles(", "drop.js", Some("drop-test.js")),
     ("saveFile(", "save.js", Some("save-test.js")),
     ("keepInAddress(", "address.js", Some("address-test.js")),
     ("keepSteps(", "undo.js", Some("undo-test.js")),
     ("clockText(", "clock.js", Some("clock-test.js")),
+    ("outlinePeaks(", "outline.js", Some("outline-test.js")),
 ];
 
 /// Where the page shows the README's section "The formula".
@@ -94,13 +97,17 @@ fn run(web: &Path, library: &str, name: &str, quiet: Option<&[&str]>) -> Result<
     let style = format!("{}{}", text(web, "style.css")?, text(shared, "more.css")?);
     let shell = put(&shell, "/* style.css */", &style)?;
     let shell = put(&shell, "/* engine.wasm */", &base64(&wasm))?;
+    let own = text(web, "app.js")?;
+    let named = match code(&own).any(|line| line.contains("Glyphwork")) {
+        true => widgets(&own, &parts(shared)?, &text(shared, "glyphwork.js")?)?,
+        false => String::new(),
+    };
     let (shell, app, tests) = match quiet {
         None => {
             let app = both("sound.js", "app.js")?;
-            let own = text(web, "app.js")?;
-            let widgets = match code(&own).any(|line| line.contains("Glyphwork")) {
-                true => widgets(&own, &parts(shared)?, &text(shared, "glyphwork.js")?)?,
-                false => text(shared, "slider.js")?,
+            let widgets = match named.is_empty() {
+                true => text(shared, "slider.js")?,
+                false => named,
             };
             let app = format!("{widgets}\n{app}");
             let worklet = both("worklet.js", "worklet.js")?;
@@ -113,12 +120,11 @@ fn run(web: &Path, library: &str, name: &str, quiet: Option<&[&str]>) -> Result<
                 let bytes = read(&web.join("page").join(file))?;
                 shell = put(&shell, &format!("/* {file} */"), &base64(&bytes))?;
             }
-            let app = format!("{}\n{}", text(web, "reader.js")?, text(web, "app.js")?);
+            let app = format!("{named}\n{}\n{own}", text(web, "reader.js")?);
             (shell, app, format!("\n{}", text(web, "test.js")?))
         }
     };
 
-    let own = text(web, "app.js")?;
     let (mut app, mut tests) = (app, tests);
     for (_, script, test) in BY_CALL.iter().filter(|(call, ..)| own.contains(call)) {
         app = format!("{}\n{app}", text(shared, script)?);

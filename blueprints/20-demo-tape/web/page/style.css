@@ -77,7 +77,7 @@ header .slide { width: 170px; }
 .lane:nth-of-type(2) { --hue: 24; }
 .lane:nth-of-type(3) { --hue: 205; }
 .lane:nth-of-type(4) { --hue: 150; }
-.lane canvas { width: 100%; height: clamp(76px, 13vh, 112px); border-radius: 8px; background: var(--well); box-shadow: 0 0 0 1px #ffffff0b; opacity: .5; }
+.lane canvas { width: 100%; height: clamp(76px, 13vh, 112px); border-radius: 8px; background: var(--beats), var(--well); box-shadow: 0 0 0 1px #ffffff0b; opacity: .5; --wave-line: hsl(var(--hue) 62% 64%); }
 .there canvas { cursor: pointer; }
 .chosen canvas, .records canvas { opacity: 1; }
 .chosen canvas { box-shadow: 0 0 0 1.5px hsl(var(--hue) 50% 50%); }

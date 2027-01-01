@@ -172,6 +172,7 @@ async function thePage() {
 }
 
 async function checks() {
+  checkClock();
   $('volume').value = 0;
   setLevel();
   await theSound();

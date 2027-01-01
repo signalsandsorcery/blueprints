@@ -57,7 +57,7 @@ h1 { margin: 0; font-size: 1.3rem; font-weight: 600; letter-spacing: -.01em; }
   position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px; padding: 8px 10px 9px; min-height: 76px; overflow: hidden; text-align: left;
   color: var(--track);
 }
-.clip .wave { grid-column: 1 / -1; width: 100%; height: 34px; opacity: .55; }
+.clip .wave { grid-column: 1 / -1; width: 100%; height: 34px; opacity: .55; --wave-line: var(--track); }
 .clip .name { font-size: .85rem; line-height: 1.3; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .clip .state { font-size: .75rem; line-height: 1.5; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .clip .line { position: absolute; inset: auto 0 0; height: 4px; background: var(--track); transform: scaleX(0); transform-origin: 0 0; }

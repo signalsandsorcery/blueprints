@@ -321,32 +321,27 @@ const lanes = tape.takes.map((_, slot) => {
     say(`Take ${NAMES[slot]} is deleted. Undo brings it back.`);
   };
   $('lanes').append(lane);
-  return { lane, choose, canvas, out };
+  return { lane, choose, out, picture: Glyphwork.bindWaveformDisplay(canvas) };
 });
-new ResizeObserver(() => lanes.forEach((_, slot) => draw(slot))).observe($('lanes'));
+// The beats behind the waves, each a line of one pixel.
+$('lanes').style.setProperty('--beats', `linear-gradient(90deg, ${Array.from({ length: BEATS - 1 }, (_, n) => {
+  const [at, colour] = [`${(100 * (n + 1)) / BEATS}%`, (n + 1) % ABOUT.beats ? '#ffffff0a' : '#ffffff24'];
+  return `transparent ${at}, ${colour} ${at} calc(${at} + 1px), transparent calc(${at} + 1px)`;
+})})`);
+
+// The root of each sample, so that a quiet take is seen too.
+const rooted = (x) => Math.sign(x) * Math.sqrt(Math.abs(x));
 
 function draw(slot) {
-  const { canvas } = lanes[slot];
-  const dense = devicePixelRatio || 1;
-  const [wide, high] = [canvas.clientWidth, canvas.clientHeight];
-  if (!wide) return;
-  if (canvas.width !== Math.round(wide * dense)) canvas.width = Math.round(wide * dense);
-  if (canvas.height !== Math.round(high * dense)) canvas.height = Math.round(high * dense);
-  const pen = canvas.getContext('2d');
-  pen.setTransform(dense, 0, 0, dense, 0, 0);
-  pen.clearRect(0, 0, wide, high);
-  for (let beat = 1; beat < BEATS; beat++) {
-    pen.fillStyle = beat % ABOUT.beats ? '#ffffff0a' : '#ffffff24';
-    pen.fillRect(Math.round((beat * wide) / BEATS), 0, 1, high);
-  }
+  const { picture } = lanes[slot];
   const { peaks, shift = 0 } = tape.takes[slot] ?? (recording?.slot === slot ? recording : {});
-  if (!peaks) return;
-  pen.fillStyle = getComputedStyle(canvas).color;
-  const by = (shift * deskRate * COLUMNS) / 1000 / desk.frames();
-  for (let column = 0; column < COLUMNS; column++) {
-    const [low, top] = [peaks[2 * column], peaks[2 * column + 1]].map((x) => Math.sign(x) * Math.min(1, Math.sqrt(Math.abs(x))));
-    pen.fillRect(((column + by) * wide) / COLUMNS, high / 2 - (top * high) / 2 - 0.5, Math.max(1, wide / COLUMNS), ((top - low) * high) / 2 + 1);
-  }
+  if (!peaks) return picture.show(null);
+  const frames = desk.frames();
+  const given = outlinePeaks(peaks, frames / COLUMNS);
+  picture.show({ frames, step: 1, peaks: (...part) => given(...part).map(rooted) });
+  // A take that comes later begins later in its picture as well.
+  const late = (shift * deskRate) / 1000;
+  picture.look(-late, frames - late);
 }
 
 function show() {

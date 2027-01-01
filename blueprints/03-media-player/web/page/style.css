@@ -80,7 +80,7 @@ h2 { margin: 0; min-width: 0; font-size: 1.55rem; font-weight: 600; letter-spaci
 .list li { display: flex; align-items: center; border-bottom: 1px solid var(--edge); }
 .file { flex: 1; min-width: 0; display: grid; grid-template-columns: 28px minmax(0, 1fr) 120px 52px; align-items: center; gap: 12px; padding: 10px 4px 10px 8px; text-align: left; }
 .file:hover { background: #ffffff08; }
-.file canvas { width: 120px; height: 24px; }
+.file canvas { width: 120px; height: 24px; --wave-line: #7b8794; }
 .file .number { color: var(--quiet); text-align: center; font-variant-numeric: tabular-nums; }
 .file .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .file .long { color: var(--quiet); text-align: right; font-variant-numeric: tabular-nums; }

@@ -83,7 +83,6 @@ async function thePage() {
   const held = new Set();
   keys.setPointerCapture = (id) => held.add(id);
   keys.hasPointerCapture = (id) => held.has(id);
-  $('wave').setPointerCapture = () => {};
   await openFile(new File(['ID3 not a sound this app reads'], 'song.mp3'));
   check('a file it cannot read is refused, and the sound stays', $('status').textContent.includes('song.mp3: not a WAV or AIFF file') && name === 'tone.wav', $('status').textContent);
   const huge = hugeFile('huge.wav');
@@ -113,10 +112,16 @@ async function thePage() {
   const box = canvas.getBoundingClientRect();
   const x = (frame) => box.left + (frame / frames) * box.width;
   const each = frames / box.width;
-  touch('pointerdown', $('wave'), x(patch[LOOP_START]) + 4, box.bottom - 20);
-  touch('pointermove', $('wave'), x(30000) + 4, box.bottom - 20);
-  touch('pointerup', $('wave'), x(30000) + 4, box.bottom - 20);
+  const handle = (title) => document.querySelector(`#wave [role=slider][aria-label="${title}"]`);
+  const begins = handle('Loop from');
+  begins.setPointerCapture = () => {};
+  touch('pointerdown', begins, x(patch[LOOP_START]) + 4, box.bottom - 20);
+  touch('pointermove', begins, x(30000) + 4, box.bottom - 20);
+  touch('pointerup', begins, x(30000) + 4, box.bottom - 20);
   check('the beginning of the loop can be dragged', Math.abs(patch[LOOP_START] - 30000) <= each + 1, `to ${$('loopStart').value} s`);
+  const [was, before] = [patch[LOOP_START], steps.past.length];
+  begins.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'ArrowRight' }));
+  check('and moved with an arrow, one step for Undo', patch[LOOP_START] === was + 480 && steps.past.length === before + 1 && begins.ariaValueText === `${$('loopStart').value} seconds`, begins.ariaValueText);
   $('end').value = '0.7';
   $('end').dispatchEvent(new Event('change'));
   check('a place can be typed, and the loop stays inside', patch[END] === 33600 && patch[LOOP_END] === 33600, `the loop ends at ${$('loopEnd').value} s`);

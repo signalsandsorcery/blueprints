@@ -1,4 +1,4 @@
-/* Glyphwork 0.1.0, MIT, https://github.com/signalsandsorcery/glyphwork-audio-ui. Built by scripts/build.mjs from sources 7c03177fe475574c5e7c4af97c7b757283553ee1f3cb0120c2b99b2049211676 */
+/* Glyphwork 0.1.0, MIT, https://github.com/signalsandsorcery/glyphwork-audio-ui. Built by scripts/build.mjs from sources 143d3bd99d8bedf0a4b7c4acc968a0df32c55e6b2b06595bf243ba39bb82e25c */
 var Glyphwork = Object.assign(Glyphwork || {}, (() => {
 "use strict";
 const scale = (() => {
@@ -21,8 +21,11 @@ function bindLine(canvas, options) {
     const pen = canvas.getContext("2d");
     let last = null;
     let waits = false;
+    let gone = false;
     const draw = () => {
         waits = false;
+        if (gone)
+            return;
         const dense = window.devicePixelRatio || 1;
         const [width, height] = [Math.round(canvas.clientWidth * dense), Math.round(canvas.clientHeight * dense)];
         if (!width || !height)
@@ -75,14 +78,21 @@ function bindLine(canvas, options) {
         waits = true;
         window.requestAnimationFrame(draw);
     };
-    new window.ResizeObserver(ask).observe(canvas);
+    const sizes = new window.ResizeObserver(ask);
+    sizes.observe(canvas);
     ask();
     return {
         show(values) {
+            if (gone)
+                return;
             if (last?.length !== values.length)
                 last = new Float32Array(values.length);
             last.set(values);
             ask();
+        },
+        remove() {
+            gone = true;
+            sizes.disconnect();
         },
     };
 }

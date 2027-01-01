@@ -56,7 +56,7 @@ h3 { margin: 26px 0 10px; font-size: 1rem; font-weight: 600; }
 
 .route { display: flex; align-items: stretch; height: 112px; overflow-x: auto; border-radius: 8px; background: var(--well); }
 .route .scene { flex: 1 0 0; min-width: 72px; padding: 6px 8px; display: flex; flex-direction: column; color: #78b9c4; }
-.route canvas { flex: 1; min-height: 0; width: 100%; }
+.route canvas { flex: 1; min-height: 0; width: 100%; --wave-line: #78b9c4; }
 .route b { font-size: .85rem; font-weight: 500; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .route small { font-size: .75rem; color: var(--quiet); font-variant-numeric: tabular-nums; }
 .route .join { flex: 1 0 0; min-width: 3px; background: var(--lamp); }

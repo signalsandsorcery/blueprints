@@ -168,6 +168,8 @@ async function inTheBackground() {
 const restore = () => {};
 
 async function checks() {
+  checkOutline();
+  checkClock();
   $('volume').value = 0;
   setLevel();
   await exactFrames(48000);

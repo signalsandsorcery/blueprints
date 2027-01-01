@@ -290,35 +290,13 @@ function light(playsOn, report) {
 
 const seconds = (frames) => frames / (current?.rate ?? 1);
 
-// The lowest and the highest sample in each of `count` parts of the frames between `from` and `to`, out of a file's outline.
-function peaksOf({ outline }, from, to, count) {
-  const all = new Float32Array(2 * count);
-  const each = (to - from) / OUTLINE / count;
-  for (let n = 0; n < count; n++) {
-    const first = Math.floor(from / OUTLINE + n * each);
-    const last = Math.min(outline.length / 2, Math.max(first + 1, Math.floor(from / OUTLINE + (n + 1) * each)));
-    for (let i = first; i < last; i++) {
-      all[2 * n] = Math.min(all[2 * n], outline[2 * i]);
-      all[2 * n + 1] = Math.max(all[2 * n + 1], outline[2 * i + 1]);
-    }
-  }
-  return all;
-}
-// A quiet file fills the height too.
-const topOf = ({ outline }) => outline.reduce((most, x) => Math.max(most, Math.abs(x)), 0.05);
-
-// The small one in the list.
-function drawSmall(item, canvas) {
-  const pen = canvas.getContext('2d');
-  pen.fillStyle = '#7b8794';
-  const bars = canvas.width / 4;
-  const peaks = peaksOf(item, 0, item.frames, bars);
-  const reach = (canvas.height / 2 - 1) / topOf(item);
-  for (let n = 0; n < bars; n++) {
-    const [low, high] = [peaks[2 * n] * reach, peaks[2 * n + 1] * reach];
-    pen.fillRect(4 * n, canvas.height / 2 - Math.max(1, high), 2, Math.max(2, high - low));
-  }
-}
+// What Glyphwork draws of a file, large or in the list. A quiet file fills the height too.
+const waveOf = ({ frames, rate, outline }) => ({
+  frames,
+  step: 5 * rate,
+  top: outline.reduce((most, x) => Math.max(most, Math.abs(x)), 0.05),
+  peaks: outlinePeaks(outline, OUTLINE),
+});
 
 const wave = Glyphwork.bindWaveform($('wave'), {
   seek,
@@ -368,7 +346,7 @@ function animate() {
 
 function showCurrent() {
   const item = current;
-  wave.show(item ? { frames: item.frames, step: 5 * item.rate, top: topOf(item), peaks: (from, to, columns) => peaksOf(item, from, to, columns) } : null);
+  wave.show(item ? waveOf(item) : null);
   $('name').textContent = current?.name ?? 'No file is open';
   $('length').textContent = current ? `of ${clockText(seconds(current.frames))}` : '';
   $('kind').textContent = current
@@ -398,10 +376,9 @@ function span(className, textContent) {
 function showList() {
   $('list').replaceChildren(...list.map((item, at) => {
     const row = document.createElement('li');
-    item.small ??= Object.assign(document.createElement('canvas'), { width: 240, height: 48, ariaHidden: true });
-    if (!item.small.drawn) {
-      drawSmall(item, item.small);
-      item.small.drawn = true;
+    if (!item.small) {
+      item.small = document.createElement('canvas');
+      Glyphwork.bindWaveformDisplay(item.small, { bar: 1 }).show(waveOf(item));
     }
     const face = button('file', '', () => select(item, 0, true), span('number', at + 1), span('name', item.name), item.small, span('long', clockText(item.frames / item.rate)));
     if (item === current) face.ariaCurrent = 'true';

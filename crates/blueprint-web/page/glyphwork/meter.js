@@ -1,4 +1,4 @@
-/* Glyphwork 0.1.0, MIT, https://github.com/signalsandsorcery/glyphwork-audio-ui. Built by scripts/build.mjs from sources 7c03177fe475574c5e7c4af97c7b757283553ee1f3cb0120c2b99b2049211676 */
+/* Glyphwork 0.1.0, MIT, https://github.com/signalsandsorcery/glyphwork-audio-ui. Built by scripts/build.mjs from sources 143d3bd99d8bedf0a4b7c4acc968a0df32c55e6b2b06595bf243ba39bb82e25c */
 var Glyphwork = Object.assign(Glyphwork || {}, (() => {
 "use strict";
 const scale = (() => {
@@ -14,10 +14,11 @@ const HOLD_MS = 1500;
 const LAMP = 4;
 /**
  * Makes `canvas` a meter. Its size comes from the page's style, and it is sharp on dense screens. Its colours are the style properties
- * `--meter-average`, `--meter-peak`, `--meter-over` and `--meter-ground`. A press on it puts the lamp out. It is for the eye only.
+ * `--meter-average`, `--meter-peak`, `--meter-over` and `--meter-ground`. A press on it puts the lamp out.
+ * A screen reader finds the highest peak of now, in decibels.
  */
 function bindMeter(canvas, options = {}) {
-    const { low = -60, high = 6, scale, inset = LAMP + 2 } = options;
+    const { low = -60, high = 6, scale, inset = LAMP + 2, label } = options;
     const window = canvas.ownerDocument.defaultView;
     const pen = canvas.getContext("2d");
     let now = [];
@@ -25,6 +26,12 @@ function bindMeter(canvas, options = {}) {
     let over = false;
     let waits = false;
     let gone = false;
+    canvas.setAttribute?.("role", "meter");
+    if (label)
+        canvas.setAttribute?.("aria-label", label);
+    canvas.setAttribute?.("aria-valuemin", String(low));
+    canvas.setAttribute?.("aria-valuemax", String(high));
+    canvas.setAttribute?.("aria-valuenow", String(low));
     const place = (linear) => {
         const level = linear > 0 ? 20 * Math.log10(linear) : -Infinity;
         if (level <= low)
@@ -93,12 +100,21 @@ function bindMeter(canvas, options = {}) {
             now = channels.map(({ peak, rms }) => ({ peak, rms }));
             held = now.map(({ peak }, c) => (held[c] && held[c].peak > peak ? held[c] : { peak, until: at + HOLD_MS }));
             over || (over = now.some(({ peak }) => peak >= 1));
+            const maxPeak = now.reduce((m, c) => Math.max(m, c.peak), 0);
+            const peakDb = maxPeak > 0 ? Math.max(low, Math.min(high, 20 * Math.log10(maxPeak))) : low;
+            canvas.setAttribute?.("aria-valuenow", peakDb.toFixed(1));
             ask();
         },
         remove() {
             gone = true;
             sizes.disconnect();
             canvas.removeEventListener("pointerdown", out);
+            canvas.removeAttribute?.("role");
+            if (label)
+                canvas.removeAttribute?.("aria-label");
+            canvas.removeAttribute?.("aria-valuemin");
+            canvas.removeAttribute?.("aria-valuemax");
+            canvas.removeAttribute?.("aria-valuenow");
         },
     };
 }

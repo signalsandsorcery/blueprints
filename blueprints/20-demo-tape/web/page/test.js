@@ -385,6 +385,7 @@ async function aLockInATake() {
 const volumeOff = () => live?.volume.gain.setValueAtTime(0, 0);
 
 async function checks() {
+  checkOutline();
   takeAllBack();
   for (const rate of [44100, 48000]) await theEngine(rate);
   await speed();

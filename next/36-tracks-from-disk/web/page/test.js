@@ -156,6 +156,7 @@ async function aLateDisk() {
 }
 
 async function checks() {
+  checkClock();
   $('volume').value = 0;
   setLevel();
   await theFiles();

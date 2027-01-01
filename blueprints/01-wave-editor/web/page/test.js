@@ -227,6 +227,7 @@ async function speed() {
 const restore = () => {};
 
 async function checks() {
+  checkClock();
   window.confirm = () => true; // The checks throw their edits away.
   $('wave').setPointerCapture = () => {}; // A made-up pointer cannot be captured.
   await demo;

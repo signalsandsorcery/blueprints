@@ -36,6 +36,7 @@ function drawn(canvas) {
 }
 
 async function checks() {
+  checkOutline();
   const song = bytesOf('song-file');
   await drop(new File([song], 'mine.sasplay'));
   const rows = [...$('scenes').tBodies[0].rows].map((row) => [...row.cells].map((cell) => cell.innerText.replace(/\s+/g, ' ')));

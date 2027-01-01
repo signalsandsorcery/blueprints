@@ -178,36 +178,22 @@ function show(name, bytes, song) {
   ].join('\n');
 }
 
+const POINTS = 1000; // how finely a scene is looked at
 function drawRoute(parts, scenes, whole) {
   $('route').replaceChildren(...parts.map(({ scene, join, from, frames }) => {
     const share = `${(100 * frames) / whole}%`;
     if (scene === undefined) return element('span', { className: join ? 'join' : 'rest', style: `flex-basis: ${share}`, title: join ? `transition, ${short(frames)}` : `silence, ${short(frames)}` });
-    const canvas = element('canvas', { ariaHidden: 'true' });
+    const canvas = element('canvas');
     const box = element('div', { className: 'scene', style: `flex-basis: ${share}` }, canvas, element('b', { textContent: scenes[scene].name }), element('small', { textContent: seconds(frames) }));
-    reader.peaks(scenes[scene].clip, 1000).then((peaks) => drawWave(canvas, peaks, from / scenes[scene].frames, (from + frames) / scenes[scene].frames), () => {});
+    // The part of the scene that is heard.
+    const picture = Glyphwork.bindWaveformDisplay(canvas);
+    const all = scenes[scene].frames;
+    reader.peaks(scenes[scene].clip, POINTS).then((peaks) => {
+      picture.show({ frames: all, step: 1, peaks: outlinePeaks(peaks, all / POINTS) });
+      picture.look(from, from + frames);
+    }, () => {});
     return box;
   }));
-}
-
-// The part of a scene that is heard, as its lowest and highest samples.
-function drawWave(canvas, peaks, from, to) {
-  const draw = () => {
-    const dense = devicePixelRatio || 1;
-    const [width, height] = [canvas.clientWidth, canvas.clientHeight].map((side) => Math.round(side * dense));
-    if (!width || !height) return;
-    Object.assign(canvas, { width, height });
-    const pen = canvas.getContext('2d');
-    pen.fillStyle = getComputedStyle(canvas).color;
-    const points = peaks.length / 2;
-    const at = (x) => Math.min(points - 1, Math.floor((from + ((to - from) * x) / width) * points));
-    for (let x = 0; x < width; x++) {
-      let [low, high] = [0, 0];
-      for (let n = at(x); n <= Math.max(at(x), at(x + 1) - 1); n++) [low, high] = [Math.min(low, peaks[2 * n]), Math.max(high, peaks[2 * n + 1])];
-      const top = ((1 - high) / 2) * height;
-      pen.fillRect(x, top, 1, Math.max(dense, ((high - low) / 2) * height));
-    }
-  };
-  new ResizeObserver(draw).observe(canvas);
 }
 
 // ───────────────────────── hands ─────────────────────────

@@ -1,4 +1,4 @@
-/* Glyphwork 0.1.0, MIT, https://github.com/signalsandsorcery/glyphwork-audio-ui. Built by scripts/build.mjs from sources 7c03177fe475574c5e7c4af97c7b757283553ee1f3cb0120c2b99b2049211676 */
+/* Glyphwork 0.1.0, MIT, https://github.com/signalsandsorcery/glyphwork-audio-ui. Built by scripts/build.mjs from sources 143d3bd99d8bedf0a4b7c4acc968a0df32c55e6b2b06595bf243ba39bb82e25c */
 var Glyphwork = (() => {
 "use strict";
 const place = (() => {
@@ -928,8 +928,11 @@ function bindLine(canvas, options) {
     const pen = canvas.getContext("2d");
     let last = null;
     let waits = false;
+    let gone = false;
     const draw = () => {
         waits = false;
+        if (gone)
+            return;
         const dense = window.devicePixelRatio || 1;
         const [width, height] = [Math.round(canvas.clientWidth * dense), Math.round(canvas.clientHeight * dense)];
         if (!width || !height)
@@ -982,14 +985,21 @@ function bindLine(canvas, options) {
         waits = true;
         window.requestAnimationFrame(draw);
     };
-    new window.ResizeObserver(ask).observe(canvas);
+    const sizes = new window.ResizeObserver(ask);
+    sizes.observe(canvas);
     ask();
     return {
         show(values) {
+            if (gone)
+                return;
             if (last?.length !== values.length)
                 last = new Float32Array(values.length);
             last.set(values);
             ask();
+        },
+        remove() {
+            gone = true;
+            sizes.disconnect();
         },
     };
 }
@@ -2116,10 +2126,11 @@ const HOLD_MS = 1500;
 const LAMP = 4;
 /**
  * Makes `canvas` a meter. Its size comes from the page's style, and it is sharp on dense screens. Its colours are the style properties
- * `--meter-average`, `--meter-peak`, `--meter-over` and `--meter-ground`. A press on it puts the lamp out. It is for the eye only.
+ * `--meter-average`, `--meter-peak`, `--meter-over` and `--meter-ground`. A press on it puts the lamp out.
+ * A screen reader finds the highest peak of now, in decibels.
  */
 function bindMeter(canvas, options = {}) {
-    const { low = -60, high = 6, scale, inset = LAMP + 2 } = options;
+    const { low = -60, high = 6, scale, inset = LAMP + 2, label } = options;
     const window = canvas.ownerDocument.defaultView;
     const pen = canvas.getContext("2d");
     let now = [];
@@ -2127,6 +2138,12 @@ function bindMeter(canvas, options = {}) {
     let over = false;
     let waits = false;
     let gone = false;
+    canvas.setAttribute?.("role", "meter");
+    if (label)
+        canvas.setAttribute?.("aria-label", label);
+    canvas.setAttribute?.("aria-valuemin", String(low));
+    canvas.setAttribute?.("aria-valuemax", String(high));
+    canvas.setAttribute?.("aria-valuenow", String(low));
     const place = (linear) => {
         const level = linear > 0 ? 20 * Math.log10(linear) : -Infinity;
         if (level <= low)
@@ -2195,19 +2212,192 @@ function bindMeter(canvas, options = {}) {
             now = channels.map(({ peak, rms }) => ({ peak, rms }));
             held = now.map(({ peak }, c) => (held[c] && held[c].peak > peak ? held[c] : { peak, until: at + HOLD_MS }));
             over || (over = now.some(({ peak }) => peak >= 1));
+            const maxPeak = now.reduce((m, c) => Math.max(m, c.peak), 0);
+            const peakDb = maxPeak > 0 ? Math.max(low, Math.min(high, 20 * Math.log10(maxPeak))) : low;
+            canvas.setAttribute?.("aria-valuenow", peakDb.toFixed(1));
             ask();
         },
         remove() {
             gone = true;
             sizes.disconnect();
             canvas.removeEventListener("pointerdown", out);
+            canvas.removeAttribute?.("role");
+            if (label)
+                canvas.removeAttribute?.("aria-label");
+            canvas.removeAttribute?.("aria-valuemin");
+            canvas.removeAttribute?.("aria-valuemax");
+            canvas.removeAttribute?.("aria-valuenow");
         },
     };
 }
 return { bindMeter };
 })();
+const meter_bridge = (() => {
+/**
+ * Decodes an interleaved `[peak0, rms0, peak1, rms1, ...]` `Float32Array` into `out`,
+ * reusing existing objects to avoid per-frame allocations. Returns the channel count.
+ */
+function decodeInterleavedMeters(packed, out = []) {
+    const count = Math.floor(packed.length / 2);
+    for (let i = 0; i < count; i += 1) {
+        const peak = packed[i * 2];
+        const rms = packed[i * 2 + 1];
+        if (out[i]) {
+            out[i].peak = peak;
+            out[i].rms = rms;
+        }
+        else {
+            out[i] = { peak, rms };
+        }
+    }
+    out.length = count;
+    return count;
+}
+function copyLevels(input, out) {
+    if (input instanceof Float32Array) {
+        decodeInterleavedMeters(input, out);
+        return;
+    }
+    const count = input.length;
+    for (let i = 0; i < count; i += 1) {
+        const entry = input[i];
+        if (out[i]) {
+            out[i].peak = entry.peak;
+            out[i].rms = entry.rms;
+        }
+        else {
+            out[i] = { peak: entry.peak, rms: entry.rms };
+        }
+    }
+    out.length = count;
+}
+function isLevelsPayload(data) {
+    return data instanceof Float32Array || Array.isArray(data);
+}
+/**
+ * Connects a push, pull, or `MessagePort` meter source to a Glyphwork `Meter` at display rate.
+ * Bursty push updates between animation frames are coalesced into a single `meter.show()` call.
+ */
+function connectMeterStream(meter, source, options = {}) {
+    const host = options.window ?? globalThis;
+    const buffer = [];
+    let stopped = false;
+    let pendingId = null;
+    let frames = 0;
+    let unsubscribe = null;
+    const schedulePush = () => {
+        if (stopped || pendingId !== null)
+            return;
+        pendingId = host.requestAnimationFrame(() => {
+            pendingId = null;
+            if (stopped)
+                return;
+            frames += 1;
+            meter.show(buffer);
+        });
+    };
+    if ("read" in source) {
+        const poll = () => {
+            if (stopped)
+                return;
+            const count = source.read(buffer);
+            if (count >= 0 && count !== buffer.length)
+                buffer.length = count;
+            frames += 1;
+            meter.show(buffer);
+            if (!stopped)
+                pendingId = host.requestAnimationFrame(poll);
+        };
+        pendingId = host.requestAnimationFrame(poll);
+    }
+    else if ("subscribe" in source) {
+        unsubscribe = source.subscribe((levels) => {
+            if (stopped)
+                return;
+            copyLevels(levels, buffer);
+            schedulePush();
+        });
+    }
+    else {
+        const onMessage = (event) => {
+            if (stopped || !isLevelsPayload(event.data))
+                return;
+            copyLevels(event.data, buffer);
+            schedulePush();
+        };
+        source.addEventListener("message", onMessage);
+        unsubscribe = () => source.removeEventListener("message", onMessage);
+    }
+    return {
+        get frames() {
+            return frames;
+        },
+        stop() {
+            if (stopped)
+                return;
+            stopped = true;
+            if (pendingId !== null) {
+                host.cancelAnimationFrame(pendingId);
+                pendingId = null;
+            }
+            if (unsubscribe) {
+                unsubscribe();
+                unsubscribe = null;
+            }
+        },
+    };
+}
+return { decodeInterleavedMeters, connectMeterStream };
+})();
+const wave_picture = (() => {
+/** How a wave is drawn: the same for the view that a hand works in and for the picture. */
+/** Draws the frames in view. It clears nothing. */
+function drawWave(of, pen, { view, colour, width, height, dense, bar }) {
+    const x = (frame) => ((frame - view[0]) / (view[1] - view[0])) * width;
+    const { frames, peaks, top = 1, channels = 1 } = of;
+    pen.fillStyle = pen.strokeStyle = colour;
+    const [from, to] = [Math.max(0, Math.floor(view[0])), Math.min(frames, Math.ceil(view[1]))];
+    const [left, right] = [x(from), x(to)];
+    const wide = bar ? Math.max(1, Math.round(bar * dense)) : 1;
+    const each = bar ? wide + Math.max(1, Math.round(wide / 2)) : 1;
+    const columns = Math.floor((right - left) / each);
+    if (to <= from || columns < 1)
+        return;
+    const lane = height / channels;
+    for (let channel = 0; channel < channels; channel += 1) {
+        const y = (sample) => lane * (channel + 0.5) - (Math.min(top, Math.max(-top, sample)) / top) * (lane / 2 - dense);
+        if (to - from < columns) {
+            // So close that each sample has more than a column: a line through them.
+            const samples = peaks.call(of, from, to, to - from, channel);
+            pen.lineWidth = 1.5 * dense;
+            pen.lineJoin = "round";
+            pen.beginPath();
+            for (let n = 0; n < to - from; n += 1)
+                pen.lineTo(x(from + n + 0.5), y(samples[2 * n]));
+            pen.stroke();
+            // And a dot for each when there is room.
+            const apart = (right - left) / (to - from);
+            if (apart > 5 * dense)
+                for (let n = 0; n < to - from; n += 1) {
+                    pen.beginPath();
+                    pen.arc(x(from + n + 0.5), y(samples[2 * n]), Math.min(apart / 5, 3 * dense), 0, 2 * Math.PI);
+                    pen.fill();
+                }
+            continue;
+        }
+        const values = peaks.call(of, from, to, columns, channel);
+        for (let n = 0; n < columns; n += 1) {
+            const [low, high] = [y(values[2 * n]), y(values[2 * n + 1])];
+            const tall = Math.max(wide, dense, low - high);
+            pen.fillRect(left + n * each, (low + high - tall) / 2, wide, tall);
+        }
+    }
+}
+return { drawWave };
+})();
 const waveform = (() => {
 /** A view of a recording: its wave, a stretch that a hand marks, a play head, and parts with colours and cuts between them. */
+const { drawWave } = wave_picture;
 const STILL_PX = 6;
 const [MOUSE, FINGER] = [8, 24];
 const COLOURS = { line: "#aab7c6", played: "", stretch: "#8db4ee", head: "#ffb765", cut: "#f2f4f6", pointer: "#ffffff66" };
@@ -2257,50 +2447,10 @@ function bindWaveform(host, on, options) {
             return already;
         const made = page.createElement("canvas");
         [made.width, made.height] = [width, height];
-        drawWave(of, made.getContext("2d"), colour, width, height, dense);
+        drawWave(of, made.getContext("2d"), { view, colour, width, height, dense, bar });
         pictures.set(colour, made);
         return made;
     };
-    function drawWave(of, pen, colour, width, height, dense) {
-        const { frames, peaks, top = 1, channels = 1 } = of;
-        pen.fillStyle = pen.strokeStyle = colour;
-        const [from, to] = [Math.max(0, Math.floor(view[0])), Math.min(frames, Math.ceil(view[1]))];
-        const [left, right] = [xOf(from, width), xOf(to, width)];
-        const wide = bar ? Math.max(1, Math.round(bar * dense)) : 1;
-        const each = bar ? wide + Math.max(1, Math.round(wide / 2)) : 1;
-        const columns = Math.floor((right - left) / each);
-        if (to <= from || columns < 1)
-            return;
-        const lane = height / channels;
-        for (let channel = 0; channel < channels; channel += 1) {
-            const y = (sample) => lane * (channel + 0.5) - (Math.min(top, Math.max(-top, sample)) / top) * (lane / 2 - dense);
-            if (to - from < columns) {
-                // So close that each sample has more than a column: a line through them.
-                const samples = peaks.call(of, from, to, to - from, channel);
-                pen.lineWidth = 1.5 * dense;
-                pen.lineJoin = "round";
-                pen.beginPath();
-                for (let n = 0; n < to - from; n += 1)
-                    pen.lineTo(xOf(from + n + 0.5, width), y(samples[2 * n]));
-                pen.stroke();
-                // And a dot for each when there is room.
-                const apart = (right - left) / (to - from);
-                if (apart > 5 * dense)
-                    for (let n = 0; n < to - from; n += 1) {
-                        pen.beginPath();
-                        pen.arc(xOf(from + n + 0.5, width), y(samples[2 * n]), Math.min(apart / 5, 3 * dense), 0, 2 * Math.PI);
-                        pen.fill();
-                    }
-                continue;
-            }
-            const values = peaks.call(of, from, to, columns, channel);
-            for (let n = 0; n < columns; n += 1) {
-                const [low, high] = [y(values[2 * n]), y(values[2 * n + 1])];
-                const tall = Math.max(wide, dense, low - high);
-                pen.fillRect(left + n * each, (low + high - tall) / 2, wide, tall);
-            }
-        }
-    }
     let due = 0;
     const paint = () => {
         due || (due = window.requestAnimationFrame(() => {
@@ -2595,6 +2745,242 @@ function bindWaveform(host, on, options) {
 }
 return { bindWaveform };
 })();
+const waveform_display = (() => {
+/** A picture of a recording: its wave and nothing else, for a list, a card or a track. A hand cannot do anything with it. */
+const { drawWave } = wave_picture;
+/** Makes `canvas` a picture of a wave. Its size comes from the page's style, its colour is the style property `--wave-line`. It takes no focus and no key. */
+function bindWaveformDisplay(canvas, options = {}) {
+    const { label, bar = 0 } = options;
+    const window = canvas.ownerDocument.defaultView;
+    const given = [];
+    const say = (name, value) => { canvas.setAttribute(name, value); given.push(name); };
+    if (label) {
+        say("role", "img");
+        say("aria-label", label);
+    }
+    else if (!canvas.getAttribute("aria-label") && !canvas.getAttribute("aria-labelledby"))
+        say("aria-hidden", "true");
+    let wave = null;
+    let view = [0, 1];
+    let due = 0;
+    const draw = () => {
+        due = 0;
+        const dense = window.devicePixelRatio || 1;
+        const [width, height] = [Math.round(canvas.clientWidth * dense), Math.round(canvas.clientHeight * dense)];
+        if (!width || !height)
+            return;
+        if (canvas.width !== width)
+            canvas.width = width;
+        if (canvas.height !== height)
+            canvas.height = height;
+        const pen = canvas.getContext("2d");
+        pen.clearRect(0, 0, width, height);
+        if (!wave?.frames)
+            return;
+        const colour = window.getComputedStyle(canvas).getPropertyValue("--wave-line").trim() || "#aab7c6";
+        drawWave(wave, pen, { view, colour, width, height, dense, bar });
+    };
+    const paint = () => { due || (due = window.requestAnimationFrame(draw)); };
+    const watch = new window.ResizeObserver(paint);
+    watch.observe(canvas);
+    return {
+        show(next) {
+            if (next !== wave)
+                view = [0, next?.frames || 1];
+            wave = next;
+            paint();
+        },
+        look(from, to) { if (to > from)
+            view = [from, to]; paint(); },
+        refresh: paint,
+        remove() {
+            watch.disconnect();
+            window.cancelAnimationFrame(due);
+            for (const name of given)
+                canvas.removeAttribute(name);
+        },
+    };
+}
+return { bindWaveformDisplay };
+})();
+const waveform_handles = (() => {
+/** Handles over a wave, each with a name: where a sample starts and ends, where its loop begins. They lie over any picture of it. */
+const STILL_PX = 3;
+/** How wide a grip is to the eye, and how wide it is to the hand. */
+const [GRIP, REACH] = [14, 24];
+/**
+ * Lays handles over `host`, which has the wave in it. Put the wave in an element of its own there: a screen reader does not look for
+ * controls inside of a picture or a slider. Each grip is a slider with its name. What is between them takes no press, so the wave still does.
+ */
+function bindWaveformHandles(host, on, options) {
+    const { format, step } = options;
+    const page = host.ownerDocument;
+    const window = page.defaultView;
+    const layer = page.createElement("div");
+    Object.assign(layer.style, { position: "absolute", inset: "0", pointerEvents: "none" });
+    const placed = window.getComputedStyle(host).position === "static";
+    if (placed)
+        host.style.position = "relative";
+    host.append(layer);
+    let made = new Map();
+    let frames = 0;
+    let view = null;
+    const shown = () => view ?? [0, frames || 1];
+    const inside = (frame) => Math.min(frames, Math.max(0, Math.round(frame)));
+    const inView = (frame) => frame >= shown()[0] && frame <= shown()[1];
+    const make = (handle) => {
+        const [line, grip, mark] = [page.createElement("div"), page.createElement("div"), page.createElement("div")];
+        Object.assign(line.style, { position: "absolute", top: "0", bottom: "0", width: "2px", marginLeft: "-1px" });
+        Object.assign(grip.style, { position: "absolute", width: `${REACH}px`, height: "50%", cursor: "ew-resize", touchAction: "none", userSelect: "none" });
+        Object.assign(mark.style, { position: "absolute", width: `${GRIP}px`, height: "36px", maxHeight: "100%", borderRadius: "3px" });
+        grip.tabIndex = 0;
+        grip.setAttribute("role", "slider");
+        grip.setAttribute("aria-valuemin", "0");
+        grip.append(mark);
+        line.append(grip);
+        layer.append(line);
+        return { handle, line, grip, mark };
+    };
+    const place = (one) => {
+        const { handle: { name, at, colour = "var(--wave-handle, #8db4ee)", grip: end = "top", side = "after" }, line, grip, mark } = one;
+        const [from, to] = shown();
+        const seen = inView(at);
+        line.style.left = `${((at - from) / (to - from)) * 100}%`;
+        line.style.background = mark.style.background = colour;
+        // Out of view it can still be reached with the Tab key, and no hand can take it by mistake.
+        line.style.opacity = seen ? "1" : "0";
+        grip.style.pointerEvents = seen ? "auto" : "none";
+        // Out of view it must not make the page wider either.
+        if (!seen)
+            line.style.left = at < from ? "0%" : "100%";
+        Object.assign(grip.style, end === "top" ? { top: "0", bottom: "" } : { top: "", bottom: "0" }, side === "after" ? { left: "0", right: "" } : { left: "", right: "0" });
+        Object.assign(mark.style, end === "top" ? { top: "0", bottom: "" } : { top: "", bottom: "0" }, side === "after" ? { left: "0", right: "" } : { left: "", right: "0" });
+        for (const [what, value] of [["aria-label", name], ["aria-valuemax", String(frames)], ["aria-valuenow", String(Math.round(at))], ["aria-valuetext", format(at)]]) {
+            if (grip.getAttribute(what) !== value)
+                grip.setAttribute(what, value);
+        }
+    };
+    // ───────────── hands ─────────────
+    let hold = null;
+    const pixelsOf = (frame) => { const [from, to] = shown(); return ((frame - from) / (to - from)) * host.clientWidth; };
+    const frameAt = (x) => { const [from, to] = shown(); return from + (x / Math.max(1, host.clientWidth)) * (to - from); };
+    const pixel = (event) => event.clientX - host.getBoundingClientRect().left;
+    const by = (target) => [...made.values()].find(({ grip, mark }) => grip === target || mark === target);
+    /** Where two grips lie on each other the nearer one is meant, and not the one that was made last. */
+    const meant = (hit, x) => {
+        const far = ({ handle: { at, side } }) => Math.abs(pixelsOf(at) + (side === "before" ? -GRIP : GRIP) / 2 - x);
+        const near = [...made.values()].filter((one) => (one.handle.grip ?? "top") === (hit.handle.grip ?? "top") && inView(one.handle.at));
+        return near.reduce((best, one) => (far(one) < far(best) ? one : best), hit);
+    };
+    const down = (event) => {
+        const hit = by(event.target);
+        if (!hit)
+            return;
+        // The wave below and the page do not hear of it.
+        event.stopPropagation();
+        if (event.button || hold)
+            return;
+        const x = pixel(event);
+        const one = meant(hit, x);
+        one.grip.setPointerCapture(event.pointerId);
+        hold = { id: one.handle.id, finger: event.pointerId, x, off: one.handle.at - frameAt(x), moved: false };
+    };
+    const move = (event) => {
+        if (hold?.finger !== event.pointerId)
+            return;
+        event.stopPropagation();
+        const x = pixel(event);
+        if (!hold.moved) {
+            if (Math.abs(x - hold.x) < STILL_PX)
+                return;
+            hold.moved = true;
+            on.grab?.(hold.id);
+        }
+        on.move(hold.id, inside(frameAt(x) + hold.off));
+    };
+    const end = (event) => {
+        if (hold?.finger !== event.pointerId)
+            return;
+        event.stopPropagation();
+        const { id, moved } = hold;
+        hold = null;
+        if (moved)
+            (event.type === "pointerup" ? on.drop : on.cancel)?.call(on, id);
+    };
+    // ───────────── keys ─────────────
+    const reveal = (id) => {
+        const at = made.get(id)?.handle.at;
+        if (at !== undefined && !inView(at))
+            on.reveal?.(id, at);
+    };
+    const keydown = (event) => {
+        const one = by(event.target);
+        if (!one || event.ctrlKey || event.metaKey || event.altKey)
+            return;
+        const { id, at } = one.handle;
+        if (event.key === "Escape") {
+            if (!hold)
+                return;
+            const { id: held, moved } = hold;
+            hold = null;
+            if (moved)
+                on.cancel?.(held);
+        }
+        else {
+            const small = event.shiftKey ? Math.max(1, Math.round(step / 10)) : step;
+            const go = { ArrowLeft: -small, ArrowDown: -small, ArrowRight: small, ArrowUp: small, PageDown: -10 * step, PageUp: 10 * step }[event.key];
+            const last = { Home: 0, End: frames }[event.key];
+            if (go === undefined && last === undefined)
+                return;
+            if (!hold) { // a hand has one already
+                const to = inside(last ?? at + go);
+                if (to !== at) {
+                    on.grab?.(id);
+                    on.move(id, to);
+                    on.drop?.(id);
+                    reveal(id);
+                }
+            }
+        }
+        event.preventDefault();
+        event.stopPropagation();
+    };
+    const focus = (event) => { const one = by(event.target); if (one && !hold)
+        reveal(one.handle.id); };
+    const listeners = [
+        ["pointerdown", down], ["pointermove", move], ["pointerup", end], ["pointercancel", end], ["lostpointercapture", end], ["keydown", keydown], ["focusin", focus],
+    ];
+    for (const [name, listener] of listeners)
+        layer.addEventListener(name, listener);
+    return {
+        show(handles, length) {
+            frames = length;
+            const before = made;
+            // The same element stays for the same handle: the hand and the focus are on it.
+            made = new Map(handles.map((handle) => [handle.id, Object.assign(before.get(handle.id) ?? make(handle), { handle })]));
+            for (const [id, { line }] of before)
+                if (!made.has(id))
+                    line.remove();
+            if (hold && !made.has(hold.id))
+                hold = null;
+            for (const one of made.values())
+                place(one);
+        },
+        look(from, to) { if (to > from)
+            view = [from, to]; for (const one of made.values())
+            place(one); },
+        remove() {
+            for (const [name, listener] of listeners)
+                layer.removeEventListener(name, listener);
+            hold = null;
+            layer.remove();
+            if (placed)
+                host.style.position = "";
+        },
+    };
+}
+return { bindWaveformHandles };
+})();
 const index = (() => {
 /**
  * Glyphwork: generic audio UI primitives — data in, intentions out.
@@ -2659,7 +3045,7 @@ function meterFillRatio(linear, floorDb = -60) {
 function formatTransport(state) {
     return `${state.bar}.${state.beat} @ ${state.bpm.toFixed(1)} BPM`;
 }
-return { ...slider, ...keyboard, ...scale, ...knob, ...line, ...pan, ...place, ...piano_roll, ...fader, ...steps, ...transport, ...meter, ...curve, ...waveform, isStemAudiblyActive, triggerPadStatus, downsamplePeaks, linearToDbfs, meterFillRatio, formatTransport };
+return { ...slider, ...keyboard, ...scale, ...knob, ...line, ...pan, ...place, ...piano_roll, ...fader, ...steps, ...transport, ...meter, ...meter_bridge, ...curve, ...waveform, ...waveform_display, ...waveform_handles, isStemAudiblyActive, triggerPadStatus, downsamplePeaks, linearToDbfs, meterFillRatio, formatTransport };
 })();
 return index;
 })();

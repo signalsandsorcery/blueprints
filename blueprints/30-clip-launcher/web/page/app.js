@@ -16,6 +16,8 @@ desk.set_up(48000, tempo);
 // What each track does, as far as it is heard: the scene that plays, and the one that waits, -1 for the track's end.
 const tracks = Array.from({ length: TRACKS }, () => ({ plays: undefined, waits: undefined, at: 0 }));
 
+const { bindSlider, bindWaveformDisplay } = Glyphwork;
+
 function button(className, text) {
   const made = document.createElement('button');
   made.className = className;
@@ -52,24 +54,21 @@ const rows = cells.map((_, scene) => {
 $('grid').append(part('span', 'corner'), ...tracks.map((_, track) => part('h2', '', nameOf(track, -1))),
   ...cells.flatMap((row, scene) => [rows[scene], ...row.map(({ made }) => made)]));
 
-function drawWaves() {
-  cells.forEach((row, scene) => row.forEach(({ picture }, track) => {
-    if (!picture) return;
-    const ratio = window.devicePixelRatio || 1;
-    const [width, height] = [picture.clientWidth, picture.clientHeight].map((size) => Math.round(size * ratio));
-    if (!width || !height) return;
-    Object.assign(picture, { width, height });
-    const columns = Math.max(1, Math.floor(width / (3 * ratio)));
-    const peaks = new Float32Array(desk.memory.buffer, desk.view(track, scene, columns), columns);
-    const most = Math.max(...peaks, 1e-6);
-    const pen = picture.getContext('2d');
-    pen.fillStyle = getComputedStyle(picture).color;
-    peaks.forEach((peak, n) => {
-      const tall = Math.max(ratio, (peak / most) * height);
-      pen.fillRect(n * 3 * ratio, (height - tall) / 2, 2 * ratio, tall);
-    });
-  }));
+// The engine gives the largest sample of each column.
+function view(track, scene, columns) {
+  const at = desk.view(track, scene, columns); // first: asking can move the memory
+  return new Float32Array(desk.memory.buffer, at, columns);
 }
+// The clip's own loudest sample fills the height.
+cells.forEach((row, scene) => row.forEach(({ picture }, track) => {
+  if (!picture) return;
+  bindWaveformDisplay(picture, { bar: 2 }).show({
+    frames: desk.bars(track, scene) * 2 ** 16, // longer than any picture is wide; it is always shown whole
+    step: 1,
+    top: view(track, scene, 1)[0] || 1,
+    peaks: (from, to, columns) => [...view(track, scene, columns)].flatMap((most) => [-most, most]),
+  });
+}));
 
 function showCell(track, scene) {
   const { made, state, name } = cells[scene][track];
@@ -353,4 +352,3 @@ bindSlider($('volume'), $('volumeText'), { unit: '%', home: 80, onInput: setLeve
 
 tracks.forEach((_, track) => showTrack(track));
 showPlaying();
-new ResizeObserver(drawWaves).observe($('grid'));
