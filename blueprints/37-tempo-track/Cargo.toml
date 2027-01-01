@@ -1,0 +1,45 @@
+[package]
+name = "tempo-track"
+description = "Blueprint 37: a tempo that is drawn over the bars. Notes fall on the frames the tempo gives them, and a drum loop keeps up without changing its pitch. Built only from Signals & Sorcery crates, with a headless self-test."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+
+[lib]
+name = "tempo_track"
+path = "src/lib.rs"
+
+[[bin]]
+name = "tempo-track"
+path = "src/main.rs"
+
+# The self-test as a `cargo test` target, without the test harness: see tests/selftest.rs.
+[[test]]
+name = "selftest"
+path = "tests/selftest.rs"
+harness = false
+
+[features]
+# The same maths on every computer, as in the browser, so that the self-test's numbers are the same everywhere.
+default = ["cantrips/portable-math"]
+
+[dependencies]
+aethergate.workspace = true
+cantrips.workspace = true
+cantrips-synth.workspace = true
+orrery-time.workspace = true
+procession.workspace = true
+runecraft-core.workspace = true
+scriptorium-codec.workspace = true
+
+# What the command line and the self-test need. The browser version (web/) uses the library alone.
+[target.'cfg(not(target_family = "wasm"))'.dependencies]
+blueprint-testkit.workspace = true
+runecraft-rt.workspace = true
+
+[lints]
+workspace = true

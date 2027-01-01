@@ -1,0 +1,34 @@
+[package]
+name = "song-inspector"
+description = "Blueprint 21: a song inspector built only from Signals & Sorcery crates. Open a .sasplay song and see its scenes, transitions, lengths and levels, or why it will not play."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+
+[lib]
+name = "song_inspector"
+path = "src/lib.rs"
+
+[[bin]]
+name = "song-inspector"
+path = "src/main.rs"
+
+# The self-test as a `cargo test` target, without the test harness: see tests/selftest.rs.
+[[test]]
+name = "selftest"
+path = "tests/selftest.rs"
+harness = false
+
+[dependencies]
+runepact-reader.workspace = true
+
+# What the self-test needs. The browser version (web/) uses the library alone.
+[target.'cfg(not(target_family = "wasm"))'.dependencies]
+blueprint-testkit.workspace = true
+
+[lints]
+workspace = true

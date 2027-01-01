@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101a18">
+<meta name="description" content="Walk across a small map. Every place has its own music, and it changes on the bar, over a bridge written for it.">
+<title>Adaptive soundtrack</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23101a18'/%3E%3Cpath d='M2 13 6 5l3 5 2-3 3 6z' fill='%23f0b35a'/%3E%3C/svg%3E">
+<style>
+/* style.css */
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Adaptive soundtrack</h1>
+    <p id="status" role="status"></p>
+  </header>
+
+  <div class="map" id="map">
+    <canvas id="canvas" aria-hidden="true"></canvas>
+    <button class="site" id="site0">Camp</button>
+    <button class="site" id="site1">Forest</button>
+    <button class="site" id="site2">Ravine</button>
+    <button class="site" id="site3">Keep</button>
+  </div>
+
+  <section class="desk" aria-label="Play">
+    <button class="play" id="play" aria-pressed="false" aria-label="Play">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="go" d="M8 5.2v13.6L19 12z"/><path class="halt" d="M7 6h3.5v12H7zM13.5 6H17v12h-3.5z"/></svg>
+    </button>
+    <div class="now">
+      <p id="now">Press Play, then tap a place</p>
+      <p id="next"></p>
+    </div>
+    <button class="wolf" id="wolf" aria-pressed="false">Wake the wolf</button>
+    <div class="volume"><label for="volume">Volume</label> <output id="volumeText" for="volume"></output> <input id="volume" type="range" min="0" max="100" step="1" value="80"></div>
+  </section>
+</main>
+<p class="hints"><span><kbd>Space</kbd> play</span> <span><kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd> walk</span> <span><kbd>1</kbd> to <kbd>4</kbd> go to a place</span> <span><kbd>W</kbd> wolf</span></p>
+<details class="made">
+<summary>How it is made</summary>
+<!-- the formula -->
+</details>
+<script type="text/plain" id="worklet">
+/* worklet.js */
+</script>
+<script type="text/plain" id="engine">/* engine.wasm */</script>
+<script type="module">
+/* app.js */
+</script>
+</body>
+</html>

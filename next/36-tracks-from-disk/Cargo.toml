@@ -1,0 +1,42 @@
+[package]
+name = "tracks-from-disk"
+description = "Blueprint 36: two dozen long tracks played from the disk at once, built only from Signals & Sorcery crates. Jump anywhere and they come in together, to the frame, with a headless self-test."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+
+[lib]
+name = "tracks_from_disk"
+path = "src/lib.rs"
+
+[[bin]]
+name = "tracks-from-disk"
+path = "src/main.rs"
+
+# The self-test as a `cargo test` target, without the test harness: see tests/selftest.rs.
+[[test]]
+name = "selftest"
+path = "tests/selftest.rs"
+harness = false
+
+[dependencies]
+aethergate.workspace = true
+cantrips.workspace = true
+runecraft-core.workspace = true
+# The stream is not on crates.io, and it reads through the codec beside it. In a browser there are no files to open.
+scriptorium-codec = { git = "https://github.com/signalsandsorcery/scriptorium-audio-media", rev = "f2d5139b9c338bce6f1a287b4546b2123a31b673" }
+scriptorium-stream = { git = "https://github.com/signalsandsorcery/scriptorium-audio-media", rev = "f2d5139b9c338bce6f1a287b4546b2123a31b673", default-features = false }
+
+# What the command line and the self-test need. The browser version (web/) uses the library alone.
+[target.'cfg(not(target_family = "wasm"))'.dependencies]
+aethergate-cpal.workspace = true
+blueprint-testkit.workspace = true
+runecraft-rt.workspace = true
+scriptorium-stream = { git = "https://github.com/signalsandsorcery/scriptorium-audio-media", rev = "f2d5139b9c338bce6f1a287b4546b2123a31b673", features = ["fs"] }
+
+[lints]
+workspace = true

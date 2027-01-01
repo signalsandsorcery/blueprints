@@ -2,6 +2,7 @@
 //
 // The blueprint's own worklet.js extends it with two functions that give a message from the page to the engine and return
 // whether the engine took it: tap(engine, tap) for what is played by hand, and change(engine, message) for all else.
+// An engine whose steps are readings of what has sounded, as a meter's, also says so: see `ahead`.
 //
 // process() is the audio callback. Everything else happens in the constructor or in a message, between two callbacks.
 class EngineProcessor extends AudioWorkletProcessor {
@@ -26,6 +27,12 @@ class EngineProcessor extends AudioWorkletProcessor {
     this.right = new Float32Array(this.memory, output(1), this.block);
   }
 
+  // True for an engine that announces its steps ahead and announces them again after a change, as a sequencer does.
+  // False for one whose steps are readings of what has sounded: a change takes none of them back.
+  get ahead() {
+    return true;
+  }
+
   take(message) {
     const { engine } = this;
     let taken;
@@ -33,7 +40,7 @@ class EngineProcessor extends AudioWorkletProcessor {
     else {
       taken = this.change(engine, message);
       // Steps from this frame on that the page was told of are taken back. They are announced again.
-      this.port.postMessage({ from: this.lead + engine.light_frame() });
+      if (this.ahead) this.port.postMessage({ from: this.lead + engine.light_frame() });
     }
     if (!taken) this.port.postMessage({ refused: true });
   }

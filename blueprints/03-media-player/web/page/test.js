@@ -65,7 +65,7 @@ async function speed() {
 }
 
 const key = (name) => document.body.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: name }));
-const heardAt = () => +$('wave').ariaValueNow;
+const heardAt = () => Math.floor(seconds(+$('wave').ariaValueNow));
 const chosenRow = () => [...$('list').children].findIndex((row) => row.querySelector('[aria-current]'));
 async function until(what, ms = 4000) {
   const end = performance.now() + ms;
@@ -73,7 +73,7 @@ async function until(what, ms = 4000) {
   return Boolean(what());
 }
 function point(type, part) {
-  const box = canvas.getBoundingClientRect();
+  const box = $('wave').getBoundingClientRect();
   $('wave').dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, pointerType: 'mouse', clientX: box.left + part * box.width, clientY: box.top + 20 }));
 }
 
@@ -83,6 +83,10 @@ async function thePage() {
   await add([noise('one.wav', 4, 48000 * 20, 48000), noise('two.wav', 5, 44100 * 10, 44100), new File(['ID3 not a sound this player reads'], 'three.mp3')]);
   check('files are listed, and the demo makes way', $('list').children.length === 2 && $('name').textContent === 'one.wav', `${$('list').children.length} files, ${$('name').textContent}`);
   check('a file it cannot read is named', $('status').textContent.includes('three.mp3: not a WAV or AIFF file'), $('status').textContent);
+  const huge = hugeFile('huge.wav');
+  await add([huge]);
+  checkHuge(huge, $('status').textContent);
+  await checkDropped();
 
   key(' ');
   const plays = await until(() => moving);
@@ -132,7 +136,32 @@ async function thePage() {
   await until(() => moving);
   await sleep(200);
   check('of many quick presses the last one counts', chosenRow() === 1 && cued === current && here() > 5 * 44100 && here() < 6 * 44100, `${$('name').textContent} at ${$('time').textContent}`);
+
+  point('pointerdown', 0.2);
+  point('pointermove', 0.3);
+  $('list').querySelector('.file').click();
+  point('pointermove', 0.4);
+  point('pointerup', 0.4);
+  check('a file chosen during a drag ends the drag', !loop && $('loopOff').disabled && $('name').textContent === 'one.wav', $('stretch').textContent || 'no loop');
+  await until(() => moving);
   key(' ');
+  await until(() => !moving);
+}
+
+// The end of a file comes twice while the page is hidden. Without its help the engine knows only one file ahead.
+async function inTheBackground() {
+  await add([6, 7].map((seed) => noise(`short ${seed}.wav`, seed, 48000 * 2, 48000)));
+  await add([noise('last.wav', 8, 48000 * 20, 48000)]);
+  const [one, two, last] = list.slice(-3);
+  select(one, 0, true);
+  const ready = await until(() => next === two);
+  let went = false;
+  await inAnotherTab(async (hide) => {
+    hide();
+    went = await until(() => current === last && moving, 9000);
+  });
+  check('in another tab the list plays on, and the page follows', ready && went && playing, `${$('name').textContent} at ${$('time').textContent}`);
+  if (playing) key(' ');
   await until(() => !moving);
 }
 
@@ -145,4 +174,5 @@ async function checks() {
   await exactFrames(44100);
   await speed();
   await thePage();
+  await inTheBackground();
 }

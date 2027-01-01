@@ -28,11 +28,13 @@ header { display: flex; align-items: center; justify-content: space-between; gap
 h1 { margin: 0; font-size: 1.3rem; font-weight: 600; letter-spacing: -.01em; }
 
 .choice { display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--well); }
+/* Three rows of choices look alike, so each begins with what it chooses. */
+.choice::before { content: attr(aria-label); flex: none; align-self: center; padding: 0 8px 0 10px; color: var(--quiet); font-size: .85rem; }
 .choice button { padding: 6px 13px; min-height: 34px; border-radius: 7px; color: var(--quiet); font-weight: 500; white-space: nowrap; }
 .choice button:hover { color: var(--text); }
 .choice [aria-pressed=true] { background: #2b313a; color: var(--text); box-shadow: inset 0 1px #ffffff14; }
-.keys { margin-top: 16px; }
-.keys button { flex: 1; padding: 6px 0; font-size: 1.05rem; }
+.twelve { margin-top: 16px; }
+.twelve button { flex: 1; padding: 6px 0; font-size: 1.05rem; }
 
 .why { margin: 18px 0 14px; min-height: 1.45em; font-size: 1.08rem; line-height: 1.45; color: var(--quiet); }
 .why b { color: var(--text); font-weight: 600; margin-right: .2em; }
@@ -57,14 +59,14 @@ h1 { margin: 0; font-size: 1.3rem; font-weight: 600; letter-spacing: -.01em; }
 .chord.on :is(.roman, .function, .notes, .tag) { color: #14171b; }
 .chord.on::after { display: none; }
 
-.piano { position: relative; display: flex; height: 104px; margin: 14px 0 0; padding: 0; border-radius: 0 0 9px 9px; }
-.piano button { touch-action: manipulation; user-select: none; -webkit-user-select: none; display: flex; justify-content: center; align-items: end; padding-bottom: 6px; font-size: .8rem; font-weight: 500; }
-.piano .white { flex: 1; margin-right: 2px; border-radius: 0 0 6px 6px; background: #747d88; color: #14171b; }
-.piano .black { position: absolute; top: 0; width: 4.2%; height: 62%; margin-left: -2.2%; border-radius: 0 0 5px 5px; background: #0b0d10; color: #6b7480; box-shadow: 0 2px 4px #000a, 0 0 0 1px #0b0d10; }
-.piano .white.inside { background: #cfd5db; }
-.piano .black.inside { background: #2c333c; color: #cfd5db; }
-.piano button.on.on { background: oklch(.8 .1 var(--hue)); color: #14171b; }
-.piano button.struck.struck { background: var(--lamp); color: #14171b; }
+/* Glyphwork's keyboard: its own style, and here its place, its height and its colours. Only a key of the scale has a name. */
+#piano { height: 104px; margin-top: 14px; --key-min: 24px; }
+#piano b { padding-bottom: 6px; border-color: #0b0d10; font: 500 .8rem system-ui, sans-serif; background: #747d88; color: #14171b; }
+#piano b.black { background: #0b0d10; color: #cfd5db; }
+#piano b.marked { background: #cfd5db; }
+#piano b.black.marked { background: #2c333c; }
+#piano b.lit.lit { background: oklch(.8 .1 var(--hue)); color: #14171b; }
+#piano b.down.down { background: var(--lamp); color: #14171b; }
 
 .desk, .controls { display: flex; align-items: center; gap: 30px; }
 .desk { margin: 20px 0 14px; }
@@ -80,23 +82,24 @@ h1 { margin: 0; font-size: 1.3rem; font-weight: 600; letter-spacing: -.01em; }
 .play[aria-pressed=true] .halt { display: block; }
 .play[aria-pressed=true] { box-shadow: inset 0 1px #ffffff26, 0 0 0 1px #0a0c0e, 0 0 0 3px #ffb76566; }
 
-.dial { flex: 1; min-width: 0; display: grid; grid-template-columns: 1fr auto; align-items: baseline; }
+.dial { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 6px; align-items: baseline; }
 .dial label { color: var(--quiet); }
-.dial output { font-size: 1.3rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+.dial output { white-space: nowrap; font-size: 1.3rem; font-weight: 500; font-variant-numeric: tabular-nums; }
 .dial output small { font-size: .8rem; font-weight: 400; color: var(--quiet); }
 .dial input {
-  grid-column: 1 / -1; width: 100%; height: 28px; margin: 0; background: none; cursor: pointer;
+  width: 100%; height: 28px; margin: 0; background: none; cursor: pointer;
   appearance: none; -webkit-appearance: none; touch-action: pan-y;
 }
-.dial input::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, #aab4bf var(--at), #0c0e11 var(--at)); }
-.dial input::-moz-range-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, #aab4bf var(--at), #0c0e11 var(--at)); }
+.dial input::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, #aab4bf var(--fill), #0c0e11 var(--fill)); }
+.dial input::-moz-range-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, #aab4bf var(--fill), #0c0e11 var(--fill)); }
 .dial input::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 24px; margin-top: -10px; border: 0; border-radius: 4px; background: linear-gradient(90deg, #cfd6dd 5px, #22272e 5px 7px, #cfd6dd 7px); box-shadow: 0 2px 5px #000a; }
 .dial input::-moz-range-thumb { width: 12px; height: 24px; border: 0; border-radius: 4px; background: linear-gradient(90deg, #cfd6dd 5px, #22272e 5px 7px, #cfd6dd 7px); box-shadow: 0 2px 5px #000a; }
 
 
 .switches { display: flex; gap: 6px; }
 .switches button, .act { padding: 7px 13px; border-radius: 8px; border: 1px solid #343b45; color: var(--quiet); white-space: nowrap; }
-.switches button:hover, .act:hover { background: #262c34; }
+.switches button:hover, .act:hover:enabled { background: #262c34; }
+.act:disabled { opacity: .55; cursor: default; }
 .switches [aria-pressed=true] { color: var(--text); border-color: #5a6572; background: #262c34; }
 .act { color: var(--text); }
 
@@ -157,14 +160,14 @@ kbd { font: inherit; color: var(--text); padding: 1px 6px; border-radius: 4px; b
   .face.long b { font-size: .8rem; }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 720px), (max-width: 960px) and (max-height: 500px) and (orientation: landscape) {
   body { padding: 0; display: block; background: var(--panel); }
   .machine { border: 0; border-radius: 0; box-shadow: none; padding: 14px 12px max(14px, env(safe-area-inset-bottom)); }
   /* One row each that moves sideways. */
   .choice { width: 100%; overflow-x: auto; scrollbar-width: none; }
   .choice button { flex: 1 0 auto; padding: 6px 12px; min-height: 40px; }
-  .keys { margin-top: 8px; }
-  .keys button { min-width: 48px; }
+  .twelve { margin-top: 8px; }
+  .twelve button { min-width: 48px; }
   .why { margin: 14px 0 10px; min-height: 4.4em; font-size: 1rem; }
   .chords { grid-template-columns: repeat(4, 1fr); gap: 6px; }
   .chord { padding: 8px 8px 12px; }
@@ -175,9 +178,8 @@ kbd { font: inherit; color: var(--text); padding: 1px 6px; border-radius: 4px; b
   .face.long b { font-size: .85rem; }
   .chord .notes { display: none; }
   .chord .tag { margin-top: 0; font-size: .75rem; min-height: 3.9em; }
-  .piano { height: 84px; }
-  .piano button { font-size: .65rem; padding-bottom: 4px; }
-  .piano .white { margin-right: 1px; }
+  /* Keys that a finger can hit, so not all of them at once. */
+  #piano { height: 140px; --key-min: 44px; }
   /* The bars and Play: Play stays in reach at the bottom of the screen. */
   .desk { display: contents; }
   .controls { position: sticky; bottom: 0; z-index: 1; order: 1; display: grid; grid-template-columns: 60px 1fr 1fr; gap: 8px 16px; margin: 0 -12px; padding: 10px 12px max(10px, env(safe-area-inset-bottom)); background: var(--panel); border-top: 1px solid var(--edge); }
@@ -187,6 +189,9 @@ kbd { font: inherit; color: var(--text); padding: 1px 6px; border-radius: 4px; b
   .dial output { font-size: 1.1rem; }
   .switches button { flex: 1; padding: 8px 4px; }
   .bars { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  /* A phone enlarges the whole page for a field whose letters are smaller than 16 px. */
+  .bar select { width: calc(100% - 36px); margin-left: 2px; height: 36px; font-size: 16px; text-align: center; text-align-last: center; appearance: none; -webkit-appearance: none; }
+  .remove { width: 32px; height: 36px; bottom: 6px; right: 0; }
   footer { flex-wrap: wrap; gap: 8px; }
   #status { order: 1; flex: 1 0 100%; min-height: 1.4em; text-align: left; }
   footer .choice { flex: 1; }
@@ -197,7 +202,19 @@ kbd { font: inherit; color: var(--text); padding: 1px 6px; border-radius: 4px; b
   .made tr:first-child { display: none; }
   .made td { display: block; padding: 1px 0; border: 0; }
 }
+/* Higher for a finger, in the same room. */
+/* Not all twelve keys fit, nor all scales and examples. A row fades where it goes on, and its last choice has room to come out of that. */
+@media (max-width: 680px) { .twelve { padding-right: 40px; mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent); } }
+@media (max-width: 560px) { #scales, #examples { padding-right: 40px; mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent); } }
+@media (pointer: coarse) { .dial input { height: 44px; margin: -8px 0; } }
+@media (max-width: 380px) { .dial output small { display: none; } }
+/* On its side a phone has little height. */
+@media (min-width: 480px) and (max-width: 960px) and (max-height: 500px) and (orientation: landscape) {
+  .why { min-height: 0; margin: 8px 0; }
+  .controls { grid-template-columns: 48px 1fr 1fr; padding: 6px 12px max(6px, env(safe-area-inset-bottom)); }
+  .play { width: 48px; height: 48px; }
+}
 @media (forced-colors: active) {
-  .chord.on, .piano .on, .choice [aria-pressed=true], .switches [aria-pressed=true] { outline: 3px solid; }
+  .chord.on { outline: 3px solid; }
   .chord.good, .bar.sounding { outline: 2px dashed; }
 }

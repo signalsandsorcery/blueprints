@@ -1,0 +1,32 @@
+[package]
+name = "song-inspector-web"
+description = "Blueprint 21 in a web page: the song inspector as WebAssembly in a worker."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+default-run = "build-song-inspector-page"
+
+# `cdylib` is the WebAssembly module. `rlib` lets the tests call the same functions natively.
+[lib]
+name = "song_inspector_web"
+path = "src/lib.rs"
+crate-type = ["cdylib", "rlib"]
+
+# Builds the module and writes the page as one HTML file.
+[[bin]]
+name = "build-song-inspector-page"
+path = "src/bin/build-page.rs"
+
+[dependencies]
+song-inspector = { path = ".." }
+blueprint-web.workspace = true
+
+# The workspace's lints, but `deny` where it says `forbid`: Rust counts giving a function a fixed export name as
+# unsafe code, and JavaScript finds the functions by name. src/lib.rs allows it for that and has no `unsafe` block.
+[lints.rust]
+unsafe_code = "deny"
+missing_docs = "warn"

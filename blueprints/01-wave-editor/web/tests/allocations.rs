@@ -2,7 +2,7 @@
 //!
 //! No test harness (`harness = false`): nothing else runs while the count is watched.
 
-use blueprint_testkit::{AllocWatch, Report};
+use blueprint_testkit::{AllocWatch, Report, as_callback};
 use wave_editor_web as web;
 
 #[global_allocator]
@@ -47,8 +47,10 @@ fn main() {
             600 => web::stop(),
             _ => true,
         };
-        web::render(128);
-        while web::next_light() {}
+        as_callback(|| {
+            web::render(128);
+            while web::next_light() {}
+        });
     }
     report.check("a minute in blocks of 128 frames", watch.check_none());
     print!("{}", report.render());

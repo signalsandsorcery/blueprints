@@ -99,13 +99,13 @@ cargo run --release -p count-in-recorder -- --self-test
 Component: [`aethergate-cpal`](https://crates.io/crates/aethergate-cpal), Windows, macOS and Linux.
 
 Open the default input and the default output and give each its half. The input comes first, so it is already running when
-the first click sounds.
+the first click sounds. The app opens the microphone only for `--microphone`; without it, the same callback gets a
+[made-up input](../../crates/blueprint-testkit/src/made_up_input.rs) that sings.
 
 From [`src/main.rs`](src/main.rs):
 
 ```rust
-let input = host
-    .open(&OpenRequest::new(Direction::Input), Box::new(capture))
+host.open(&OpenRequest::new(Direction::Input), Box::new(capture))
 // …
 let output = host
     .open(&OpenRequest::new(Direction::Output), Box::new(player))
@@ -115,7 +115,7 @@ let output = host
 microphone. Nothing is written to disk yet:
 
 ```sh
-cargo run --release -p count-in-recorder
+cargo run --release -p count-in-recorder -- --microphone
 ```
 
 ## Step 5: bring the sound out, and never wait
@@ -168,7 +168,7 @@ let (peak, mean_square) =
 good level.
 
 ```sh
-cargo run --release -p count-in-recorder -- --count-in 1 --bars 4
+cargo run --release -p count-in-recorder -- --microphone --count-in 1 --bars 4
 ```
 
 ## Step 7: prove it is safe, and keep the take
@@ -199,7 +199,7 @@ let start = ((heard - in_line) / ns_in + f64::from(in_latency)).round();
 **Hear it.** Play or clap along. The file begins on the downbeat, so it fits under the clicks of step 2 at the same tempo:
 
 ```sh
-cargo run --release -p count-in-recorder -- --tempo 133.7 --out take.wav
+cargo run --release -p count-in-recorder -- --microphone --tempo 133.7 --out take.wav
 ```
 
 The report at the end says how it was lined up and how far that can be trusted.

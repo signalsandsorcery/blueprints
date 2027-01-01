@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#14171b">
+<meta name="description" content="Write a tune as a few lines of text and hear it as a song. A Rust engine running in this page.">
+<title>Song from text</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%2314171b'/%3E%3Cpath d='M3 5h6M3 8h10M3 11h4' stroke='%23ffb765' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+/* style.css */
+</style>
+</head>
+<body>
+<main class="machine">
+  <header>
+    <button class="play" id="play" aria-pressed="false" aria-label="Play">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="go" d="M8 5.2v13.6L19 12z"/><path class="halt" d="M7 7h10v10H7z"/></svg>
+    </button>
+    <h1>Song from text</h1>
+    <p id="status" role="status"></p>
+    <button class="save" id="save">Save .sasplay</button>
+  </header>
+  <section class="tools">
+    <div class="switches" id="tunes" role="group" aria-labelledby="tunesName"><span id="tunesName">Tune</span></div>
+    <div class="switches edit"><button id="undo">Undo</button><button id="redo">Redo</button><button id="over">Start over</button></div>
+  </section>
+  <section class="jump">
+    <div class="switches" id="scenes" role="group" aria-labelledby="scenesName"><span id="scenesName">Go to</span></div>
+    <div id="order"><span>Order</span><ol></ol></div>
+  </section>
+  <div class="desk">
+    <div>
+      <div class="editor">
+        <div id="numbers" aria-hidden="true"></div>
+        <div class="paper">
+          <div id="shown" aria-hidden="true"></div>
+          <textarea id="words" wrap="off" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" aria-label="The song as text" aria-describedby="mistake"></textarea>
+        </div>
+      </div>
+      <p id="mistake" role="status"></p>
+    </div>
+    <aside>
+      <h2>What you can write</h2>
+      <dl>
+        <dt>c2 &nbsp;eb3 &nbsp;f#4</dt><dd>a note; c4 is middle C</dd>
+        <dt>c3+eb3+g3</dt><dd>a chord</dd>
+        <dt>.</dt><dd>a rest</dd>
+        <dt>-</dt><dd>hold what sounds</dd>
+        <dt>|</dt><dd>the next bar; its steps share it evenly</dd>
+        <dt>k s c h o</dt><dd>kick, snare, clap, closed and open hat; k+h strikes two</dd>
+        <dt>track lead bell -4</dt><dd>a track, its sound and its decibels. Sounds: saw, square, soft, bell, and kit for drums</dd>
+        <dt>scene Verse 4 bars</dt><dd>a part of the song. A short line repeats until the scene is full</dd>
+        <dt>order Verse Chorus</dt><dd>how the song goes</dd>
+      </dl>
+    </aside>
+  </div>
+</main>
+<p class="hints"><span><kbd>Space</kbd> play and stop, outside the text</span> <span><kbd>Ctrl</kbd> or <kbd>⌘</kbd> and <kbd>Enter</kbd> play and stop, in the text</span> <span>Nothing leaves this page</span></p>
+<details class="made">
+<summary>How it is made</summary>
+<!-- the formula -->
+</details>
+<script type="text/plain" data-tune="Night drive">
+# Night drive: two scenes and an ending.
+tempo 104
+
+track bass  saw -3
+track keys  soft -2
+track lead  bell -4
+track drums kit -2
+
+scene Verse 4 bars
+bass   c2 . . c2 . . eb2 . | ab1 . . ab1 . . g1 .
+keys   c4+eb4+g4 - | ab3+c4+eb4 -
+drums  k h . h s h . h
+
+scene Chorus 4 bars
+bass   f1 . f1 f1 . f1 . f1 | g1 . g1 g1 . g1 . b1
+keys   f3+ab3+c4 - | g3+b3+d4 -
+lead   c5 . ab4 . f4 . g4 ab4 | g4 - . d5 - . b4 .
+drums  k h o . s+c h k h
+
+scene End 2 bars
+bass   c2 - - -
+keys   c4+eb4+g4 - - .
+lead   . g5 eb5 c5 | . . . .
+drums  k . . .  | .
+
+order Verse Chorus Verse Chorus End
+</script>
+<script type="text/plain" data-tune="Slow rain">
+# Slow rain: four chords, and drops above them.
+tempo 76
+
+track pad   soft -3
+track drops bell -5
+track low   saw -8
+
+scene Drizzle 4 bars
+pad    e3+g3+b3 - | c3+e3+g3 - | g3+b3+d4 - | d3+f#3+a3 -
+drops  e5 . . b4 . . g4 . | . . c5 . e5 . . . | d5 . . b4 . . g4 . | . . a4 . f#4 . . .
+
+scene Pour 4 bars
+pad    e3+g3+b3 - | c3+e3+g3 - | g3+b3+d4 - | d3+f#3+a3 -
+low    e2 . e2 . | c2 . c2 . | g2 . g2 . | d2 . d2 f#2
+drops  e5 b4 g5 b4 e5 b4 g4 b4 | e5 c5 g5 c5 e5 c5 g4 c5 | d5 b4 g5 b4 d5 b4 g4 b4 | d5 a4 f#5 a4 d5 a4 f#4 a4
+
+scene Clear 2 bars
+pad    e3+g3+b3+e4 - - .
+drops  . . b5 . | g5 . e5 .
+
+order Drizzle Pour Drizzle Pour Clear
+</script>
+<script type="text/plain" data-tune="Toy parade">
+# Toy parade: a march for a small band.
+tempo 132
+
+track tuba  saw -4
+track flute square -9
+track bells bell -6
+track drums kit -3
+
+scene March 4 bars
+tuba   c2 . g1 . | f1 . c2 . | g1 . d2 . | c2 g1 c2 .
+drums  k h s h | k h s h | k h s h | k s s+h s
+
+scene Tune 4 bars
+tuba   c2 . g1 . | f1 . c2 . | g1 . d2 . | c2 g1 c2 .
+flute  c4 e4 g4 e4 | f4 a4 c5 a4 | g4 f4 d4 b3 | c4 e4 c4 .
+drums  k h s h k h s h
+
+scene Trio 4 bars
+tuba   a1 . e2 . | f1 . c2 . | g1 . d2 . | c2 . g1 b1
+bells  c5 - e5 a5 | a5 - f5 c5 | b4 - d5 g5 | e5 - - .
+drums  k . h h s . h .
+
+order March Tune Trio Tune March
+</script>
+<script type="text/plain" id="worklet">
+/* worklet.js */
+</script>
+<script type="text/plain" id="engine">/* engine.wasm */</script>
+<script type="module">
+/* app.js */
+</script>
+</body>
+</html>

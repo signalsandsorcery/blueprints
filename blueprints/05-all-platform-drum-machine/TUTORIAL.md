@@ -73,12 +73,12 @@ TempoMap::new(
 )
 ```
 
-**Hear it.** The same bar twice as fast, and in 7/8:
+**Hear it.** The same bar twice as fast, and a bar of 3/4:
 
 ```sh
 cargo run --release -p all-platform-drum-machine -- --tempo 60
 cargo run --release -p all-platform-drum-machine -- --tempo 120
-cargo run --release -p all-platform-drum-machine -- --meter 7/8
+cargo run --release -p all-platform-drum-machine -- --meter 3/4
 ```
 
 ## Step 3: the bar repeats
@@ -259,10 +259,12 @@ while let Some(done) = by_hand.pop() {
 }
 ```
 
-**Hear it.** Type `shuffle snare`, `shuffle`, `undo` or `kit electronic` while it plays:
+A style is nothing new to the engine: it is a pattern from step 2 and eight numbers, sent one after the other.
+
+**Hear it.** Type `shuffle snare`, `shuffle`, `undo`, `kit electronic` or `style house` while it plays:
 
 ```sh
-cargo run --release -p all-platform-drum-machine -- --kit hiphop
+cargo run --release -p all-platform-drum-machine -- --style hiphop
 ```
 
 ## Step 9: the same engine in a web page
@@ -280,21 +282,53 @@ let (process, ready) = engine::deferred(Settings::default());
 let runner = WebRunner::new(process, sample_rate, 2, MAX_FRAMES);
 ```
 
-A handful of exported functions is all that JavaScript needs.
+A handful of exported functions is all that JavaScript needs. This is what `render` does, which the worklet calls for each block.
 
 From [`web/src/lib.rs`](web/src/lib.rs):
 
 ```rust
-pub extern "C" fn render(frames: usize) {
-    with(|m| {
-        // Sending events fails only on a pattern the engine has already refused in `apply`.
-        let _ = m.control.pump();
-        m.runner.render_quantum(frames);
-    });
-}
+// Sending events fails only on a pattern the engine has already refused in `apply`.
+let _ = self.control.pump();
+self.runner.render_quantum(frames);
 ```
 
-**Hear it.** This writes one HTML file and prints where. Open it, press Play, and press the crossed arrows beside a drum:
+**The grid is [Glyphwork](https://github.com/signalsandsorcery/glyphwork-audio-ui)'s,** our controls for audio pages. It is
+tapped, drawn over with one stroke, or worked with the arrows and Enter. The page gets the drum, the step and what the step is
+now, and adds what is its own: the two buttons before each row, one Undo for a whole stroke, and Space and the digits, which
+stay Play and the drums.
+
+From [`web/page/app.js`](web/page/app.js):
+
+```js
+board = Glyphwork.bindSteps($('grid'), {
+  rows: PADS.map(([name], pad) => ({ name, head: [shuffles[pad], pads[pad]] })),
+  ...METERS[pattern.meter],
+  levels: VALUES,
+  spaceAndDigits: false,
+  onStroke: (phase) => {
+    if (phase === 'start') stroke = {};
+    else drawn();
+  },
+  onChange: (pad, step, value) => change(() => { pattern.steps[pad][step] = value; }, stroke),
+});
+```
+
+`board.light(step)` puts the light on the step that is heard. For eight rows of sixteen that call took 3 to 4 µs in Chrome and
+in WebKit on an Apple laptop, without the browser's own drawing.
+
+**Save** makes a file on the page. The module is there a second time, with nobody waiting for its sound, so it renders as fast as
+it can, a piece at a time. `scriptorium-codec` makes the bytes. It leaves out whole bars at first, for more than four seconds. So a cymbal
+that rings on over the last bar is there in the first one, and the file goes round.
+
+From [`web/src/lib.rs`](web/src/lib.rs):
+
+```rust
+let before = u64::from(BEFORE * rate).div_ceil(bar) * bar;
+let (skip, frames) = (started.effective + before, u64::from(bars) * bar);
+```
+
+**Hear it.** This writes one HTML file and prints where. Open it, press Play, draw along a row, and press the crossed arrows
+beside a drum:
 
 ```sh
 cargo run --release -p drum-machine-web

@@ -1,9 +1,9 @@
-//! The worklet's callback allocates nothing.
+//! The worklet's callback asks for no memory and frees none.
 //!
 //! `runecraft-rt`'s guarded allocator does not build for the browser, so this runs the same exported functions
 //! natively, in the order `worklet.js` calls them, and counts there. No test harness: nothing else may be running.
 
-use blueprint_testkit::{AllocWatch, Report};
+use blueprint_testkit::{AllocWatch, Report, as_callback};
 use music_theory_web as web;
 
 #[global_allocator]
@@ -28,10 +28,12 @@ fn main() {
         if block % 100 == 0 {
             web::press_key(60);
         }
-        web::render(128);
-        while web::next_light() {
-            lights += 1;
-        }
+        as_callback(|| {
+            web::render(128);
+            while web::next_light() {
+                lights += 1;
+            }
+        });
     }
     report.check("a minute in blocks of 128 frames", watch.check_none());
     // The bars are 4/4, 3/4, 5/4, 6/8, 7/8, 4/4, 3/4 and 5/4: 37 beats, as long as 30.5 quarter notes. A minute has 180.

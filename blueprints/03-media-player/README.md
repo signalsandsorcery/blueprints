@@ -19,11 +19,11 @@ player. Every component is a Rust crate that you can use in your own app.
 
 | Component | It gives | What it does here | Where |
 | --- | --- | --- | --- |
-| [`cantrips`](https://crates.io/crates/cantrips) 0.5.0 ([source](https://github.com/signalsandsorcery/cantrips-audio-dsp)) | Sampler, loudness meter | Plays a file as one long note from any frame, fades one place into another, converts the sample rate, and measures how loud a file is. | [`src/engine.rs`](src/engine.rs) |
-| [`scriptorium-codec`](https://crates.io/crates/scriptorium-codec) 0.1.0 ([source](https://github.com/signalsandsorcery/scriptorium-audio-media)) | Audio files | Reads WAV and AIFF a quarter of a second at a time, so that a page can draw in between. | [`src/track.rs`](src/track.rs) |
-| [`aethergate`](https://crates.io/crates/aethergate) 0.1.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | The audio callback | Is the one interface the engine is written for. It also runs the engine with no device, for WAV files and tests. | [`src/engine.rs`](src/engine.rs) |
-| [`aethergate-cpal`](https://crates.io/crates/aethergate-cpal) 0.1.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | Loudspeakers on a computer | Plays the engine on Windows, macOS and Linux. | [`src/main.rs`](src/main.rs) |
-| [`aethergate-web`](https://crates.io/crates/aethergate-web) 0.1.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | Loudspeakers in a browser | Plays the same engine in a web page. | [`web/src/lib.rs`](web/src/lib.rs) |
+| [`cantrips`](https://crates.io/crates/cantrips) 0.6.0 ([source](https://github.com/signalsandsorcery/cantrips-audio-dsp)) | Sampler, loudness meter | Plays a file as one long note from any frame, fades one place into another, converts the sample rate, and measures how loud a file is. | [`src/engine.rs`](src/engine.rs) |
+| [`scriptorium-codec`](https://crates.io/crates/scriptorium-codec) 0.3.0 ([source](https://github.com/signalsandsorcery/scriptorium-audio-media)) | Audio files | Reads WAV and AIFF a quarter of a second at a time, so that a page can draw in between. | [`src/track.rs`](src/track.rs) |
+| [`aethergate`](https://crates.io/crates/aethergate) 0.2.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | The audio callback | Is the one interface the engine is written for. It also runs the engine with no device, for WAV files and tests. | [`src/engine.rs`](src/engine.rs) |
+| [`aethergate-cpal`](https://crates.io/crates/aethergate-cpal) 0.2.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | Loudspeakers on a computer | Plays the engine on Windows, macOS and Linux. | [`src/main.rs`](src/main.rs) |
+| [`aethergate-web`](https://crates.io/crates/aethergate-web) 0.2.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | Loudspeakers in a browser | Plays the same engine in a web page. | [`web/src/lib.rs`](web/src/lib.rs) |
 | [`runecraft-core`](https://crates.io/crates/runecraft-core) 0.4.1 ([source](https://github.com/signalsandsorcery/runecraft-audio-core)) | A queue with no lock | Carries your orders and whole files to the audio thread, and back what plays from where. | [`src/engine.rs`](src/engine.rs) |
 | [`runecraft-rt`](https://crates.io/crates/runecraft-rt) 0.4.1 ([source](https://github.com/signalsandsorcery/runecraft-audio-core)) | A guard for the audio thread | Stops the program if the audio callback ever asks for memory. | [`src/main.rs`](src/main.rs) |
 
@@ -50,6 +50,8 @@ cargo run --release -p media-player -- --render all.wav one.wav two.wav   # no a
 cargo run --release -p media-player -- --self-test           # no audio device needed
 ```
 
+A file that is there already is left alone; `--replace` writes over it.
+
 While it plays, type a letter and Enter: `p` pauses, `n` and `b` go to the next file and the one before, `s 83.5` goes to a
 second, `l 10 14.2` repeats a stretch, `l` ends that, `q` quits.
 
@@ -64,7 +66,7 @@ rustup target add wasm32-unknown-unknown        # once
 cargo run --release -p media-player-web         # writes web/dist/media-player.html
 ```
 
-The result is one HTML file of about 410 KB with everything in it. Put it on any web host that serves `https`, or
+The result is one HTML file of about 430 KB with everything in it. Put it on any web host that serves `https`, or
 double-click it. It loads nothing from anywhere and sends nothing.
 
 - Press Play, or open your own files. You can also drop them anywhere on the page.
@@ -104,6 +106,7 @@ measures what the worklet put out; the loudspeaker stays silent.
 | No gap | Two files of noise, at 48 and 44.1 kHz: the output is both, bit for bit. One frame of silence between them would show. |
 | Exact jumps | After the 5 ms fade the output is the file from the frame asked for, bit for bit. Three rounds of a loop the same. |
 | The page | Opening files, one it cannot read, Space, the arrows, a press and a drag on the wave, the change to the next file, the end of the list, many presses at once. |
+| In another tab | While the page is hidden, two files end and the third plays. The page has followed. |
 | After a lock | If the browser stops the sound, the page shows it, and one press goes on from there. |
 | Speed | A file whose rate must be converted takes 0.3 to 0.6 % of one core, measured over a minute of it on an Apple laptop. |
 
@@ -146,6 +149,10 @@ side frees the track later, once its handle is the last.
 exits 0 only if all pass. `cargo test` runs it too. The files are noise, in which every frame differs from every other, so a
 sample says which frame of which file it is.
 
+**Its role among the blueprints:** this one tests the join between two files. One ends and the next begins inside one block of the
+audio device, at the same or another sample rate, and not a frame may be missing. No other blueprint tests that. **The
+deliberate break** is in the second scenario: one frame of silence at the cut has to be noticed.
+
 | Scenario | What it proves |
 | --- | --- |
 | No gap | Two files in blocks of 128, 256 and ragged sizes: the output is both, bit for bit, on both channels, and then silence. |
@@ -177,6 +184,7 @@ What this app needed and does not have. The first part is for the crates' owners
 
 | Limit | Why |
 | --- | --- |
+| In the page a file can have at most 1 GiB. | The page asks for the size first, so a larger file is never read. |
 | Of files with more than two channels, the first two are played. | They are the front left and right. A true mixdown needs the file's channel layout. |
 | The list is not kept when the page is closed. | A page may not open files again by itself. |
 

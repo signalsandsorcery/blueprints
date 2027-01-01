@@ -3,7 +3,7 @@
 
 #![forbid(unsafe_code)]
 
-use std::io::BufRead;
+use std::io::{BufRead, Write};
 use std::sync::mpsc;
 use std::time::Duration;
 
@@ -35,11 +35,13 @@ OPTIONS
                        (default 1,5,6,4; meters 4/4 3/4 5/4 6/8 7/8)
   --tempo <bpm>        40 to 240 quarter notes a minute (default 100)
   --rounds <n>         how often --render plays the bars (default 2)
+  --replace            write over a file that is there already
 ";
 
 struct Args {
     help: bool,
     self_test: bool,
+    replace: bool,
     play: bool,
     render: Option<String>,
     rounds: u64,
@@ -50,6 +52,7 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
     let mut out = Args {
         help: false,
         self_test: false,
+        replace: false,
         play: false,
         render: None,
         rounds: 2,
@@ -61,6 +64,7 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
         match arg.as_str() {
             "--help" | "-h" => out.help = true,
             "--self-test" => out.self_test = true,
+            "--replace" => out.replace = true,
             "--play" => out.play = true,
             "--sevenths" => out.song.sevenths = true,
             "--render" => out.render = Some(value()?),
@@ -161,25 +165,27 @@ fn print_key(song: &Song) {
 }
 
 fn main() {
-    let done = parse_args(std::env::args().skip(1)).and_then(|args| {
-        if args.help {
-            print!("{HELP}");
-            return Ok(0);
-        }
-        if args.self_test {
-            let report = selftest::run();
-            print!("{}", report.render());
-            return Ok(report.exit_code());
-        }
-        if let Some(path) = &args.render {
-            return render(&args, path).map(|()| 0);
-        }
-        print_key(&args.song);
-        if args.play {
-            play(&args.song)?;
-        }
-        Ok(0)
-    });
+    let done = blueprint_testkit::args()
+        .and_then(parse_args)
+        .and_then(|args| {
+            if args.help {
+                print!("{HELP}");
+                return Ok(0);
+            }
+            if args.self_test {
+                let report = selftest::run();
+                print!("{}", report.render());
+                return Ok(report.exit_code());
+            }
+            if let Some(path) = &args.render {
+                return render(&args, path).map(|()| 0);
+            }
+            print_key(&args.song);
+            if args.play {
+                play(&args.song)?;
+            }
+            Ok(0)
+        });
     std::process::exit(done.unwrap_or_else(|error| {
         eprintln!("{error}");
         1
@@ -218,7 +224,7 @@ fn render(args: &Args, path: &str) -> Result<(), String> {
         scriptorium_codec::SampleFormat::I24,
     )
     .map_err(|e| format!("could not encode the WAV: {e:?}"))?;
-    std::fs::write(path, bytes).map_err(|e| format!("could not write {path}: {e}"))?;
+    blueprint_testkit::save(path, args.replace, |file| file.write_all(&bytes))?;
     let stats = control.stats();
     println!(
         "{path}: {} notes, {:.1} s, limiter up to {:.1} dB",

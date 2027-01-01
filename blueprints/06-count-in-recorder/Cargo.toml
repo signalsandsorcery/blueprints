@@ -26,7 +26,7 @@ harness = false
 [dependencies]
 aethergate.workspace = true
 aethergate-cpal.workspace = true
-blueprint-testkit.workspace = true
+blueprint-testkit = { workspace = true, features = ["made-up-input"] }
 cantrips.workspace = true
 orrery-time.workspace = true
 runecraft-core.workspace = true

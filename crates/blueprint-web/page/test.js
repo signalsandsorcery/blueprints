@@ -64,6 +64,18 @@ function difference(samples, hits) {
   return rest.reduce((most, x) => Math.max(most, Math.abs(x)), 0);
 }
 
+// How much sound has been heard, in seconds, by the clock that a page goes by. It can differ from the page's own
+// time. What a page shows is right if it follows the sound, so a check of that goes by this too. soundRate() gives the end of
+// a sentence for the log when the two are not the same.
+const soundTime = () => heardFrame(live) / live.context.sampleRate;
+function soundRate() {
+  const [sound, clock] = [soundTime(), performance.now()];
+  return () => {
+    const rate = (soundTime() - sound) / ((performance.now() - clock) / 1000);
+    return Math.abs(rate - 1) < 0.03 ? '' : `; here ${rate.toFixed(2)} seconds of sound are heard in a second`;
+  };
+}
+
 // Notes the context's frame of every sound that follows 5 ms of silence.
 const EARS = `registerProcessor('ears', class extends AudioWorkletProcessor {
   silent = 1e9;
@@ -81,6 +93,15 @@ const EARS = `registerProcessor('ears', class extends AudioWorkletProcessor {
 // `play()` lets some seconds pass, with changes if it likes, in which at least
 // `least` steps are heard.
 async function lightAndSound(steps, least, litStep, play) {
+  // A context at its start, as a browser shows it for some pictures: it counts, and knows nothing of its loudspeaker yet.
+  const kept = readings;
+  readings = [];
+  const starting = { currentTime: 0.7, sampleRate: 48000, outputLatency: 0, baseLatency: 0.005, getOutputTimestamp: () => ({ contextTime: 0, performanceTime: 0 }) };
+  const early = heardFrame({ context: starting });
+  const late = heardFrame({ context: { ...starting, currentTime: 4 } });
+  readings = kept;
+  check('no light before the browser knows its loudspeaker, unless it never does', early < 0 && late > 0, `frame ${early}, and after four seconds ${late.toFixed(0)}`);
+
   const { context, node, volume } = await open();
   // This leaves the engine unconnected for a moment, which must not shift the light.
   volume.disconnect();
@@ -114,14 +135,18 @@ async function lightAndSound(steps, least, litStep, play) {
 
   // The two clocks run at one speed, so the middle of all the readings is what was heard when. The page cannot know
   // that while it plays, and this does not use the page's estimate.
-  const clock = seen.map((s) => s.clock).sort((a, b) => a - b)[seen.length >> 1];
+  const clocks = seen.map((s) => s.clock).filter((one) => one !== undefined).sort((a, b) => a - b);
+  const clock = clocks[clocks.length >> 1];
   for (const s of seen) s.heard = (clock + s.now / 1000) * context.sampleRate;
-  // The nth sound is step n. The limit: never ahead, and behind by at most the time between two pictures, because a
-  // page can change only then, and 10 ms for the page's careful reading of the clock.
+  // The nth sound is step n. The limit: behind by at most the time between two pictures, because a page can change only
+  // then, and 10 ms for the page's careful reading of the clock. Ahead by at most 6 ms, a third of a picture: just after its
+  // start a browser can leave out what its device takes at once, 256 frames here, and the sound is later by that than the
+  // engine has said.
   const picture = seen.length > 1 ? (seen.at(-1).heard - seen[0].heard) / (seen.length - 1) : 0;
   const ms = (frames) => (frames * 1000) / context.sampleRate;
   let wrong = 0;
   let behind = 0;
+  let ahead = 0;
   const moved = new Set();
   for (const { heard, step } of seen) {
     const at = onsets.findLastIndex((frame) => frame <= heard);
@@ -129,6 +154,8 @@ async function lightAndSound(steps, least, litStep, play) {
       if (at >= 0 && !moved.has(at)) { moved.add(at); behind = Math.max(behind, heard - onsets[at]); }
     } else if (at >= 0 && step === (at ? (at - 1) % steps : -1) && ms(heard - onsets[at]) <= ms(picture) + 10) {
       behind = Math.max(behind, heard - onsets[at]);
+    } else if (step === (at + 1) % steps && ms(onsets[at + 1] - heard) <= 6) {
+      ahead = Math.max(ahead, onsets[at + 1] - heard);
     } else {
       wrong += 1;
       const off = [heard - onsets[at], heard - onsets[at + 1]].map((f) => ms(f).toFixed(1));
@@ -136,9 +163,138 @@ async function lightAndSound(steps, least, litStep, play) {
     }
   }
   check('the light is on the step that is heard', wrong === 0 && moved.size >= least && ms(behind) <= ms(picture) + 10,
-    `${seen.length} pictures, ${moved.size} steps, ${wrong} wrong; the light is at most ${ms(behind).toFixed(0)} ms behind the sound, a picture is ${ms(picture).toFixed(0)} ms`);
+    `${seen.length} pictures, ${moved.size} steps, ${wrong} wrong; the light is at most ${ms(behind).toFixed(0)} ms behind the sound and ${ms(ahead).toFixed(0)} ms ahead, a picture is ${ms(picture).toFixed(0)} ms`);
   const reported = (context.outputLatency ?? 0) * 1000;
   results.append(`      the browser reports ${reported.toFixed(0)} ms from the engine to the loudspeaker\n`);
+}
+
+// Another tab comes to the front while `work` runs: after its hide() the page is hidden, and all the while it gets no
+// pictures.
+async function inAnotherTab(work) {
+  const picture = window.requestAnimationFrame;
+  const waiting = [];
+  const turned = () => document.dispatchEvent(new Event('visibilitychange'));
+  window.requestAnimationFrame = (draw) => waiting.push(draw);
+  try {
+    await work(() => {
+      Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+      turned();
+    });
+  } finally {
+    delete document.hidden;
+    window.requestAnimationFrame = picture;
+    turned();
+    for (const draw of waiting) requestAnimationFrame(draw);
+  }
+}
+
+// The browser stops the sound while somebody looks at the page. It comes back when it is asked for. Where it does not, the page says so
+// as long as that lasts.
+async function heldBackAndBack() {
+  if (!playing) $('play').click();
+  const { context: mine } = await open();
+  const until = async (what) => { for (let n = 0; n < 150 && !what(); n++) await new Promise((done) => setTimeout(done, 20)); return what(); };
+  await until(() => mine.state === 'running' && mine.currentTime > 0.2);
+  await mine.suspend();
+  check('a sound that the browser stopped is asked for again', await until(() => mine.state === 'running') && playing, mine.state);
+  mine.resume = async () => {};
+  await mine.suspend();
+  const told = await until(() => /holds the sound back/.test($('status').textContent));
+  check('and if it does not come, the page says why nothing is heard', told && live?.context === mine, $('status').textContent);
+  delete mine.resume;
+  await mine.resume();
+  check('it goes on where it was, and the words go', await until(() => mine.state === 'running' && !/holds the sound/.test($('status').textContent)) && live.context === mine, mine.state);
+  $('play').click();
+}
+
+// `change()` changes something just before the page is hidden, and `is(message)` says whether a message tells of it.
+async function aChangeBeforeHiding(change, is) {
+  const { node: { port } } = await open();
+  const sent = [];
+  port.postMessage = (...message) => {
+    sent.push(message[0]);
+    MessagePort.prototype.postMessage.apply(port, message);
+  };
+  let told;
+  await inAnotherTab((hide) => {
+    change();
+    hide();
+    told = sent.some(is);
+  });
+  delete port.postMessage;
+  check('a change made just before another tab comes to the front is heard', told, `${sent.length} messages`);
+}
+
+// Play and then Stop while the sound is still starting. Between two messages of a page the engine can render, and here it
+// always does: each message waits 25 ms after the one before. What is listened to is the engine, or `behind` the volume, for
+// a page whose Stop is there.
+async function stopWhileItStarts(play = () => $('play').click(), stop = play, behind = false) {
+  const real = engineIn;
+  let ear;
+  let loaded;
+  let told; // what the engine was sent, by name. `tend` comes by the clock and says nothing of a press
+  engineIn = async (sound, messages) => {
+    const node = await real(sound, messages);
+    ear = new AnalyserNode(sound, { fftSize: 32768 });
+    node.connect(ear).connect(new GainNode(sound, { gain: 0 })).connect(sound.destination);
+    let before = Promise.resolve();
+    told = [];
+    node.port.postMessage = (...message) => {
+      if (!message[0].tend) told.push(Object.keys(message[0]).join());
+      // One after the other, because two timers may end in the wrong order.
+      before = before.then(async () => {
+        if (!message[1]?.length) await sleep(25);
+        MessagePort.prototype.postMessage.apply(node.port, message);
+      });
+    };
+    loaded?.();
+    return node;
+  };
+  const listen = async () => {
+    const { node, volume } = await open();
+    volume.disconnect();
+    if (!behind) return;
+    node.disconnect(ear);
+    volume.connect(ear);
+  };
+  const wave = new Float32Array(32768);
+  const loudest = async (ms, enough = Infinity) => {
+    let most = 0;
+    for (const end = performance.now() + ms; performance.now() < end && most < enough; await sleep(50)) {
+      ear.getFloatTimeDomainData(wave);
+      most = wave.reduce((so, x) => Math.max(so, Math.abs(x)), most);
+    }
+    return most;
+  };
+  const found = [];
+  for (const when of ['at once', 'when the engine is loaded']) {
+    if (live) letGo();
+    loaded = when === 'at once' ? undefined : stop;
+    play();
+    if (!loaded) stop();
+    await listen();
+    found.push({ when, level: await loudest(1000), playing });
+  }
+  check('Stop while the sound still starts: nothing is heard', found.every((one) => one.level === 0 && !one.playing),
+    found.map((one) => `${one.when}: level ${one.level.toFixed(4)}${one.playing ? ', and it plays' : ''}`).join('; '));
+  loaded = undefined;
+  const heard = async (...presses) => {
+    if (live) letGo();
+    for (const press of presses) press();
+    await listen();
+    const level = await loudest(6000, 0.001);
+    const all = [...told];
+    stop();
+    return { level, all };
+  };
+  const one = await heard(play);
+  check('and without the Stop it is heard', one.level >= 0.001, `level ${one.level.toFixed(4)}`);
+  const three = await heard(play, stop, play);
+  check('Play, Stop and Play while it starts is one Play', three.level >= 0.001 && three.all.join(' ') === one.all.join(' '),
+    `level ${three.level.toFixed(4)}; told: ${three.all.join(' ')}${three.all.join(' ') === one.all.join(' ') ? '' : `, and by one press: ${one.all.join(' ')}`}`);
+  engineIn = real;
+  await sleep(700);
+  if (live) letGo();
 }
 
 // What a locked phone leaves behind: a context that stands still and will not go on.
@@ -146,8 +302,8 @@ async function afterALock() {
   const { context: stuck } = await open();
   $('play').click();
   await sleep(300);
+  stuck.resume = () => new Promise(() => {}); // first of all: the page asks as soon as the sound stops
   await stuck.suspend();
-  stuck.resume = () => new Promise(() => {});
   document.dispatchEvent(new Event('visibilitychange'));
   await sleep(600);
   check('after a lock the page shows that it stopped', !playing && lit === -1, `playing ${playing}, light ${lit}`);

@@ -24,8 +24,7 @@ already taken.
 
 ## The files
 
-Numbers 1, 2 and 3 of every drum are the kits Acoustic, Electronic and Hip hop. The prompts of the later files name
-other styles too.
+Numbers 1, 2 and 3 of every drum are the kits Acoustic, Electronic and Trap. The prompts name other styles too.
 
 | File | In the pack | Its prompt |
 | --- | --- | --- |

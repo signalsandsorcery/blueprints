@@ -1,0 +1,42 @@
+[package]
+name = "unbreakable-sketchpad"
+description = "Blueprint 18: tap in a tune, pull the plug, open it again: the tune is there. Built from Signals & Sorcery crates. With a headless self-test."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+
+[lib]
+name = "unbreakable_sketchpad"
+path = "src/lib.rs"
+
+[[bin]]
+name = "unbreakable-sketchpad"
+path = "src/main.rs"
+
+# The self-test as a `cargo test` target, without the test harness: see tests/selftest.rs.
+[[test]]
+name = "selftest"
+path = "tests/selftest.rs"
+harness = false
+
+[dependencies]
+aethergate.workspace = true
+cantrips.workspace = true
+runecraft-core.workspace = true
+# Without its default features there is no real disk in it, only the rules and the simulated one. That builds everywhere.
+tapestry-store.workspace = true
+
+# What the command line and the self-test need. A browser version uses the library alone.
+[target.'cfg(not(target_family = "wasm"))'.dependencies]
+aethergate-cpal.workspace = true
+blueprint-testkit.workspace = true
+runecraft-rt.workspace = true
+scriptorium-codec.workspace = true
+tapestry-store = { workspace = true, features = ["real-io"] }
+
+[lints]
+workspace = true

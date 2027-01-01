@@ -137,7 +137,10 @@ From [`src/engine.rs`](src/engine.rs):
 
 ```rust
 self.held.retain(|held| Arc::strong_count(held) > 1);
-self.held.push(edit);
+// One handle to each is enough, also of one that is shown again.
+if !self.held.iter().any(|held| Arc::ptr_eq(held, &edit)) {
+    self.held.push(edit);
+}
 ```
 
 **Hear it.** Half a second in a loop, without a click where it turns. Stop it with Ctrl+C:

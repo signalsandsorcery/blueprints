@@ -281,6 +281,20 @@ From [`web/src/lib.rs`](web/src/lib.rs):
 let text = theory::describe(&key(pitch, scale), sevenths);
 ```
 
+**The piano is [Glyphwork](https://github.com/signalsandsorcery/glyphwork-audio-ui)'s,** our controls for audio pages. It
+knows which key a finger is on. What a key is called is the scale's business, so the page writes the names on the keys:
+
+From [`web/page/app.js`](web/page/app.js):
+
+```js
+const at = key.pitches.indexOf(number % 12);
+piano.mark(number, at >= 0);
+piano.label(number, at >= 0 ? key.scale[at] : '');
+```
+
+The same black key is D♭ in one scale and C♯ in another. Who does not see the page moves over the keys with the arrows, and
+the screen reader says the name that is written: "D flat 4, in the scale".
+
 **Hear it.** This writes one HTML file and prints where. Open it, press a chord, then one that is outlined:
 
 ```sh

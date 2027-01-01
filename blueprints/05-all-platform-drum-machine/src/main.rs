@@ -18,7 +18,8 @@ use drum_machine::engine::{self, Control, Settings};
 use drum_machine::kit::{KITS, PAD_INFO, Sounds, kit_named, pad_named};
 use drum_machine::pattern::{MAX_STEPS, Meter, Pattern, Step};
 use drum_machine::selftest;
-use drum_machine::shuffle::Shuffle;
+use drum_machine::shuffle::{Shuffle, Undo};
+use drum_machine::style::{STYLES, Style, style_named};
 
 /// Every allocation in this program goes through `runecraft-rt`'s guarded allocator. If the audio callback ever
 /// allocates or frees, the program stops at once and says so, in debug and release builds alike. That is what makes
@@ -36,26 +37,31 @@ USAGE
   drum-machine --self-test            run the headless checks; exit 0 if all pass
 
 OPTIONS
-  --tempo <bpm>        30 to 300 (default 120)
+  --style <name>       rock, house, hiphop, swing, waltz or ballad: a beat, its tempo
+                       and swing, and a kit. The other options then change parts of it
+  --tempo <bpm>        30 to 300 quarter notes a minute, in every meter (default 120)
   --swing <percent>    50 to 75; 50 is straight (default 50)
-  --meter <4/4|7/8>    (default 4/4)
-  --kit <name>         acoustic, electronic, hiphop or synth (default acoustic)
+  --meter <name>       4/4, 3/4 or 6/8 (default 4/4)
+  --kit <name>         acoustic, electronic, trap or synth: only the sounds
+                       (default acoustic)
   --bars <n>           bars to render with --render (default 4)
   --rate <hz>          sample rate for --render (default 48000)
+  --replace            write over a file that is there already
 
 COMMANDS WHILE PLAYING
   play, stop           start and stop the bar
   tempo 96.5           change the tempo
   swing 62             change the swing
-  meter 7/8            change the meter (the bar starts again)
+  meter 3/4            change the meter (the bar starts again)
   kick 5               toggle a step: off, hit, accent, off (steps count from 1)
   kick 5 X             set a step: X accent, x hit, . off
   hat x.x.x.x.x.x.x.x. set a pad's whole row
   hit kick             strike a drum now
-  kit electronic       change the kit
+  style hiphop         another beat, with its tempo, its swing and its kit
+  kit electronic       other sounds; the beat stays
   shuffle kick         another sound for one drum; its steps stay
   shuffle              another sound for every drum
-  undo                 go back to the sounds before the last change of them
+  undo                 go back to the beat and the sounds before the last change
   clear, demo          empty the pattern, or bring the demo beat back
   show, status         print the pattern, or what the audio side has done
   help, quit
@@ -63,6 +69,7 @@ COMMANDS WHILE PLAYING
 
 struct Args {
     self_test: bool,
+    replace: bool,
     help: bool,
     render: Option<String>,
     seconds: Option<f64>,
@@ -75,6 +82,7 @@ struct Args {
 fn parse_args(args: impl Iterator<Item = String>) -> Result<Args, String> {
     let mut out = Args {
         self_test: false,
+        replace: false,
         help: false,
         render: None,
         seconds: None,
@@ -83,11 +91,19 @@ fn parse_args(args: impl Iterator<Item = String>) -> Result<Args, String> {
         pattern: Pattern::demo(),
         sounds: KITS[0].1,
     };
-    let mut args = args;
+    // The style first, wherever it stands: the other options are changes to it.
+    let args: Vec<String> = args.collect();
+    if let Some(at) = args.iter().position(|arg| arg == "--style") {
+        let name = args.get(at + 1).ok_or("--style needs a value")?;
+        let style = style(name)?;
+        (out.pattern, out.sounds) = (style.pattern(), style.sounds());
+    }
+    let mut args = args.into_iter();
     while let Some(arg) = args.next() {
         let mut value = |name: &str| args.next().ok_or_else(|| format!("{name} needs a value"));
         match arg.as_str() {
             "--self-test" => out.self_test = true,
+            "--replace" => out.replace = true,
             "--help" | "-h" => out.help = true,
             "--render" => out.render = Some(value("--render")?),
             "--seconds" => out.seconds = Some(number(&value("--seconds")?)?),
@@ -96,11 +112,9 @@ fn parse_args(args: impl Iterator<Item = String>) -> Result<Args, String> {
             "--tempo" => out.pattern = out.pattern.with_tempo(milli_bpm(&value("--tempo")?)?),
             "--swing" => out.pattern = out.pattern.with_swing(number(&value("--swing")?)? as u8),
             "--meter" => {
-                let text = value("--meter")?;
-                let meter = Meter::parse(&text)
-                    .ok_or_else(|| format!("unknown meter {text}; use 4/4 or 7/8"))?;
-                out.pattern = out.pattern.with_meter(meter);
+                out.pattern = out.pattern.with_meter(Meter::parse(&value("--meter")?)?);
             }
+            "--style" => drop(value("--style")?),
             "--kit" => out.sounds = kit(&value("--kit")?)?,
             other => return Err(format!("unknown option {other}; try --help")),
         }
@@ -112,6 +126,13 @@ fn kit(name: &str) -> Result<Sounds, String> {
     kit_named(name).ok_or_else(|| {
         let names = KITS.map(|(name, _)| name).join(", ");
         format!("unknown kit {name}; there are {names}")
+    })
+}
+
+fn style(name: &str) -> Result<&'static Style, String> {
+    style_named(name).ok_or_else(|| {
+        let names = STYLES.map(|style| style.name).join(", ");
+        format!("unknown style {name}; there are {names}")
     })
 }
 
@@ -133,11 +154,13 @@ enum Asked {
     Apply(Pattern),
     /// Strike a pad.
     Hit(usize),
+    /// Another beat, and the sounds that go with it.
+    Style(Pattern, Sounds),
     /// Put these sounds on.
     Choose(Sounds),
     /// Another sound for one pad, or for all.
     Shuffle(Option<usize>),
-    /// Back to the sounds before.
+    /// Back to the beat and the sounds before.
     Undo,
     Play,
     Stop,
@@ -168,6 +191,10 @@ fn read_line(pattern: &Pattern, line: &str) -> Asked {
             steps: Pattern::demo().steps,
             ..*pattern
         }),
+        ["style", name] => match style(name) {
+            Ok(style) => Asked::Style(style.pattern(), style.sounds()),
+            Err(e) => Asked::Unknown(e),
+        },
         ["kit", name] => kit(name).map_or_else(Asked::Unknown, Asked::Choose),
         ["hit", pad] => match pad_named(pad) {
             Some(pad) => Asked::Hit(pad),
@@ -188,8 +215,8 @@ fn read_line(pattern: &Pattern, line: &str) -> Asked {
             Err(e) => Asked::Unknown(e),
         },
         ["meter", meter] => match Meter::parse(meter) {
-            Some(m) => Asked::Apply(pattern.with_meter(m)),
-            None => Asked::Unknown(format!("unknown meter {meter}; use 4/4 or 7/8")),
+            Ok(m) => Asked::Apply(pattern.with_meter(m)),
+            Err(e) => Asked::Unknown(e),
         },
         [pad, rest @ ..] => {
             let Some(index) = pad_named(pad) else {
@@ -225,7 +252,7 @@ fn read_line(pattern: &Pattern, line: &str) -> Asked {
 }
 
 fn main() {
-    let code = match parse_args(std::env::args().skip(1)) {
+    let code = match blueprint_testkit::args().and_then(parse_args) {
         Err(error) => {
             eprintln!("{error}");
             2
@@ -297,7 +324,7 @@ fn render(args: &Args, path: &str) -> Result<(), String> {
         scriptorium_codec::SampleFormat::I24,
     )
     .map_err(|e| format!("could not encode the WAV: {e:?}"))?;
-    std::fs::write(path, &bytes).map_err(|e| format!("could not write {path}: {e}"))?;
+    blueprint_testkit::save(path, args.replace, |file| file.write_all(&bytes))?;
 
     let stats = control.stats();
     println!(
@@ -434,6 +461,7 @@ fn talk(control: &Mutex<Control>, stopped: &dyn Fn() -> bool) {
     // Any number will do as a seed, so that each start shuffles differently.
     let seed = std::process::id().wrapping_mul(0x9e37_79b9);
     let mut shuffle = Shuffle::new(sounds, seed);
+    let mut undo = Undo::default();
     loop {
         print!("> ");
         let _ = std::io::stdout().flush();
@@ -443,6 +471,7 @@ fn talk(control: &Mutex<Control>, stopped: &dyn Fn() -> bool) {
         }
         let mut control = control.lock().unwrap_or_else(PoisonError::into_inner);
         let asked = read_line(control.pattern(), &line);
+        let was = (*control.pattern(), *control.sounds());
         let done = match asked {
             Asked::Quit => return,
             Asked::Nothing => Ok(()),
@@ -470,13 +499,9 @@ fn talk(control: &Mutex<Control>, stopped: &dyn Fn() -> bool) {
             }
             Asked::Play => control.play().map(|_| ()),
             Asked::Stop => control.stop().map(|_| ()),
-            Asked::Apply(pattern) => control.apply(&pattern).map(|applied| {
-                let from = applied.steps.or(applied.tempo).map(|r| r.effective);
-                print!("{}", pattern.grid());
-                if let Some(frame) = from {
-                    println!("heard from frame {frame}");
-                }
-            }),
+            Asked::Apply(pattern) => play_on(&mut control, &pattern),
+            Asked::Style(pattern, sounds) => play_on(&mut control, &pattern)
+                .and_then(|()| put_on(&mut control, shuffle.choose(sounds))),
             Asked::Hit(pad) => match control.tap(pad, Step::Accent) {
                 true => Ok(()),
                 false => Err("too many hits are waiting".into()),
@@ -484,8 +509,15 @@ fn talk(control: &Mutex<Control>, stopped: &dyn Fn() -> bool) {
             Asked::Choose(sounds) => put_on(&mut control, shuffle.choose(sounds)),
             Asked::Shuffle(Some(pad)) => put_on(&mut control, shuffle.pad(pad)),
             Asked::Shuffle(None) => put_on(&mut control, shuffle.all()),
-            Asked::Undo => match shuffle.undo() {
-                Some(sounds) => put_on(&mut control, sounds),
+            Asked::Undo => match undo.back() {
+                Some((pattern, sounds)) => {
+                    let done = play_on(&mut control, &pattern)
+                        .and_then(|()| put_on(&mut control, shuffle.choose(sounds)));
+                    if let Err(error) = done {
+                        println!("{error}");
+                    }
+                    continue;
+                }
                 None => Err("there is nothing to undo".into()),
             },
             Asked::Unknown(text) => {
@@ -496,7 +528,20 @@ fn talk(control: &Mutex<Control>, stopped: &dyn Fn() -> bool) {
         if let Err(error) = done {
             println!("{error}");
         }
+        if was != (*control.pattern(), *control.sounds()) {
+            undo.keep(was);
+        }
     }
+}
+
+/// Play this beat from where the bar is now on, and show it.
+fn play_on(control: &mut Control, pattern: &Pattern) -> Result<(), String> {
+    let applied = control.apply(pattern)?;
+    print!("{}", pattern.grid());
+    if let Some(change) = applied.steps.or(applied.tempo) {
+        println!("heard from frame {}", change.effective);
+    }
+    Ok(())
 }
 
 /// Make the chosen sounds heard, and say which they are.
@@ -521,19 +566,25 @@ mod tests {
     #[test]
     fn options_set_the_pattern() {
         let a = args(&[
-            "--tempo", "96.5", "--swing", "62", "--meter", "7/8", "--bars", "2",
+            "--tempo", "96.5", "--swing", "62", "--meter", "6/8", "--bars", "2",
         ])
         .unwrap();
         assert_eq!(
             (a.pattern.milli_bpm, a.pattern.swing, a.pattern.meter),
-            (96_500, 62, Meter::SevenEight)
+            (96_500, 62, Meter::SixEight)
         );
         assert_eq!(a.bars, 2);
         assert!(args(&["--tempo"]).is_err());
-        assert!(args(&["--meter", "3/4"]).is_err());
+        assert!(args(&["--meter", "7/8"]).is_err());
         assert!(args(&["--loud"]).is_err());
         assert_eq!(args(&["--kit", "hiphop"]).unwrap().sounds, [3; 8]);
         assert!(args(&["--kit", "jazz"]).is_err());
+        assert_eq!(args(&["--kit", "trap"]).unwrap().sounds, [3; 8]);
+        let a = args(&["--tempo", "90", "--style", "house", "--kit", "synth"]).unwrap();
+        assert_eq!((a.pattern.milli_bpm, a.pattern.swing), (90_000, 54));
+        assert_eq!(a.sounds, [0; 8]);
+        assert!(args(&["--style"]).is_err());
+        assert!(args(&["--style", "polka"]).is_err());
         assert!(args(&["--self-test"]).unwrap().self_test);
     }
 
@@ -572,12 +623,13 @@ mod tests {
             panic!()
         };
         assert_eq!(p.milli_bpm, 133_700);
-        let Asked::Apply(p) = read_line(&p, "meter 7/8") else {
+        let Asked::Apply(p) = read_line(&p, "meter 3/4") else {
             panic!()
         };
-        assert_eq!(p.meter, Meter::SevenEight);
-        // Step 15 does not exist in 7/8.
-        assert!(matches!(read_line(&p, "kick 15"), Asked::Unknown(_)));
+        assert_eq!(p.meter, Meter::ThreeFour);
+        // Step 13 does not exist in 3/4.
+        assert!(matches!(read_line(&p, "kick 13"), Asked::Unknown(_)));
+        assert!(matches!(read_line(&p, "meter 7/8"), Asked::Unknown(_)));
         let Asked::Apply(cleared) = read_line(&p, "clear") else {
             panic!()
         };
@@ -594,6 +646,12 @@ mod tests {
         assert_eq!(read_line(&p, "play"), Asked::Play);
         assert_eq!(read_line(&p, "quit"), Asked::Quit);
         assert_eq!(read_line(&p, "kit synth"), Asked::Choose([0; 8]));
+        let hiphop = style_named("hiphop").unwrap();
+        assert_eq!(
+            read_line(&p, "style hiphop"),
+            Asked::Style(hiphop.pattern(), [3; 8])
+        );
+        assert!(matches!(read_line(&p, "style polka"), Asked::Unknown(_)));
         assert_eq!(read_line(&p, "shuffle"), Asked::Shuffle(None));
         assert_eq!(read_line(&p, "shuffle snare"), Asked::Shuffle(Some(1)));
         assert_eq!(read_line(&p, "undo"), Asked::Undo);

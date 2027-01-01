@@ -1,0 +1,39 @@
+[package]
+name = "mixer"
+description = "Blueprint 28: an eight-track mixer built only from published Signals & Sorcery crates. Faders, pan, inserts, two sends, mute, solo and meters, with a headless self-test."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+
+[lib]
+name = "mixer"
+path = "src/lib.rs"
+
+[[bin]]
+name = "mixer"
+path = "src/main.rs"
+
+# The self-test as a `cargo test` target, without the test harness: see tests/selftest.rs.
+[[test]]
+name = "selftest"
+path = "tests/selftest.rs"
+harness = false
+
+[dependencies]
+aethergate.workspace = true
+cantrips.workspace = true
+leyline-audio-graph.workspace = true
+
+# What the command line and the self-test need. The browser version (web/) uses the library alone.
+[target.'cfg(not(target_family = "wasm"))'.dependencies]
+aethergate-cpal.workspace = true
+blueprint-testkit.workspace = true
+runecraft-rt.workspace = true
+scriptorium-codec.workspace = true
+
+[lints]
+workspace = true

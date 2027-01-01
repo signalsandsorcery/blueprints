@@ -1,0 +1,36 @@
+[package]
+name = "the-box"
+description = "Blueprint 25: a drum box for a small computer with no screen. It plays when it is switched on, goes on for days, and starts again where it was after a power cut."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+
+# `box` is a word of the Rust language, so the library has the article too.
+[lib]
+name = "the_box"
+path = "src/lib.rs"
+
+[[bin]]
+name = "the-box"
+path = "src/main.rs"
+
+# The self-test as a `cargo test` target, without the test harness: see tests/selftest.rs.
+[[test]]
+name = "selftest"
+path = "tests/selftest.rs"
+harness = false
+
+[dependencies]
+# The sound: blueprint 05's engine, as it is.
+all-platform-drum-machine = { path = "../05-all-platform-drum-machine" }
+aethergate.workspace = true
+aethergate-cpal.workspace = true
+blueprint-testkit.workspace = true
+runecraft-rt.workspace = true
+
+[lints]
+workspace = true

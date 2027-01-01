@@ -33,7 +33,7 @@ const barsOf = (text) => text.split(' ').map(([degree, meter]) => ({ degree: deg
 const EXAMPLES = {
   Pop: { scale: 0, sevenths: false, tempo: 100, bars: barsOf('10 50 60 40') },
   Jazz: { scale: 0, sevenths: true, tempo: 132, bars: barsOf('20 50 10 60') },
-  Minor: { scale: 2, sevenths: false, tempo: 92, bars: barsOf('10 60 40 50') },
+  Ballad: { scale: 2, sevenths: false, tempo: 92, bars: barsOf('10 60 40 50') },
   Odd: { scale: 3, sevenths: false, tempo: 150, bars: barsOf('14 44 14 72') },
 };
 
@@ -83,8 +83,11 @@ let from = -1; // the one before it
 let chosen = -1; // the bar that the next chord goes into
 let sounding = -1; // the bar that is heard while it plays
 
+const UNDO = 200;
+let before = []; // the song before each change, as text
+let dragging = false; // the tempo is being moved: all of one move is one change
+
 const cards = [];
-const pianoKeys = new Map();
 
 function make(tag, className, attributes = {}, ...children) {
   const element = document.createElement(tag);
@@ -107,7 +110,10 @@ function build() {
   choices('keys', Array(12).fill(''), (pitch) => change(() => { song.pitch = pitch; }));
   choices('examples', Object.keys(EXAMPLES), (_, name) => {
     chosen = -1;
+    // An example takes the place of the bars. Whoever made those is told where they went.
+    const own = ![...$('examples').children].some((button) => button.ariaPressed === 'true');
     change(() => { song = { ...song, ...EXAMPLES[name], bars: EXAMPLES[name].bars.map((bar) => ({ ...bar })) }; });
+    if (own) say('Undo brings back your own bars.');
   });
 
   for (let degree = 0; degree < 7; degree++) {
@@ -121,20 +127,6 @@ function build() {
     card.addEventListener('pointerleave', () => explain());
     cards.push(card);
     $('chords').append(card);
-  }
-
-  // G2 to A4. A black key stands on the line between two white ones.
-  const white = (pitch) => [0, 2, 4, 5, 7, 9, 11].includes(pitch % 12);
-  const whites = Array.from({ length: 27 }, (_, i) => 43 + i).filter(white).length;
-  let left = 0;
-  for (let number = 43; number <= 69; number++) {
-    const button = make('button', white(number) ? 'white' : 'black', { tabindex: -1 }, make('span', ''));
-    if (!white(number)) button.style.left = `${(100 * left) / whites}%`;
-    else left += 1;
-    button.addEventListener('pointerdown', (event) => { if (event.button === 0) strike(number); });
-    button.addEventListener('click', (event) => { if (event.detail === 0) strike(number); });
-    pianoKeys.set(number, button);
-    $('piano').append(button);
   }
 }
 
@@ -166,16 +158,17 @@ function show() {
     job.textContent = name;
     notes.textContent = chord.notes.join(' ');
   });
-  for (const [number, button] of pianoKeys) {
+  // The keys of the scale carry its names, and no others.
+  for (let number = PIANO.low; number <= PIANO.high; number++) {
     const at = key.pitches.indexOf(number % 12);
-    button.classList.toggle('inside', at >= 0);
-    button.firstChild.textContent = at >= 0 ? key.scale[at] : '';
-    button.setAttribute('aria-label', at >= 0 ? key.scale[at] : 'not in the scale');
+    piano.mark(number, at >= 0);
+    piano.label(number, at >= 0 ? key.scale[at] : '');
   }
   $('sevenths').ariaPressed = song.sevenths;
   $('chordsOn').ariaPressed = song.chords;
   $('clicksOn').ariaPressed = song.clicks;
-  dial('tempo', song.tempo, 'bpm');
+  $('undo').disabled = !before.length;
+  tempo.show(song.tempo);
   showBars();
   showChord();
 }
@@ -237,7 +230,10 @@ function showChord() {
 function lightPiano(numbers) {
   const hue = on >= 0 ? FUNCTIONS[key.chords[on].function].hue : 0;
   $('piano').style.setProperty('--hue', hue);
-  for (const [number, button] of pianoKeys) button.classList.toggle('on', numbers.includes(number));
+  for (let number = PIANO.low; number <= PIANO.high; number++) piano.show(number, numbers.includes(number));
+  // On a phone not all keys are in view. The chord is what matters, not the bass far below it.
+  const chord = numbers.filter((number) => number >= 52);
+  if (chord.length) piano.reveal(Math.min(...chord), Math.max(...chord));
 }
 
 function sentence(a, b, text) {
@@ -266,20 +262,25 @@ function moveTo(degree) {
   showChord();
 }
 
-function dial(id, value, unit) {
-  const input = $(id);
-  input.value = value;
-  input.style.setProperty('--at', `${(100 * (value - input.min)) / (input.max - input.min)}%`);
-  $(`${id}Text`).replaceChildren(`${value} `, make('small', '', {}, unit));
-  input.setAttribute('aria-valuetext', `${value} ${unit}`);
-}
-
-function change(edit) {
+function change(edit, drags = false) {
+  const was = write(song);
   edit();
+  if (write(song) !== was && !(drags && dragging)) before = [...before, was].slice(-UNDO);
+  dragging = drags;
   say('');
   show();
   save();
   tell(() => ({ song }));
+}
+
+function undo() {
+  if (!before.length) return;
+  const rest = before.slice(0, -1);
+  chosen = -1;
+  change(() => { song = read(before.at(-1)); });
+  before = rest;
+  show();
+  say('Back to how it was before');
 }
 
 // ───────────────────────── playing ─────────────────────────
@@ -316,14 +317,6 @@ function choose(at) {
   say(chosen >= 0 ? `Press a chord to put it into bar ${at + 1}` : '');
 }
 
-function strike(number) {
-  send({ tap: { key: number } });
-  const button = pianoKeys.get(number);
-  button.classList.add('struck');
-  clearTimeout(button.timer);
-  button.timer = setTimeout(() => button.classList.remove('struck'), 250);
-}
-
 function showPlaying() {
   $('play').ariaPressed = playing;
   $('play').ariaLabel = playing ? 'Stop' : 'Play';
@@ -350,6 +343,42 @@ function light(step) {
   const bar = lightBeat(step);
   if (bar >= 0 && bar !== sounding && song.chords) moveTo(song.bars[bar].degree);
   sounding = bar;
+}
+
+// ───────────────────────── a file ─────────────────────────
+
+// The second round of the bars, so that it goes round as they do. It is made here and not on the audio thread, so the sound goes
+// on meanwhile.
+async function wavFile(bits) {
+  const sampleRate = context?.sampleRate ?? 48000;
+  if (!theory.start(sampleRate)) throw new Error(`the engine does not run at ${sampleRate} Hz`);
+  song.bars.forEach(({ degree, meter }, at) => theory.set_bar(at, degree, meter));
+  theory.set_key(song.pitch, song.scale, song.sevenths);
+  const taken = theory.apply(song.bars.length, song.tempo, song.chords, song.clicks);
+  if (!taken || !theory.save(bits)) throw new Error('the engine cannot play it');
+  return wavInPieces(theory);
+}
+
+function fileName() {
+  const tonic = key.scale[0].replace('♯', '-sharp').replace('♭', '-flat');
+  const scale = SCALES[song.scale].toLowerCase().replace(' ', '-');
+  return `${tonic}-${scale}-${song.bars.length}-bar${song.bars.length > 1 ? 's' : ''}-${song.tempo}bpm.wav`;
+}
+
+let making = false;
+async function saveSound() {
+  if (making) return;
+  making = true;
+  const name = fileName();
+  say('Making the file');
+  try {
+    saveFile(await wavFile(24), name);
+    say(`Saved ${name}`);
+  } catch (error) {
+    say(`Not saved: ${error.message}.`);
+  } finally {
+    making = false;
+  }
 }
 
 let quiet;
@@ -383,20 +412,28 @@ function typed(event) {
 }
 
 build();
+// G2 to A4. A tone dies away by itself, so letting go changes nothing.
+const PIANO = { low: 43, high: 69 };
+const piano = Glyphwork.bindKeyboard($('piano'), {
+  ...PIANO, blackWidth: 0.75, letters: false, markedAs: 'in the scale', onDown: (number) => send({ tap: { key: number } }), onUp() {},
+});
 $('volume').value = store.get('volume') ?? 80;
-dial('volume', $('volume').value, '%');
+const tempo = Glyphwork.bindSlider($('tempo'), $('tempoText'), {
+  unit: 'bpm', home: 100, onInput: (value) => change(() => { song.tempo = value; }, true),
+});
+// Taken and let go: what comes next is another change.
+for (const event of ['pointerdown', 'change']) $('tempo').addEventListener(event, () => { dragging = false; }, true);
+Glyphwork.bindSlider($('volume'), $('volumeText'), {
+  unit: '%', home: 80, onInput: (value) => { store.set('volume', value); setLevel(); },
+});
 show();
 
 $('play').onclick = toggle;
-$('tempo').oninput = () => change(() => { song.tempo = +$('tempo').value; });
-$('volume').oninput = () => {
-  dial('volume', $('volume').value, '%');
-  store.set('volume', $('volume').value);
-  setLevel();
-};
 $('sevenths').onclick = () => change(() => { song.sevenths = !song.sevenths; });
 $('chordsOn').onclick = () => change(() => { song.chords = !song.chords; });
 $('clicksOn').onclick = () => change(() => { song.clicks = !song.clicks; });
+$('undo').onclick = undo;
+$('save').onclick = saveSound;
 $('share').onclick = share;
 document.addEventListener('keydown', typed);
 document.addEventListener('keyup', typed);

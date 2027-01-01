@@ -1,0 +1,42 @@
+[package]
+name = "adaptive-soundtrack-web"
+description = "Blueprint 13 in a web page: the adaptive soundtrack as WebAssembly in an AudioWorklet."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+default-run = "build-adaptive-soundtrack-page"
+
+# `cdylib` is the WebAssembly module. `rlib` lets the allocation test call the same functions natively.
+[lib]
+name = "adaptive_soundtrack_web"
+path = "src/lib.rs"
+crate-type = ["cdylib", "rlib"]
+
+# Builds the module and writes the page as one HTML file.
+[[bin]]
+name = "build-adaptive-soundtrack-page"
+path = "src/bin/build-page.rs"
+
+[[test]]
+name = "allocations"
+path = "tests/allocations.rs"
+harness = false
+
+[dependencies]
+adaptive-soundtrack = { path = ".." }
+aethergate-web.workspace = true
+blueprint-web.workspace = true
+
+[target.'cfg(not(target_family = "wasm"))'.dev-dependencies]
+blueprint-testkit.workspace = true
+runecraft-rt.workspace = true
+
+# The workspace's lints, but `deny` where it says `forbid`: Rust counts giving a function a fixed export name as
+# unsafe code, and JavaScript finds the functions by name. src/lib.rs allows it for that and has no `unsafe` block.
+[lints.rust]
+unsafe_code = "deny"
+missing_docs = "warn"

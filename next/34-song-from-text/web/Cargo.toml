@@ -1,0 +1,43 @@
+[package]
+name = "song-from-text-web"
+description = "Blueprint 34 in a web page: a tune as text becomes a song, and plays in an AudioWorklet."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+default-run = "build-song-from-text-page"
+
+# `cdylib` is the WebAssembly module. `rlib` lets the tests call the same functions natively.
+[lib]
+name = "song_from_text_web"
+path = "src/lib.rs"
+crate-type = ["cdylib", "rlib"]
+
+# Builds the module and writes the page as one HTML file.
+[[bin]]
+name = "build-song-from-text-page"
+path = "src/bin/build-page.rs"
+
+[[test]]
+name = "allocations"
+path = "tests/allocations.rs"
+harness = false
+
+[dependencies]
+aethergate-web.workspace = true
+blueprint-web.workspace = true
+minstrel-engine.workspace = true
+song-from-text = { path = ".." }
+
+[target.'cfg(not(target_family = "wasm"))'.dev-dependencies]
+blueprint-testkit.workspace = true
+runecraft-rt.workspace = true
+
+# The workspace's lints, but `deny` where it says `forbid`: Rust counts giving a function a fixed export name as
+# unsafe code, and JavaScript finds the functions by name. src/lib.rs allows it for that and has no `unsafe` block.
+[lints.rust]
+unsafe_code = "deny"
+missing_docs = "warn"

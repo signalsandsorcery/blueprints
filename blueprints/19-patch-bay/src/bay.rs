@@ -1,0 +1,265 @@
+//! The bay: a patch that sounds.
+//!
+//! ```text
+//!  control (your thread)                                      audio (the device's callback)
+//!  ─────────────────────                                      ─────────────────────────────
+//!  a line, a mouse ──► Patch ── turn() ──► a description ───►  the graph ──► device
+//!                                          of all of it        (fades what comes and goes)
+//! ```
+//!
+//! [`Bay::patch`] is what you want to hear. Change it as you like: it is plain data, and it refuses what cannot be.
+//! [`Bay::turn`] compares it with what the graph was told last, and tells the graph what is new. Cables and modules go
+//! as a whole new description, which the graph works out on this side and takes over between two blocks. It fades a cable
+//! in or out in 5 ms, and every module that stays goes on where it was. A knob alone goes as a parameter.
+
+use std::sync::mpsc;
+
+use aethergate::{Granted, Io, Offline, Process};
+use leyline::{Change, CompileError, Config, Control, Description, NodeId, SendError, Time, When};
+
+use crate::module::Part;
+use crate::patch::{Id, MOST_CABLES, MOST_MODULES, Module, OUT, Patch};
+
+/// The smallest and largest block the graph sizes itself for. A larger callback is rendered in pieces.
+const MIN_BLOCK: u32 = 64;
+const MAX_BLOCK: u32 = 8192;
+
+/// The graph's control side, as the device hands it over when it is opened.
+pub type Engine = Control<Part>;
+
+/// From a module to a module.
+type Cable = (Id, Id);
+
+/// A patch and the graph that plays it. Use it from one thread at a time.
+#[derive(Debug)]
+pub struct Bay {
+    /// What you want to hear. It is heard from the next [`turn`](Self::turn) on.
+    pub patch: Patch,
+    /// What the graph was told.
+    told: Option<Patch>,
+    engine: Engine,
+}
+
+fn node(id: Id) -> NodeId {
+    NodeId(id.0.into())
+}
+
+/// The whole patch in the graph's own terms.
+fn describe(patch: &Patch) -> Description<Part> {
+    let mut graph = Description::new();
+    for module in patch.modules() {
+        graph.add(node(module.id), Part(module.kind));
+        for (knob, value) in (0..).zip(&module.values) {
+            graph.set_initial_param(node(module.id), knob, *value);
+        }
+    }
+    for (from, to) in patch.cables() {
+        graph.connect(node(*from).port(0), node(*to).port(0));
+    }
+    graph.connect_output(node(OUT).port(0), 0);
+    graph
+}
+
+impl Bay {
+    /// A bay that plays `patch` on this engine. When a device is opened again, at another rate perhaps, it has a new
+    /// engine: give the same patch to that one.
+    pub fn new(engine: Engine, patch: Patch) -> Bay {
+        Bay {
+            patch,
+            told: None,
+            engine,
+        }
+    }
+
+    /// Tells the graph what has changed since the last turn. Call it after a change, and about 50 times a second.
+    ///
+    /// It gives false when a part has to wait. Either the new cables wait for an old one that still fades, because they
+    /// would be a circle with it, as when an order is turned round. Or everything waits, because so much is fading that there is
+    /// no room for more. Nothing is lost then. The next turn sends it, in the state the patch has by then.
+    pub fn turn(&mut self) -> Result<bool, String> {
+        // What the audio side has finished with is freed here, on this side.
+        self.engine.collect();
+        let next = self.let_in()?;
+        let all_in = next.cables() == self.patch.cables();
+        let same = |told: &Patch| {
+            told.cables() == next.cables()
+                && told
+                    .modules()
+                    .iter()
+                    .map(|m| m.id)
+                    .eq(next.modules().iter().map(|m| m.id))
+        };
+        if !self.told.as_ref().is_some_and(same) {
+            let graph = describe(&next);
+            match self.engine.publish(graph, When::Asap).map_err(|e| e.error) {
+                Ok(_) => {}
+                Err(CompileError::FadeCapacity { .. } | CompileError::PlanPoolExhausted) => {
+                    return Ok(false);
+                }
+                Err(error) => return Err(error.to_string()),
+            }
+            // A new module has its knobs from the description. One that stayed has kept them as they were.
+            let mut now = next;
+            if let Some(told) = &self.told {
+                now.with_knobs_of(told);
+            }
+            self.told = Some(now);
+        }
+        let Some(told) = &mut self.told else {
+            return Ok(false);
+        };
+        for module in self.patch.modules() {
+            for (knob, value) in module.values.iter().enumerate() {
+                if told.get(module.id).map(|m| m.values[knob]) == Some(*value) {
+                    continue;
+                }
+                let change = Change::Step(*value);
+                match self
+                    .engine
+                    .set_param(node(module.id), knob as u16, change, Time::NowPlus(0))
+                {
+                    Ok(()) => told
+                        .set(module.id, knob, *value)
+                        .map_err(|e| e.to_string())?,
+                    Err(SendError::QueueFull | SendError::RoomFull) => return Ok(false),
+                    Err(error) => return Err(error.to_string()),
+                }
+            }
+        }
+        Ok(all_in)
+    }
+
+    /// The patch, without its new cables if they have to wait for one that still fades.
+    ///
+    /// Turn an order round, from `a > b` to `b > a`, and for 5 ms the sound would go in a circle: the old cable fades
+    /// while the new one is in already. The graph allows no circle, so it would cut the old cable with a click. It says so
+    /// beforehand, and the bay puts the new cables in when the old one has faded.
+    ///
+    /// All that are new in this change wait, also those that would cut nothing. To ask the graph about each of them would
+    /// take longer than a block of sound for a large patch, and in a web page this runs where the sound is made.
+    fn let_in(&self) -> Result<Patch, String> {
+        let told = self.told.as_ref().map_or(&[][..], Patch::cables);
+        let new = |cable: &&Cable| !told.contains(cable);
+        let mut next = self.patch.clone();
+        if !self.patch.cables().iter().any(|cable| new(&cable)) {
+            return Ok(next);
+        }
+        // What the graph refuses for another reason, it will refuse when it is told, and say why.
+        let cut = self.engine.would_cut(&describe(&next));
+        if cut.is_ok_and(|cut| !cut.is_empty()) {
+            for (from, to) in self.patch.cables().iter().filter(new) {
+                next.disconnect(*from, *to).map_err(|e| e.to_string())?;
+            }
+        }
+        Ok(next)
+    }
+}
+
+impl Patch {
+    /// Sets every module that `other` has too to the knobs it has there.
+    fn with_knobs_of(&mut self, other: &Patch) {
+        for Module { id, values, .. } in other.modules() {
+            for (knob, value) in values.iter().enumerate() {
+                // A module that is gone has no knobs to set.
+                let _ = self.set(*id, knob, *value);
+            }
+        }
+    }
+}
+
+/// The audio side: everything the callback touches.
+struct Audio {
+    graph: leyline::Audio<Part>,
+    left: Vec<f32>,
+    right: Vec<f32>,
+}
+
+impl Audio {
+    /// Render one block of at most `left.len()` frames into `out` (interleaved, `channels` wide).
+    fn block(&mut self, out: &mut [f32], channels: usize) {
+        let frames = (out.len() / channels).min(self.left.len());
+        let (l, r) = (&mut self.left[..frames], &mut self.right[..frames]);
+        self.graph
+            .process(leyline::Io::new(frames, &[], &mut [&mut *l, &mut *r]));
+        for (i, frame) in out.chunks_exact_mut(channels).enumerate() {
+            match frame {
+                [one] => *one = 0.5 * (l[i] + r[i]),
+                [a, b, rest @ ..] => {
+                    (*a, *b) = (l[i], r[i]);
+                    rest.fill(0.0);
+                }
+                [] => {}
+            }
+        }
+    }
+}
+
+/// The [`Process`] given to the device. It builds the engine when the grant is known.
+struct Deferred {
+    ready: mpsc::Sender<Result<Engine, String>>,
+    audio: Option<Audio>,
+}
+
+impl Process for Deferred {
+    fn prepare(&mut self, granted: &Granted) {
+        // The opening thread, not the audio thread: allocating is fine here.
+        let built = build(granted.rate, granted.max_frames_per_call);
+        let engine = built.map(|(engine, audio)| {
+            self.audio = Some(audio);
+            engine
+        });
+        let _ = self.ready.send(engine);
+    }
+
+    fn process(&mut self, io: &mut Io<'_>) {
+        let channels = io.channels.max(1);
+        let Some(audio) = self.audio.as_mut() else {
+            io.output.fill(0.0);
+            return;
+        };
+        // A callback larger than the size the device promised is rendered in pieces.
+        let most = audio.left.len() * channels;
+        for piece in io.output.chunks_mut(most) {
+            audio.block(piece, channels);
+        }
+    }
+}
+
+/// A process to open a device with, and the channel an [`Engine`] arrives on each time the device has granted a rate.
+pub fn deferred() -> (Box<dyn Process>, mpsc::Receiver<Result<Engine, String>>) {
+    let (ready, arrives) = mpsc::channel();
+    (Box::new(Deferred { ready, audio: None }), arrives)
+}
+
+/// The engine with no device: `aethergate`'s offline renderer runs the same callback on the caller's thread.
+///
+/// The output of [`Offline::render`] is stereo, interleaved.
+pub fn offline(rate: u32, max_frames: u32) -> Result<(Offline, Engine), String> {
+    let (process, arrives) = deferred();
+    let renderer = Offline::new(rate, 2, max_frames, process);
+    let engine = arrives
+        .try_recv()
+        .map_err(|_| "the engine was not prepared".to_string())??;
+    Ok((renderer, engine))
+}
+
+fn build(rate: u32, max_frames: u32) -> Result<(Engine, Audio), String> {
+    let block = max_frames.clamp(MIN_BLOCK, MAX_BLOCK);
+    let (modules, cables) = (MOST_MODULES as u32, MOST_CABLES as u32 + 1);
+    let mut config = Config::new(rate, block);
+    config.input_channels = 0;
+    config.max_nodes = modules;
+    config.max_connections = cables;
+    // Room for a whole bay that goes while another comes.
+    config.max_fading_nodes = 2 * modules;
+    config.max_fading_connections = 2 * cables;
+    // The first patch meets silence, so it needs no fade: each oscillator begins softly by itself.
+    config.fade_first_plan = false;
+    let (engine, graph) = leyline::new(config).map_err(|e| e.to_string())?;
+    let audio = Audio {
+        graph,
+        left: vec![0.0; block as usize],
+        right: vec![0.0; block as usize],
+    };
+    Ok((engine, audio))
+}

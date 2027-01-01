@@ -19,11 +19,11 @@ wave editor. Every component is a Rust crate that you can use in your own app.
 
 | Component | It gives | What it does here | Where |
 | --- | --- | --- | --- |
-| [`scriptorium-codec`](https://crates.io/crates/scriptorium-codec) 0.1.0 ([source](https://github.com/signalsandsorcery/scriptorium-audio-media)) | Audio files | Reads WAV and AIFF, and writes WAV with 16 or 24 bits or as floats, both in pieces, so that a page can draw in between. | [`src/save.rs`](src/save.rs) |
-| [`cantrips`](https://crates.io/crates/cantrips) 0.5.0 ([source](https://github.com/signalsandsorcery/cantrips-audio-dsp)) | Sampler, decibels, peak meter | Converts a copied stretch to another file's sample rate when you paste it there, and finds the largest sample for Normalize. | [`src/sound.rs`](src/sound.rs) |
-| [`aethergate`](https://crates.io/crates/aethergate) 0.1.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | The audio callback | Is the one interface the engine is written for. It also runs the engine with no device, for the tests. | [`src/engine.rs`](src/engine.rs) |
-| [`aethergate-cpal`](https://crates.io/crates/aethergate-cpal) 0.1.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | Loudspeakers on a computer | Plays the edit on Windows, macOS and Linux. | [`src/main.rs`](src/main.rs) |
-| [`aethergate-web`](https://crates.io/crates/aethergate-web) 0.1.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | Loudspeakers in a browser | Plays the same edit in a web page. | [`web/src/lib.rs`](web/src/lib.rs) |
+| [`scriptorium-codec`](https://crates.io/crates/scriptorium-codec) 0.3.0 ([source](https://github.com/signalsandsorcery/scriptorium-audio-media)) | Audio files | Reads WAV and AIFF, and writes WAV with 16 or 24 bits or as floats, both in pieces, so that a page can draw in between. | [`src/save.rs`](src/save.rs) |
+| [`cantrips`](https://crates.io/crates/cantrips) 0.6.0 ([source](https://github.com/signalsandsorcery/cantrips-audio-dsp)) | Sampler, decibels, peak meter | Converts a copied stretch to another file's sample rate when you paste it there, and finds the largest sample for Normalize. | [`src/sound.rs`](src/sound.rs) |
+| [`aethergate`](https://crates.io/crates/aethergate) 0.2.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | The audio callback | Is the one interface the engine is written for. It also runs the engine with no device, for the tests. | [`src/engine.rs`](src/engine.rs) |
+| [`aethergate-cpal`](https://crates.io/crates/aethergate-cpal) 0.2.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | Loudspeakers on a computer | Plays the edit on Windows, macOS and Linux. | [`src/main.rs`](src/main.rs) |
+| [`aethergate-web`](https://crates.io/crates/aethergate-web) 0.2.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | Loudspeakers in a browser | Plays the same edit in a web page. | [`web/src/lib.rs`](web/src/lib.rs) |
 | [`runecraft-core`](https://crates.io/crates/runecraft-core) 0.4.1 ([source](https://github.com/signalsandsorcery/runecraft-audio-core)) | A queue with no lock | Carries each new edit to the audio thread, and back what plays from where. | [`src/engine.rs`](src/engine.rs) |
 | [`runecraft-rt`](https://crates.io/crates/runecraft-rt) 0.4.1 ([source](https://github.com/signalsandsorcery/runecraft-audio-core)) | A guard for the audio thread | Stops the program if the audio callback ever asks for memory. | [`src/main.rs`](src/main.rs) |
 
@@ -51,6 +51,8 @@ cargo run --release -p wave-editor -- take.wav --at 1.5:9 --trim --at 0:0.5 --fa
 cargo run --release -p wave-editor -- --help                         # every edit
 cargo run --release -p wave-editor -- --self-test                    # no audio device needed
 ```
+
+A file that is there already is left alone; `--replace` writes over it.
 
 It plays on Windows, macOS and Linux through the system's default output device. If the device has another sample rate than
 the file, the edit is converted to play. A saved file always has the rate of the file you opened.
@@ -98,6 +100,9 @@ with the same shared parts from [`crates/blueprint-web`](../../crates/blueprint-
 does the edits, draws and saves. The audio thread gets the samples once, when you first press Play. After that each edit is
 sent as a short list of numbers, and the sound plays on.
 
+**The wave is [Glyphwork](https://github.com/signalsandsorcery/glyphwork-audio-ui)'s,** our component for audio controls. The times
+above it, the zoom and Snap to zero are the page's own.
+
 **The browser's audio runs at the file's own sample rate,** so nothing is converted between the edit and what the worklet
 puts out. If your loudspeaker runs at another rate, the browser converts at the very end.
 
@@ -116,7 +121,7 @@ silent. The saved files are read by a few lines of the test's own.
 | Joins | With smoothing off, exactly the two sides. With it on, only the 5 ms before the join differ. |
 | Loop | Three rounds begin on their frames. |
 | Speed | In a file of ten minutes, cutting out 100 seconds takes 1.5 to 3 ms in Chrome and WebKit, on an Apple laptop. |
-| The page | Dragging, playing and stopping, editing while it plays, zooming to 16 samples, the keys, a file it cannot read, pasting from a file at another rate. |
+| The page | Dragging, playing and stopping, editing while it plays and during a drag, zooming to 16 samples, the keys, a file it cannot read, pasting from a file at another rate. |
 | After a lock | If the browser stops the sound, the page shows it, and one press starts it again. |
 
 ## How it works
@@ -163,6 +168,10 @@ sample keeps exactly the level it had. No edit has to know about fades.
 exits 0 only if all pass. `cargo test` runs it too. The file is noise, in which every frame differs from every other. What an
 edit should give is worked out beside it by moving samples in a plain list.
 
+**Its role among the blueprints:** this one tests the join between a file and a list of edits over it. The samples are read out of
+order, backwards and in pieces while they play, and the list can change under the player. No other blueprint tests that.
+**The deliberate break** is under Joins: with smoothing off, a cut in the middle of a wave has to be found as a click.
+
 | Scenario | What it proves |
 | --- | --- |
 | Cut and paste | At the same place it is the file bit for bit, smoothing on or off, and one piece again. So is a stretch turned round, cut, pasted and turned back. |
@@ -196,6 +205,7 @@ What this app needed and does not have. The first part is for the crates' owners
 
 | Limit | Why |
 | --- | --- |
+| In the page a file can have at most 1 GiB. | The page asks for the size first, so a larger file is never read. |
 | A file can be 30 million frames long: a little over ten minutes at 48 kHz. | It is held in memory whole, and in a page twice. |
 | Of files with more than two channels, the first two are kept. | They are the front left and right. A true mixdown needs the file's channel layout. |
 | Names, markers and other notes in a file are not saved again. | Only the sound is read. |

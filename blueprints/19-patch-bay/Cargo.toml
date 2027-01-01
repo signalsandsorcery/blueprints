@@ -1,0 +1,40 @@
+[package]
+name = "patch-bay"
+description = "Blueprint 19: oscillators, filters and echoes that you join with cables while they sound, built from Signals & Sorcery crates. With a headless self-test."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+
+[lib]
+name = "patch_bay"
+path = "src/lib.rs"
+
+[[bin]]
+name = "patch-bay"
+path = "src/main.rs"
+
+# The self-test as a `cargo test` target, without the test harness: see tests/selftest.rs.
+[[test]]
+name = "selftest"
+path = "tests/selftest.rs"
+harness = false
+
+[dependencies]
+aethergate.workspace = true
+cantrips.workspace = true
+cantrips-synth.workspace = true
+leyline-audio-graph.workspace = true
+
+# What the command line and the self-test need. A browser version uses the library alone.
+[target.'cfg(not(target_family = "wasm"))'.dependencies]
+aethergate-cpal.workspace = true
+blueprint-testkit.workspace = true
+runecraft-rt.workspace = true
+scriptorium-codec.workspace = true
+
+[lints]
+workspace = true

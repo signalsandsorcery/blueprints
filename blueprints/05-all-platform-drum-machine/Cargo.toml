@@ -1,6 +1,6 @@
 [package]
 name = "all-platform-drum-machine"
-description = "Blueprint 05: a drum machine built only from published Signals & Sorcery crates. Eight pads with eight samples each, sixteen steps, swing, 4/4 or 7/8, sample-accurate, with a headless self-test."
+description = "Blueprint 05: a drum machine built only from published Signals & Sorcery crates. Eight pads with eight samples each, sixteen steps, swing, 4/4, 3/4 or 6/8, sample-accurate, with a headless self-test."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

@@ -1,0 +1,43 @@
+[package]
+name = "plugin-host"
+description = "Blueprint 09: a program for the terminal that opens one audio plug-in, shows its window, plays it, and saves and loads its sound. A plug-in that crashes does not take the program with it."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+
+[lib]
+name = "plugin_host"
+path = "src/lib.rs"
+
+[[bin]]
+name = "plugin-host"
+path = "src/main.rs"
+
+[[test]]
+name = "selftest"
+path = "tests/selftest.rs"
+harness = false
+
+[dependencies]
+aethergate.workspace = true
+aethergate-cpal.workspace = true
+blueprint-testkit.workspace = true
+cantrips.workspace = true
+runecraft-contracts.workspace = true
+runecraft-core.workspace = true
+runecraft-rt.workspace = true
+scriptorium-codec.workspace = true
+summoner.workspace = true
+summoner-proto.workspace = true
+summoner-rt.workspace = true
+summoner-scan.workspace = true
+summoner-testkit.workspace = true
+# The self-test describes the stand-in's plug-ins as JSON.
+serde_json = "1"
+
+[lints]
+workspace = true

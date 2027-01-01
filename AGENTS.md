@@ -6,6 +6,9 @@ This repository holds small complete apps ("blueprints") built from the Signals 
 
 - **Published crates only.** Never add a `path` or `git` dependency on another repository. Versions go in the
   root `Cargo.toml` under `[workspace.dependencies]`. CI fails if `Cargo.lock` names any source but crates.io.
+- **`next/` is the one exception, and it is fenced.** A blueprint that needs a component not yet on crates.io goes
+  into the workspace `next/`, which names that component by `git` and `rev` (a commit on the component's public main,
+  never a branch). `next/README.md` has the rules. Nothing under `blueprints/` or `crates/` may depend on `next/`.
 - **No `unsafe`.** The workspace forbids it. A crate built for the browser says `deny` instead, with one exception for
   its exported functions: Rust counts a fixed export name (`#[unsafe(no_mangle)]`) as unsafe code. It holds no
   `unsafe` block.
@@ -30,7 +33,7 @@ cargo run --release --locked -p all-platform-drum-machine -- --self-test
 ```
 
 If you changed a web page, build it (`cargo run --release -p drum-machine-web`), open `test.html` from its `dist/` folder
-in a browser and press the button.
+in a browser and press the button. Then run `node tests/pages-fit.js`, which needs Node and Playwright.
 
 ## Adding a blueprint
 
@@ -42,4 +45,5 @@ in a browser and press the button.
 5. Add a row to the table in the root README.
 6. A web page is a crate of its own in `web/` with a folder `page/`. `crates/blueprint-web` builds it into one HTML file
    and has the parts every page needs: starting the sound, running an engine in a worklet, and the clock of what is heard.
+   A page that calls `fileBytes()`, `dropFiles()` or `saveFile()` gets the part for reading, taking or giving a file.
    Put `<!-- the formula -->` into its `index.html` where the README's formula goes.

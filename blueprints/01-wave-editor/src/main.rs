@@ -3,6 +3,7 @@
 
 #![forbid(unsafe_code)]
 
+use std::io::Write;
 use std::ops::Range;
 use std::sync::Arc;
 use std::time::Duration;
@@ -45,6 +46,7 @@ RESULT
   --loop                        the same, again and again; stop with Ctrl+C
   --save out.wav                write a WAV file
   --bits 24                     16, 24 or 32 (floats, exactly what is heard); 24 if not said
+  --replace                     write over a file that is there already
 ";
 
 /// One thing to do, in the order given.
@@ -64,6 +66,7 @@ enum Task {
 struct Args {
     help: bool,
     self_test: bool,
+    replace: bool,
     file: Option<String>,
     tasks: Vec<Task>,
     raw_joins: bool,
@@ -95,6 +98,7 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
     let mut out = Args {
         help: false,
         self_test: false,
+        replace: false,
         file: None,
         tasks: Vec::new(),
         raw_joins: false,
@@ -112,6 +116,10 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
             }
             "--self-test" => {
                 out.self_test = true;
+                continue;
+            }
+            "--replace" => {
+                out.replace = true;
                 continue;
             }
             "--raw-joins" => {
@@ -174,40 +182,54 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
 }
 
 fn main() {
-    let done = parse_args(std::env::args().skip(1)).and_then(|args| {
-        if args.help {
-            print!("{HELP}");
-            return Ok(0);
-        }
-        if args.self_test {
-            let report = selftest::run();
-            print!("{}", report.render());
-            return Ok(report.exit_code());
-        }
-        let edit = edit(&args)?;
-        if let Some(path) = &args.save {
-            std::fs::write(path, save::wav(&edit, args.format)?)
-                .map_err(|e| format!("could not write {path}: {e}"))?;
-            println!("saved {path}");
-        }
-        if args.play || args.save.is_none() {
-            play(&edit, args.again)?;
-        }
-        Ok(0)
-    });
+    let done = blueprint_testkit::args()
+        .and_then(parse_args)
+        .and_then(|args| {
+            if args.help {
+                print!("{HELP}");
+                return Ok(0);
+            }
+            if args.self_test {
+                let report = selftest::run();
+                print!("{}", report.render());
+                return Ok(report.exit_code());
+            }
+            let edit = edit(&args)?;
+            if let Some(path) = &args.save {
+                let bytes = save::wav(&edit, args.format)?;
+                blueprint_testkit::save(path, args.replace, |file| file.write_all(&bytes))?;
+                println!("saved {path}");
+            }
+            if args.play || args.save.is_none() {
+                play(&edit, args.again)?;
+            }
+            Ok(0)
+        });
     std::process::exit(done.unwrap_or_else(|error| {
         eprintln!("{error}");
         1
     }));
 }
 
+/// The largest file that is opened, in bytes: the longest sound that can be edited fits, in stereo.
+const LARGEST: u64 = 1 << 30;
+
+/// A file's bytes. Its size is asked first, so that no memory is taken for a file that is refused anyway.
+fn bytes_of(name: &str) -> Result<Vec<u8>, String> {
+    let problem = |e: std::io::Error| format!("{name}: {e}");
+    let size = std::fs::metadata(name).map_err(problem)?.len();
+    if size > LARGEST {
+        return Err(format!(
+            "{name}: it has {size} bytes, and the most is {LARGEST}"
+        ));
+    }
+    std::fs::read(name).map_err(problem)
+}
+
 /// Open the file and do every task, saying what each one did.
 fn edit(args: &Args) -> Result<Arc<Edit>, String> {
     let (name, bytes) = match &args.file {
-        Some(file) => (
-            file.as_str(),
-            std::fs::read(file).map_err(|e| format!("{file}: {e}"))?,
-        ),
+        Some(file) => (file.as_str(), bytes_of(file)?),
         None => (demo::NAME, demo::file()),
     };
     let mut doc = Document::new(Sound::read(0, bytes).map_err(|e| format!("{name}: {e}"))?);
@@ -309,6 +331,18 @@ mod tests {
 
     fn args(line: &str) -> Result<Args, String> {
         parse_args(line.split_whitespace().map(String::from))
+    }
+
+    #[test]
+    fn a_file_that_is_too_large_is_refused_before_it_is_read() {
+        let path =
+            std::env::temp_dir().join(format!("wave-editor-too-large-{}", std::process::id()));
+        std::fs::File::create(&path)
+            .and_then(|file| file.set_len(LARGEST + 1))
+            .unwrap();
+        let answer = bytes_of(path.to_str().unwrap());
+        std::fs::remove_file(&path).unwrap();
+        assert!(answer.unwrap_err().contains("and the most is"));
     }
 
     #[test]

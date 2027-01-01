@@ -4,6 +4,9 @@ const PPQ = 26880; // ticks in a quarter note, as `procession` counts them
 
 const setSong = (next) => change(() => { song = { ...song, ...next }; });
 
+// The piano's keys as Glyphwork draws them, each with its number.
+const pianoKeys = () => [...$('piano').querySelectorAll('b')].map((drawn, n) => [PIANO.low + n, drawn]);
+
 function sayings() {
   const names = ({ chords }) => chords.map(({ symbol }) => symbol).join(' ');
   const c = describe({ pitch: 0, scale: 0, sevenths: false });
@@ -17,10 +20,34 @@ function sayings() {
   press(5);
   const good = cards.filter((card) => card.classList.contains('good')).map((card) => card.children[1].textContent);
   check('after G the page points to C', good.join() === 'C', good.join());
-  const lit = [...pianoKeys].filter(([, button]) => button.classList.contains('on')).map(([, button]) => button.textContent);
+  const lit = pianoKeys().filter(([, drawn]) => drawn.classList.contains('lit')).map(([, drawn]) => drawn.textContent);
   check('the piano shows G, and G, B and D', lit.join(' ') === 'G G B D' || lit.join(' ') === 'G B D G', lit.join(' '));
   press(1);
   check('and says why C is next', $('why').textContent.startsWith('G → C Tension goes home.'), $('why').textContent);
+}
+
+// A finger needs keys that are wide enough, and every key must be in reach.
+function pianoForFingers() {
+  const wide = (number) => pianoKeys()[number - PIANO.low][1].getBoundingClientRect().width;
+  if (innerWidth > 720) return;
+  check('a finger can hit the keys of the piano', wide(43) >= 40 && wide(44) >= 30, `white ${wide(43).toFixed(0)}, black ${wide(44).toFixed(0)} pixels`);
+  const box = $('piano').getBoundingClientRect();
+  const seen = new Set();
+  const look = () => {
+    for (const [number, drawn] of pianoKeys()) {
+      const { left, right } = drawn.getBoundingClientRect();
+      if (left >= box.left - 1 && right <= box.right + 1) seen.add(number);
+    }
+  };
+  for (const [number] of pianoKeys()) {
+    piano.reveal(number);
+    look();
+  }
+  check('and all of them can be brought into view', seen.size === pianoKeys().length, `${seen.size} of ${pianoKeys().length}`);
+  on = -1;
+  press(0);
+  const chord = pianoKeys().filter(([number, drawn]) => number >= 52 && drawn.classList.contains('lit')).map(([, drawn]) => drawn.getBoundingClientRect());
+  check('a chord moves the piano to its keys', chord.length > 2 && chord.every(({ left, right }) => left >= box.left - 1 && right <= box.right + 1), `${chord.length} keys in view`);
 }
 
 // Where every beat must sound, worked out here from the tempo and the meters and nothing else.
@@ -77,6 +104,47 @@ function links() {
   check('the last change is stored', store.get('song') === write(song), store.get('song'));
 }
 
+// Whatever a person did can be taken back, one change after the other, and an example does not cost anybody their bars.
+async function undone() {
+  setSong({ pitch: 0, scale: 0, sevenths: false, bars: barsOf('10 24 32'), tempo: 101, chords: true, clicks: true });
+  before = [];
+  const press = (id, name) => [...$(id).children].find((button) => button.textContent === name).click();
+  const seen = () => `${$('bars').textContent} | ${[...$('bars').querySelectorAll('select')].map((s) => s.value).join(' ')} | ${[...document.querySelectorAll('[aria-pressed=true]')].map((b) => b.textContent.trim()).join(' ')} | ${$('tempo').value}`;
+  const heard = async () => (await render(44100, 6, [...first(), { play: true }])).samples;
+  const [own, ownHeard] = [seen(), await heard()];
+  press('examples', 'Jazz');
+  const [there, thereHeard, said] = [seen(), await heard(), $('status').textContent];
+  $('undo').click();
+  const [back, backHeard] = [seen(), await heard()];
+  check('Undo after an example brings one’s own bars back', there !== own && back === own && said !== ''
+    && ownHeard.some((x, i) => x !== thereHeard[i]) && ownHeard.every((x, i) => x === backHeard[i]),
+  `the page is ${back === own ? 'the same' : `${back} and was ${own}`}, ${ownHeard.filter((x, i) => x !== backHeard[i]).length} of ${ownHeard.length} samples differ; it said: ${said}`);
+
+  const states = [seen()];
+  for (const edit of [
+    () => press('scales', 'Dorian'),
+    () => $('keys').children[5].click(),
+    () => { for (const tempo of [102, 110, 120]) setDial('tempo', tempo); $('tempo').dispatchEvent(new Event('change')); },
+    () => { setDial('tempo', 121); $('tempo').dispatchEvent(new Event('change')); },
+    () => $('bars').querySelector('.add').click(),
+    () => $('bars').querySelector('.remove').click(),
+    () => { const meter = $('bars').querySelector('select'); meter.selectedIndex = 3; meter.dispatchEvent(new Event('change')); },
+    () => $('sevenths').click(),
+    () => press('examples', 'Ballad'),
+  ]) {
+    edit();
+    states.push(seen());
+  }
+  const many = states.length - 1;
+  states.pop();
+  let right = 0;
+  while (states.length && !$('undo').disabled) {
+    $('undo').click();
+    if (seen() === states.pop()) right += 1;
+  }
+  check('Undo takes back scale, key, tempo, bars, meters, notes and examples', right === many && !states.length && $('undo').disabled, `${right} of ${many} changes`);
+}
+
 async function lightOnTheBeats() {
   setSong({ bars: barsOf('10 54'), tempo: 120, chords: false, clicks: true });
   await sleep(4000); // until what was struck before has rung out
@@ -89,13 +157,50 @@ async function lightOnTheBeats() {
 }
 
 const mine = song;
-const restore = () => change(() => { song = mine; });
+function restore() {
+  change(() => { song = mine; });
+  before = [];
+  show();
+}
+
+// Who does not see the piano hears the name that is written, and whether the key is in the scale.
+function namesOfKeys() {
+  setSong({ pitch: 1, scale: 0 }); // D flat major
+  const say = (arrow) => {
+    $('piano').dispatchEvent(new KeyboardEvent('keydown', { key: arrow, bubbles: true }));
+    return $('piano').querySelector('[aria-live]').textContent;
+  };
+  const written = () => pianoKeys().map(([, drawn]) => drawn.textContent);
+  const flat = [say('ArrowRight'), written()[61 - PIANO.low], say('ArrowRight'), written()[62 - PIANO.low]];
+  setSong({ pitch: 2 }); // D major has the same key as C sharp
+  const sharp = [say('ArrowLeft'), written()[61 - PIANO.low]];
+  check('a piano key is heard with the name that is written on it', flat.join(' | ') === 'D flat 4, in the scale | D♭ | D 4 | ' && sharp.join(' | ') === 'C sharp 4, in the scale | C♯', [...flat, ...sharp].join(' | '));
+}
+
+// Save gives the second round of the bars, as the audio thread plays it.
+async function theFile() {
+  setSong({ pitch: 1, scale: 2, sevenths: true, bars: barsOf('14 43 11'), tempo: 133, chords: true, clicks: true });
+  const rate = context?.sampleRate ?? 48000;
+  const { length } = beatsOf(song, rate);
+  const [left] = await wavSamples(await wavFile(32));
+  check('the file is as long as the bars', Math.abs(left.length - length) <= 1, `${left.length} frames`);
+  const { samples, lights } = await render(rate, (2 * length + 6000) / rate, [...first(), { play: true }]);
+  checkLoop('the bars', left, samples, lights[0].frame + left.length);
+  const { name } = await pressSave();
+  check('its name says what it is', name === 'C-sharp-harmonic-minor-3-bars-133bpm.wav', name);
+}
 
 async function checks() {
   sayings();
+  namesOfKeys();
+  pianoForFingers();
   await exactBeats('10 24 32', 120, 48000);
   await exactBeats('14 43 11', 133, 44100);
+  await theFile();
   links();
+  await undone();
   await speed();
+  await aChangeBeforeHiding(() => setDial('tempo', 90), ({ song }) => song?.tempo === 90);
   await lightOnTheBeats();
+  await stopWhileItStarts();
 }

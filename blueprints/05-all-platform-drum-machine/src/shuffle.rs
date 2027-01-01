@@ -1,4 +1,4 @@
-//! Shuffle: another sound of the same kind for a pad, and the way back.
+//! Shuffle: another sound of the same kind for a pad. And Undo: the way back.
 //!
 //! This only chooses numbers. [`Control::choose`](crate::engine::Control::choose) makes them heard.
 
@@ -6,16 +6,40 @@ use crate::kit::{PADS, SAMPLES, Sounds};
 
 /// A sound does not come back until this many others have been on its pad.
 const RECENT: usize = 4;
-/// How many choices can be undone.
-const UNDO: usize = 50;
+/// How many changes can be undone.
+const UNDO: usize = 200;
 
-/// The sounds that are on, those that were, and a source of chance.
+/// What was there before each change, the last on top.
+#[derive(Clone, Debug)]
+pub struct Undo<T>(Vec<T>);
+
+impl<T> Default for Undo<T> {
+    fn default() -> Undo<T> {
+        Undo(Vec::new())
+    }
+}
+
+impl<T> Undo<T> {
+    /// Keep what is there now, before it changes.
+    pub fn keep(&mut self, was: T) {
+        if self.0.len() == UNDO {
+            self.0.remove(0);
+        }
+        self.0.push(was);
+    }
+
+    /// What was there before the last change. `None` if there is nothing to undo.
+    pub fn back(&mut self) -> Option<T> {
+        self.0.pop()
+    }
+}
+
+/// The sounds that are on, those heard lately, and a source of chance.
 #[derive(Clone, Debug)]
 pub struct Shuffle {
     sounds: Sounds,
     /// For each pad the sounds heard last, the oldest first. The one that is on is the last.
     recent: [[u8; RECENT]; PADS],
-    before: Vec<Sounds>,
     chance: u32,
 }
 
@@ -25,7 +49,6 @@ impl Shuffle {
         Shuffle {
             sounds,
             recent: sounds.map(|on| [on; RECENT]),
-            before: Vec::new(),
             chance: seed | 1,
         }
     }
@@ -50,31 +73,14 @@ impl Shuffle {
 
     /// Put these sounds on, a named kit for example.
     pub fn choose(&mut self, next: Sounds) -> Sounds {
-        if next != self.sounds {
-            if self.before.len() == UNDO {
-                self.before.remove(0);
-            }
-            self.before.push(self.sounds);
-            self.put_on(next);
-        }
-        self.sounds
-    }
-
-    /// Back to the sounds before the last choice. `None` if there is nothing to undo.
-    pub fn undo(&mut self) -> Option<Sounds> {
-        let sounds = self.before.pop()?;
-        self.put_on(sounds);
-        Some(sounds)
-    }
-
-    fn put_on(&mut self, sounds: Sounds) {
-        for (recent, (was, on)) in self.recent.iter_mut().zip(self.sounds.iter().zip(sounds)) {
+        for (recent, (was, on)) in self.recent.iter_mut().zip(self.sounds.iter().zip(next)) {
             if *was != on {
                 recent.rotate_left(1);
                 recent[RECENT - 1] = on;
             }
         }
-        self.sounds = sounds;
+        self.sounds = next;
+        next
     }
 
     fn another(&mut self, pad: usize) -> u8 {
@@ -114,7 +120,9 @@ mod tests {
     fn shuffle_all_changes_every_pad_and_undo_goes_back_step_by_step() {
         let mut shuffle = Shuffle::new(KITS[3].1, 1);
         let mut seen = vec![shuffle.sounds()];
+        let mut undo = Undo::default();
         for turn in 0..30 {
+            undo.keep(shuffle.sounds());
             let now = if turn % 3 == 0 {
                 shuffle.pad(turn % PADS)
             } else {
@@ -126,8 +134,16 @@ mod tests {
         }
         seen.pop();
         while let Some(sounds) = seen.pop() {
-            assert_eq!(shuffle.undo(), Some(sounds));
+            assert_eq!(undo.back(), Some(sounds));
         }
-        assert_eq!(shuffle.undo(), None);
+        assert_eq!(undo.back(), None);
+    }
+
+    #[test]
+    fn undo_forgets_the_oldest_first() {
+        let mut undo = Undo::default();
+        (0..UNDO + 5).for_each(|n| undo.keep(n));
+        let back: Vec<usize> = std::iter::from_fn(|| undo.back()).collect();
+        assert_eq!((back.len(), back[0], back[UNDO - 1]), (UNDO, UNDO + 4, 5));
     }
 }
