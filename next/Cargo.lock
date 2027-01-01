@@ -121,16 +121,16 @@ checksum = "776dfebd015e2d8732c684a2c71003674ccb49457b539b9e82151ba38e96dd7c"
 
 [[package]]
 name = "cantrips"
-version = "0.5.0"
-source = "git+https://github.com/signalsandsorcery/cantrips-audio-dsp?rev=a3bfe54713906ad00043d6c82095a44d9afda2c8#a3bfe54713906ad00043d6c82095a44d9afda2c8"
+version = "0.6.0"
+source = "git+https://github.com/signalsandsorcery/cantrips-audio-dsp?rev=7b56e3a5dd43ae0b6cbf5ff5623dccac33933b03#7b56e3a5dd43ae0b6cbf5ff5623dccac33933b03"
 dependencies = [
  "libm",
 ]
 
 [[package]]
 name = "cantrips"
-version = "0.6.0"
-source = "git+https://github.com/signalsandsorcery/cantrips-audio-dsp?rev=7b56e3a5dd43ae0b6cbf5ff5623dccac33933b03#7b56e3a5dd43ae0b6cbf5ff5623dccac33933b03"
+version = "0.8.0"
+source = "git+https://github.com/signalsandsorcery/cantrips-audio-dsp?rev=eefa99b633bc9393e6675932a963c23d39595ee0#eefa99b633bc9393e6675932a963c23d39595ee0"
 dependencies = [
  "libm",
 ]
@@ -253,6 +253,11 @@ name = "equivalent"
 version = "1.0.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "00d174d5400e5e8fd687ad1049e2f578285fa914201b1af7e8b112a4546bd826"
+
+[[package]]
+name = "familiar-charm-abi"
+version = "0.1.0"
+source = "git+https://github.com/signalsandsorcery/familiar-plugin-sdk?rev=15ae74c4b9aef4541cf6a5cdcea46429ab5e7281#15ae74c4b9aef4541cf6a5cdcea46429ab5e7281"
 
 [[package]]
 name = "futures-core"
@@ -457,15 +462,16 @@ checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
 [[package]]
 name = "minstrel-engine"
 version = "0.1.0"
-source = "git+https://github.com/signalsandsorcery/minstrel-audio-player?rev=3409a1c88c43d3eb87c6a0a11ebcbe0d70a48c9e#3409a1c88c43d3eb87c6a0a11ebcbe0d70a48c9e"
+source = "git+https://github.com/signalsandsorcery/minstrel-audio-player?rev=d502e0e093e8730c73ac8bc7c16fd33a364181d9#d502e0e093e8730c73ac8bc7c16fd33a364181d9"
 dependencies = [
  "aethergate",
- "cantrips 0.5.0",
+ "cantrips 0.8.0",
+ "familiar-charm-abi",
  "orrery-time",
- "procession 0.1.0 (git+https://github.com/signalsandsorcery/procession-timeline-engine?rev=8e005f82209ea6bf1a75ba081ecdfa0a90239bf8)",
+ "procession 0.2.0",
  "runepact",
  "runepact-reader",
- "scriptorium-codec 0.3.0 (git+https://github.com/signalsandsorcery/scriptorium-audio-media?rev=f2d5139b9c338bce6f1a287b4546b2123a31b673)",
+ "scriptorium-codec 0.3.0 (git+https://github.com/signalsandsorcery/scriptorium-audio-media?rev=ab687901b071626e011eb9b16ba2fa3b642a5c0c)",
  "wayfinder",
 ]
 
@@ -721,8 +727,8 @@ dependencies = [
 
 [[package]]
 name = "procession"
-version = "0.1.0"
-source = "git+https://github.com/signalsandsorcery/procession-timeline-engine?rev=8e005f82209ea6bf1a75ba081ecdfa0a90239bf8#8e005f82209ea6bf1a75ba081ecdfa0a90239bf8"
+version = "0.2.0"
+source = "git+https://github.com/signalsandsorcery/procession-timeline-engine?rev=0b411bfd99636c452bf22b3fb7ba4255443b9d4c#0b411bfd99636c452bf22b3fb7ba4255443b9d4c"
 dependencies = [
  "orrery-time",
 ]
@@ -794,7 +800,26 @@ dependencies = [
 [[package]]
 name = "runepact"
 version = "0.1.0"
-source = "git+https://github.com/signalsandsorcery/runepact-contract?rev=ae3687869d507e986dbc505eabee80326e92b541#ae3687869d507e986dbc505eabee80326e92b541"
+source = "git+https://github.com/signalsandsorcery/runepact-contract?rev=697b76903558909a13515cddc98a2c8dd906418a#697b76903558909a13515cddc98a2c8dd906418a"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "runepact-container"
+version = "0.1.0"
+source = "git+https://github.com/signalsandsorcery/runepact-contract?rev=697b76903558909a13515cddc98a2c8dd906418a#697b76903558909a13515cddc98a2c8dd906418a"
+dependencies = [
+ "runepact-core",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
+name = "runepact-core"
+version = "0.1.0"
+source = "git+https://github.com/signalsandsorcery/runepact-contract?rev=697b76903558909a13515cddc98a2c8dd906418a#697b76903558909a13515cddc98a2c8dd906418a"
 dependencies = [
  "serde",
  "serde_json",
@@ -803,8 +828,11 @@ dependencies = [
 [[package]]
 name = "runepact-reader"
 version = "0.1.0"
-source = "git+https://github.com/signalsandsorcery/runepact-contract?rev=ae3687869d507e986dbc505eabee80326e92b541#ae3687869d507e986dbc505eabee80326e92b541"
+source = "git+https://github.com/signalsandsorcery/runepact-contract?rev=697b76903558909a13515cddc98a2c8dd906418a#697b76903558909a13515cddc98a2c8dd906418a"
 dependencies = [
+ "runepact-container",
+ "runepact-core",
+ "scriptorium-codec 0.3.0 (git+https://github.com/signalsandsorcery/scriptorium-audio-media?rev=ab687901b071626e011eb9b16ba2fa3b642a5c0c)",
  "scriptorium-flac",
  "serde_json",
  "sha2",
@@ -813,9 +841,10 @@ dependencies = [
 [[package]]
 name = "runepact-writer"
 version = "0.1.0"
-source = "git+https://github.com/signalsandsorcery/runepact-contract?rev=ae3687869d507e986dbc505eabee80326e92b541#ae3687869d507e986dbc505eabee80326e92b541"
+source = "git+https://github.com/signalsandsorcery/runepact-contract?rev=697b76903558909a13515cddc98a2c8dd906418a#697b76903558909a13515cddc98a2c8dd906418a"
 dependencies = [
  "runepact-reader",
+ "scriptorium-codec 0.3.0 (git+https://github.com/signalsandsorcery/scriptorium-audio-media?rev=ab687901b071626e011eb9b16ba2fa3b642a5c0c)",
  "scriptorium-flac",
  "serde_json",
  "sha2",
@@ -871,12 +900,20 @@ source = "git+https://github.com/signalsandsorcery/scriptorium-audio-media?rev=6
 [[package]]
 name = "scriptorium-codec"
 version = "0.3.0"
+source = "git+https://github.com/signalsandsorcery/scriptorium-audio-media?rev=ab687901b071626e011eb9b16ba2fa3b642a5c0c#ab687901b071626e011eb9b16ba2fa3b642a5c0c"
+dependencies = [
+ "scriptorium-flac",
+]
+
+[[package]]
+name = "scriptorium-codec"
+version = "0.3.0"
 source = "git+https://github.com/signalsandsorcery/scriptorium-audio-media?rev=f2d5139b9c338bce6f1a287b4546b2123a31b673#f2d5139b9c338bce6f1a287b4546b2123a31b673"
 
 [[package]]
 name = "scriptorium-flac"
-version = "0.3.0"
-source = "git+https://github.com/signalsandsorcery/scriptorium-audio-media?rev=f2d5139b9c338bce6f1a287b4546b2123a31b673#f2d5139b9c338bce6f1a287b4546b2123a31b673"
+version = "0.3.1"
+source = "git+https://github.com/signalsandsorcery/scriptorium-audio-media?rev=ab687901b071626e011eb9b16ba2fa3b642a5c0c#ab687901b071626e011eb9b16ba2fa3b642a5c0c"
 
 [[package]]
 name = "scriptorium-record"
@@ -1003,7 +1040,7 @@ dependencies = [
  "leyline-audio-graph",
  "minstrel-engine",
  "orrery-time",
- "procession 0.1.0 (registry+https://github.com/rust-lang/crates.io-index)",
+ "procession 0.1.0",
  "runecraft-rt",
  "runepact-reader",
  "runepact-writer",
@@ -1380,8 +1417,8 @@ dependencies = [
 
 [[package]]
 name = "wayfinder"
-version = "0.1.0"
-source = "git+https://github.com/signalsandsorcery/wayfinder-interactive-music?rev=e45723a371c46532e8cd04c5c0d85a65e31d7172#e45723a371c46532e8cd04c5c0d85a65e31d7172"
+version = "0.2.0"
+source = "git+https://github.com/signalsandsorcery/wayfinder-interactive-music?rev=58240456481e9d943326b2ce1643d2aee5ff4ae8#58240456481e9d943326b2ce1643d2aee5ff4ae8"
 dependencies = [
  "orrery-time",
 ]
