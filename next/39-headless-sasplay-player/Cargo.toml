@@ -1,0 +1,29 @@
+[package]
+name = "headless-sasplay-player"
+description = "Blueprint 39: plays a folder of songs on a small computer with no screen. It starts with the computer, keeps the songs' own transitions, and goes on in the same scene after a power cut."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+
+# The self-test as a `cargo test` target, without the test harness: see tests/selftest.rs.
+[[test]]
+name = "selftest"
+path = "tests/selftest.rs"
+harness = false
+
+[dependencies]
+aethergate.workspace = true
+aethergate-cpal.workspace = true
+blueprint-testkit.workspace = true
+minstrel-engine.workspace = true
+runecraft-core.workspace = true
+runecraft-rt.workspace = true
+# It writes the songs of the self-test.
+song-from-text = { path = "../34-song-from-text" }
+
+[lints]
+workspace = true

@@ -9,6 +9,7 @@ members = [
     "36-tracks-from-disk",
     "36-tracks-from-disk/web",
     "38-unbreakable-recorder",
+    "39-headless-sasplay-player",
 ]
 
 [workspace.package]
