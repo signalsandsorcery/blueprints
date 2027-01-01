@@ -1,4 +1,4 @@
-/* Glyphwork 0.1.0, MIT, https://github.com/signalsandsorcery/glyphwork-audio-ui. Built by scripts/build.mjs from sources 143d3bd99d8bedf0a4b7c4acc968a0df32c55e6b2b06595bf243ba39bb82e25c */
+/* Glyphwork 0.1.0, MIT, https://github.com/signalsandsorcery/glyphwork-audio-ui. Built by scripts/build.mjs from sources 75e1abd80242c7f84d17d0266948bae3520680a98ecd991fe1030bae9dbc8a87 */
 var Glyphwork = (() => {
 "use strict";
 const place = (() => {
@@ -2357,7 +2357,8 @@ function drawWave(of, pen, { view, colour, width, height, dense, bar }) {
     const { frames, peaks, top = 1, channels = 1 } = of;
     pen.fillStyle = pen.strokeStyle = colour;
     const [from, to] = [Math.max(0, Math.floor(view[0])), Math.min(frames, Math.ceil(view[1]))];
-    const [left, right] = [x(from), x(to)];
+    // On whole dots: a column between two of them is smeared over both, and paler.
+    const [left, right] = [Math.round(x(from)), Math.round(x(to))];
     const wide = bar ? Math.max(1, Math.round(bar * dense)) : 1;
     const each = bar ? wide + Math.max(1, Math.round(wide / 2)) : 1;
     const columns = Math.floor((right - left) / each);
