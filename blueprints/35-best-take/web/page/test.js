@@ -73,8 +73,7 @@ async function theSound() {
 
 const pressKey = (key, target = document.body) => target.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key }));
 async function until(what, ms = 4000) {
-  const end = performance.now() + ms;
-  while (!what() && performance.now() < end) await sleep(10);
+  for (const end = performance.now() + ms; performance.now() < end; await sleep(10)) if (what()) return true;
   return Boolean(what());
 }
 function point(canvas, type, share) {

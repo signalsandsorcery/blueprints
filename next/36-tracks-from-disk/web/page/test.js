@@ -26,8 +26,7 @@ function stairs(name, track, seconds, rate = RATE) {
 }
 
 async function until(what, ms = 5000) {
-  const end = performance.now() + ms;
-  while (!what() && performance.now() < end) await sleep(10);
+  for (const end = performance.now() + ms; performance.now() < end; await sleep(10)) if (what()) return true;
   return Boolean(what());
 }
 const pressKey = (key, target = document.body) => target.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key }));
