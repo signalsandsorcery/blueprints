@@ -30,7 +30,7 @@ function setDial(id, value) {
   $(id).dispatchEvent(new Event('input'));
 }
 
-// Render `seconds` with no loudspeaker. Returns the left channel and the light's messages.
+// Render `seconds` with no loudspeaker. Returns the left channel, the light's messages and how long the work took in ms.
 async function render(rate, seconds, messages) {
   const offline = new OfflineAudioContext(2, Math.ceil(rate * seconds), rate);
   const node = await engineIn(offline, messages);
@@ -40,17 +40,24 @@ async function render(rate, seconds, messages) {
   const answered = new Promise((done) => {
     node.port.onmessage = ({ data }) => {
       if (data.frame !== undefined) lights.push(data);
-      done();
+      done(true);
     };
-    setTimeout(done, 2000);
+    setTimeout(done, 2000, false);
   });
   // Some browsers make the worklet only once the rendering has begun. Those that cannot stand still have made it before.
-  if (offline.suspend) offline.suspend(0).then(() => answered).then(() => offline.resume());
+  // Chrome 159 does not make it while it stands still: no answer comes, and that wait is no work.
+  let idle = 0;
+  const stand = async () => {
+    const from = performance.now();
+    if (!await answered) idle = performance.now() - from;
+    offline.resume();
+  };
+  if (offline.suspend) offline.suspend(0).then(stand);
   else await answered;
   node.connect(offline.destination);
   const began = performance.now();
   const buffer = await offline.startRendering();
-  const ms = performance.now() - began;
+  const ms = performance.now() - began - idle;
   await sleep(50); // the last messages
   return { samples: buffer.getChannelData(0), lights, ms };
 }
