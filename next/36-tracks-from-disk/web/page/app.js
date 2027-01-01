@@ -213,11 +213,7 @@ function mute(n) {
 
 // ───────────────────────── showing ─────────────────────────
 
-function clock(at) {
-  const [seconds, two] = [Math.floor(at / rate + 1e-6), (n) => String(n).padStart(2, '0')];
-  const [hours, minutes] = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60];
-  return hours ? `${hours}:${two(minutes)}:${two(seconds % 60)}` : `${minutes}:${two(seconds % 60)}`;
-}
+const clock = (at) => clockText(at / rate);
 
 const megabytes = (bytes) => (bytes < 1e9 ? `${(bytes / 1e6).toFixed(1)} MB` : `${(bytes / 1e9).toFixed(1)} GB`);
 

@@ -255,10 +255,7 @@ function zoomStep(factor) {
 
 // ───────────────────────── showing ─────────────────────────
 
-function clock(at, digits = 3) {
-  const thousandths = Math.floor((at / rate) * 10 ** digits + 1e-6) / 10 ** digits;
-  return `${Math.floor(thousandths / 60)}:${(thousandths % 60).toFixed(digits).padStart(digits ? 3 + digits : 2, '0')}`;
-}
+const clock = (at, digits = 3) => clockText(at / rate, digits);
 const length = ([from, to]) => `${((to - from) / rate).toFixed(3)} s`;
 
 // The lowest and highest samples, as Glyphwork's view asks for them when it draws. The address first: asking for it can move

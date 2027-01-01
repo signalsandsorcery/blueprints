@@ -213,10 +213,7 @@ async function saveSound() {
 
 // ───────────────────────── showing ─────────────────────────
 
-const clock = (at, digits = 1) => {
-  const seconds = Math.floor((at / rate) * 10 ** digits + 1e-6) / 10 ** digits;
-  return `${Math.floor(seconds / 60)}:${(seconds % 60).toFixed(digits).padStart(digits ? 3 + digits : 2, '0')}`;
-};
+const clock = (at, digits = 1) => clockText(at / rate, digits);
 
 // The frames in view: the song, or the part with a little on both sides.
 function shown() {

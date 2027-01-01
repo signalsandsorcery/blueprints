@@ -288,10 +288,6 @@ function light(playsOn, report) {
 
 // ───────────────────────── showing ─────────────────────────
 
-const clock = (seconds, digits = 0) => {
-  const whole = Math.floor(seconds * 10 ** digits) / 10 ** digits;
-  return `${Math.floor(whole / 60)}:${(whole % 60).toFixed(digits).padStart(digits ? 3 + digits : 2, '0')}`;
-};
 const seconds = (frames) => frames / (current?.rate ?? 1);
 
 // The lowest and the highest sample in each of `count` parts of the frames between `from` and `to`, out of a file's outline.
@@ -338,7 +334,7 @@ const wave = Glyphwork.bindWaveform($('wave'), {
     if (here() < from || here() >= to) seek(from);
   },
   cancel: putBack,
-}, { label: 'Place in the file', format: (frame) => clock(seconds(frame)), bar: 2 });
+}, { label: 'Place in the file', format: (frame) => clockText(seconds(frame)), bar: 2 });
 
 function putBack() {
   loop = kept;
@@ -354,7 +350,7 @@ function paint() {
 }
 
 function showTime(at) {
-  const now = clock(seconds(at), 1);
+  const now = clockText(seconds(at), 1);
   if ($('time').textContent !== now) $('time').textContent = now;
 }
 
@@ -374,7 +370,7 @@ function showCurrent() {
   const item = current;
   wave.show(item ? { frames: item.frames, step: 5 * item.rate, top: topOf(item), peaks: (from, to, columns) => peaksOf(item, from, to, columns) } : null);
   $('name').textContent = current?.name ?? 'No file is open';
-  $('length').textContent = current ? `of ${clock(seconds(current.frames))}` : '';
+  $('length').textContent = current ? `of ${clockText(seconds(current.frames))}` : '';
   $('kind').textContent = current
     ? `${current.rate / 1000} kHz, ${current.channels === 2 ? 'stereo' : 'mono'}, ${Number.isFinite(current.loudness) ? `${current.loudness.toFixed(1).replace('-', '−')} LUFS` : 'silent'}`
     : 'Open some WAV or AIFF files, or drop them here';
@@ -383,7 +379,7 @@ function showCurrent() {
 }
 
 function showLoop() {
-  $('stretch').textContent = loop ? `Loop ${loop.map((frame) => clock(seconds(frame), 1)).join(' to ')}` : '';
+  $('stretch').textContent = loop ? `Loop ${loop.map((frame) => clockText(seconds(frame), 1)).join(' to ')}` : '';
   $('loopOff').disabled = !loop;
 }
 
@@ -407,7 +403,7 @@ function showList() {
       drawSmall(item, item.small);
       item.small.drawn = true;
     }
-    const face = button('file', '', () => select(item, 0, true), span('number', at + 1), span('name', item.name), item.small, span('long', clock(item.frames / item.rate)));
+    const face = button('file', '', () => select(item, 0, true), span('number', at + 1), span('name', item.name), item.small, span('long', clockText(item.frames / item.rate)));
     if (item === current) face.ariaCurrent = 'true';
     row.append(face, button('remove', `Remove ${item.name}`, () => remove(item), '×'));
     return row;
