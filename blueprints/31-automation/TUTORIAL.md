@@ -1,7 +1,7 @@
 # Build automation in twelve steps
 
 Each step adds one component and ends with something you can hear or see. The code is the app's own, cut to the lines that
-matter; `// …` stands for lines left out. Run the commands from the folder [`next/`](../). The [root README](../../README.md) says
+matter; `// …` stands for lines left out. Run the commands from the repository root. The [root README](../../README.md) says
 what to install.
 
 The words used here: a **frame** is one sample of every channel. The **callback** is the function the audio device calls

@@ -14,9 +14,6 @@ nothing clicks, nothing stops, and an echo goes on ringing after its input is go
 - A limiter is last: no sample leaves above -3 dBFS.
 - The audio callback never allocates. The app would stop if it did.
 
-It is in [`next/`](../README.md) because its oscillator and filter are from the synth kit, which is public but not yet on
-crates.io.
-
 ## The formula
 
 Synth kit + echo and limiter + audio graph + audio callback + loudspeakers + a guard + audio files + **the app's own
@@ -45,10 +42,9 @@ To build it step by step, read the [tutorial](TUTORIAL.md).
 
 ## Run it
 
-From the folder `next/` (see the [root README](../../README.md) for what to install):
+From the repository root (see the [root README](../../README.md) for what to install):
 
 ```sh
-cd next
 cargo run --release -p patch-bay                              # the patch and the modules there are
 cargo run --release -p patch-bay -- --play                    # play it, and type to rewire it
 cargo run --release -p patch-bay -- --render bay.wav          # no audio device needed
@@ -160,7 +156,6 @@ What this app needed and does not have. The first part is for the crates' owners
 
 | Gap | What the app does instead |
 | --- | --- |
-| `cantrips-synth` is not on crates.io. | The app is in `next/` and names it by a commit. |
 | `leyline-audio-graph` `would_cut` is in 0.6.0 on crates.io. It says beforehand which old cable a change would cut without a fade, as when `a > b` is turned round to `b > a`. | `Bay::let_in` asks it, and puts the new cables in when the old one has faded, 5 ms later. |
 | `cantrips`' `StereoDelay` jumps when its time changes. | The echo closes for 20 ms, changes its time, and opens again. |
 | There is no ready-made way to hand a block to a device with one channel or with more than two. | A few lines at the end of `Audio::block`, the same as in other blueprints. A candidate for `aethergate`. |

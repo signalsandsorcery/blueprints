@@ -12,8 +12,6 @@ little faster each time, until you play it at full speed. It is built only from 
 - Your files stay on your device, and the app changes none of them.
 - The audio callback never allocates. The app would stop if it did.
 
-It is in [`next/`](../README.md) because the time-stretch is not on crates.io yet.
-
 ## The formula
 
 Time-stretch and gain + audio files + audio callback + loudspeakers + lock-free queue + **the app's own part** =
@@ -42,7 +40,7 @@ To build it step by step, read the [tutorial](TUTORIAL.md).
 
 ## Run it
 
-From the folder `next/` (see the [root README](../../README.md) for what to install):
+From the repository root (see the [root README](../../README.md) for what to install):
 
 ```sh
 cargo run --release -p slow-downer                                  # the demo solo at 70 %

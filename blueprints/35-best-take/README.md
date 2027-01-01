@@ -12,7 +12,7 @@ crates.
   the downbeat, as [blueprint 20](../20-demo-tape/README.md) writes them with `--record take.wav`.
 - The audio callback never allocates. The app would stop if it did.
 
-It runs in a web page and in a terminal. It is in [`next/`](../README.md) because the join is not on crates.io yet.
+It runs in a web page and in a terminal.
 
 ## The formula
 
@@ -42,7 +42,7 @@ To build it step by step, read the [tutorial](TUTORIAL.md).
 
 ## Run it
 
-From the folder `next/` (see the [root README](../../README.md) for what to install):
+From the repository root (see the [root README](../../README.md) for what to install):
 
 ```sh
 cargo run --release -p best-take-web                               # builds the page, and prints where it is

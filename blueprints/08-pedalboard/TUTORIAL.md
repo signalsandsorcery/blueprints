@@ -2,7 +2,7 @@
 
 Each step is about one component and ends with something you can hear or see. The code is the app's own, cut to the lines that
 matter; `// …` stands for lines left out. The commands run the finished app, so you need not type the code to hear a step.
-Run them from the folder `next/`. The [root README](../../README.md) says what to install.
+Run them from the repository root. The [root README](../../README.md) says what to install.
 
 The words used here: a **frame** is one sample of every channel, 48 000 of them a second. A **node** is a box in an audio
 graph that sound goes through. The **callback** is the function the audio device calls whenever it needs the next frames.

@@ -11,8 +11,6 @@ All of it while it plays. It is built only from Signals & Sorcery crates.
 - **Save** writes what you hear as a WAV file. If it is too loud for a file, all of it is turned down, just enough.
 - The audio callback never allocates. The app would stop if it did.
 
-It is in [`next/`](../README.md) because its clips are not on crates.io yet.
-
 ## The formula
 
 Clips and gain + audio files + audio callback + loudspeakers + lock-free queue + **the app's own part** = arranger. Every
@@ -41,7 +39,7 @@ To build it step by step, read the [tutorial](TUTORIAL.md).
 
 ## Run it
 
-From the folder `next/` (see the [root README](../../README.md) for what to install):
+From the repository root (see the [root README](../../README.md) for what to install):
 
 ```sh
 cargo run --release -p arranger                          # the song that comes with it

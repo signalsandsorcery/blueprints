@@ -203,6 +203,6 @@ cargo run --release -p tracks-from-disk-web
 
 ## Make it yours
 
-- Give each track a fader. [Blueprint 28](../28-mixer/README.md) has them, and its engine takes a sum like this one.
+- Give each track a fader. [Blueprint 28](../../blueprints/28-mixer/README.md) has them, and its engine takes a sum like this one.
 - Let the tracks begin at different places in the song: a line needs its own offset in `Line::place`.
 - Change `AHEAD_SECONDS` in [`src/track.rs`](src/track.rs) to 0.5 and run the self-test. It says how long the disk may hang then.

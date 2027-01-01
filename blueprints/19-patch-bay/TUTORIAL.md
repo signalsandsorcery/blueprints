@@ -4,7 +4,7 @@ At the end you have modules that you join with cables while they sound. Each ste
 something to hear or see.
 
 The code is the app's own, cut to the lines that matter; `// …` stands for lines left out. The commands run the
-finished app, so you need not type the code to hear a step. Run them from the folder `next/`. The
+finished app, so you need not type the code to hear a step. Run them from the repository root. The
 [root README](../../README.md) says what to install.
 
 The words used here: a **frame** is one sample of every channel, 48 000 of them a second on most devices. A **block** is

@@ -1,7 +1,7 @@
 # Build "play it in" in eleven steps
 
 Each step adds one component and ends with something you can run. The code is the app's own, cut to the lines that
-matter; `// …` stands for lines left out. Run the commands from the folder [`next/`](../). The
+matter; `// …` stands for lines left out. Run the commands from the repository root. The
 [root README](../../README.md) says what to install.
 
 The words used here: a **frame** is one sample of every channel. The **callback** is the function the audio device

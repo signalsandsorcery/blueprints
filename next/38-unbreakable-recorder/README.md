@@ -133,7 +133,7 @@ What this app needed and does not have. The first part is for the crates' owners
 
 | Limit | Why |
 | --- | --- |
-| It records and does nothing else: no click, no playing along. | One purpose. [Blueprint 06](../../blueprints/06-count-in-recorder/README.md) counts you in, and [Blueprint 20](../20-demo-tape/README.md) plays the other tracks. |
+| It records and does nothing else: no click, no playing along. | One purpose. [Blueprint 06](../../blueprints/06-count-in-recorder/README.md) counts you in, and [Blueprint 20](../../blueprints/20-demo-tape/README.md) plays the other tracks. |
 | Of an input the first two channels are recorded. | A take is mono or stereo. |
 | It ends when the device goes away, and does not wait for it to come back. | The take is finished, and you are told. |
 | `unbreakable-recorder --microphone` has never recorded from a microphone. | The checks run with no device. Whether it opens one, and how a real one sounds, is not known. |

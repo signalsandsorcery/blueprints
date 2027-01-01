@@ -10,8 +10,6 @@ crates.
 - Your files stay on your device, and are never changed.
 - The audio callback never allocates. The app would stop if it did.
 
-It is in [`next/`](../README.md) because its drive and its equalizer are not on crates.io yet.
-
 ## The formula
 
 Effects + audio graph + audio files + audio callback + loudspeakers + lock-free queue + **the app's own part** = a
@@ -42,7 +40,7 @@ To build it step by step, read the [tutorial](TUTORIAL.md).
 
 ## Run it
 
-From the folder `next/` (see the [root README](../../README.md) for what to install):
+From the repository root (see the [root README](../../README.md) for what to install):
 
 ```sh
 cargo run --release -p pedalboard                                            # the lead riff through all four pedals

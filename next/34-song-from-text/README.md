@@ -70,7 +70,7 @@ cargo run --release -p song-from-text -- --self-test
 
 A file that is there already is left alone; `--replace` writes over it.
 
-The [song inspector](../21-song-inspector/) shows what is in the file.
+The [song inspector](../../blueprints/21-song-inspector/) shows what is in the file.
 
 | Exit status | It means |
 | --- | --- |

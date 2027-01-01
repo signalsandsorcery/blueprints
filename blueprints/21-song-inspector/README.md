@@ -37,7 +37,7 @@ To build it step by step, read the [tutorial](TUTORIAL.md).
 
 ## Run it
 
-From the folder [`next/`](../) (see the [root README](../../README.md) for what to install):
+From the repository root (see the [root README](../../README.md) for what to install):
 
 ```sh
 cargo run --release -p song-inspector -- 21-song-inspector/web/page/example.sasplay    # the example song
@@ -139,7 +139,6 @@ What this app needed and does not have. The first part is for the crates' owners
 
 | Gap | What the app does instead |
 | --- | --- |
-| `runepact-reader` is not on crates.io. | The app is in `next/` and names it by a commit. |
 | A song has no list of its transitions, only an answer for two ends. | The app asks for every pair of scenes and silence: [`src/lib.rs`](src/lib.rs). |
 | The reader cannot say how much memory a song needs before it decodes it, and it cannot refuse when the memory is not there: the program stops. | In the browser the module asks for the memory first, in two steps, and reads a long song twice: [`web/src/lib.rs`](web/src/lib.rs). |
 | The reader gives a code and words for a log. Sentences for a person who has a broken file are nowhere in a crate. | The page has its own, one for each code: [`web/page/app.js`](web/page/app.js). The terminal prints the code. |

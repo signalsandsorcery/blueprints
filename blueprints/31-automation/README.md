@@ -40,7 +40,7 @@ To build it step by step, read the [tutorial](TUTORIAL.md).
 
 ## Run it
 
-From the folder [`next/`](../) (see the [root README](../../README.md) for what to install):
+From the repository root (see the [root README](../../README.md) for what to install):
 
 ```sh
 cargo run --release -p automation                                  # list the curves: every point, the value on each beat
@@ -172,7 +172,6 @@ What this app needed and does not have. The first part is for the crates' owners
 | `cantrips`' `Gain` and `Pan` glide to a target. Neither takes a value for each frame, and the pan's law is not a function of its own. | The level is multiplied in with `db_to_gain` on every frame. The pan is a `Pan` with a glide of 0 that is called with one frame at a time. |
 | The kit's `Glide` goes to a target, so behind a moving line it lags. | The remainder after a jump: a `Glide` that goes from the jump to nothing, added to the curve. |
 | Nothing writes down what a hand does as points. | Not built. A hand is heard and leaves no curve. |
-| `cantrips-synth` and the newest `cantrips` are not on crates.io. | The app is in `next/` and names them by a commit. |
 
 | Limit | Why |
 | --- | --- |

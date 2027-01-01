@@ -4,8 +4,6 @@ Draw notes, hear them, and change them while they sound. Up to sixteen bars go r
 sounding and it ends at once, make it longer and it sounds on, and no key ever hangs. It is built only from Signals &
 Sorcery crates.
 
-It is in [`next/`](../README.md) because it opens and saves MIDI files with a crate that is not on crates.io yet.
-
 - **Changes while it plays.** Only the note you change is touched. All others sound on, down to the last sample.
 - **A drag is one step.** Undo takes back a whole drag, two hundred steps deep. Each step has its name.
 - **One note for each key at a time.** Where two would overlap, the earlier one ends as the later one begins.
@@ -40,7 +38,7 @@ To build it step by step, read the [tutorial](TUTORIAL.md).
 
 ## Run it
 
-From the folder `next/` (see the [root README](../../README.md) for what to install):
+From the repository root (see the [root README](../../README.md) for what to install):
 
 ```sh
 cargo run --release -p piano-roll                        # list the notes of the example
@@ -127,7 +125,6 @@ What this app needed and does not have. The first part is for the crates' owners
 | --- | --- |
 | `procession` 0.1.0 has no transport that stops at the end of the timeline by itself. | The engine looks for the end each time it compiles, and stops: `pump` in [`src/engine.rs`](src/engine.rs). |
 | `procession` 0.1.0 begins a region again when its notes changed, and every note in it. | Each note is a region of its own, on a lane for its key. |
-| `scriptorium-midi` is not on crates.io. | The app is in `next/` and names it by a commit. |
 
 | Limit | Why |
 | --- | --- |

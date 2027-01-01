@@ -47,7 +47,7 @@ To build it step by step, read the [tutorial](TUTORIAL.md).
 ## Run it
 
 The app is the web page. The terminal program runs the checks, and writes the song to a file. It opens no sound
-device. From the folder [`next/`](../) (see the [root README](../../README.md) for what to install):
+device. From the repository root (see the [root README](../../README.md) for what to install):
 
 ```sh
 cargo run --release -p tempo-track -- --self-test                # the checks
@@ -170,7 +170,6 @@ What this app needed and does not have. The first part is for the crates' owners
 | Glyphwork has no Play button. | The page's own button. |
 | Glyphwork's curve lets every point move sideways. | The page puts the first point back at the beginning: the line begins with it. |
 | Glyphwork's waveform is a control: a press seeks, and a drag marks a part. | The page shows the loop as a picture and marks it as one that takes no hand and no key. |
-| `cantrips-synth` is not on crates.io, and `cantrips` and `orrery-time` are built from commits ahead of their releases. | The app is in `next/`, whose workspace names the commits. |
 
 | Limit | Why |
 | --- | --- |

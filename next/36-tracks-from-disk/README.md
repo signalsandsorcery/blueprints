@@ -166,8 +166,8 @@ What this app needed and does not have. The first part is for the crates' owners
 | Limit | Why |
 | --- | --- |
 | In the web page some files that others can open are refused: those with more than 256 KB in front of their sound. | The page hands the header to the engine in one piece. |
-| No faders, no meters. | One purpose. [Blueprint 28](../28-mixer/README.md) is the mixer. |
-| All files begin together. | They are the tracks of one recording. [Blueprint 29](../29-arranger/README.md) places sounds on a timeline. |
+| No faders, no meters. | One purpose. [Blueprint 28](../../blueprints/28-mixer/README.md) is the mixer. |
+| All files begin together. | They are the tracks of one recording. [Blueprint 29](../../blueprints/29-arranger/README.md) places sounds on a timeline. |
 | Of a file the first two channels are played. | A track is mono or stereo. |
 | About 18 MB for 24 mono tracks at 48 kHz, twice that for stereo. | Two seconds that play and two seconds to jump to, for each. |
 | `tracks-from-disk` without `--render` was not run through a loudspeaker for this version. The demo has not been judged by ear. | The checks run with no device. |

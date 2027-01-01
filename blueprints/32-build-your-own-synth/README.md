@@ -15,8 +15,6 @@ controls, sixteen notes. **You write one voice, the kit makes it an instrument.*
 - A limiter is last: no sample leaves above -3 dBFS.
 - The audio callback never allocates. The app would stop if it did.
 
-It is in [`next/`](../README.md) because the synth kit is public but not yet on crates.io.
-
 ## The formula
 
 Synth kit + audio callback + lock-free queue + loudspeakers + the browser + a guard + audio files + **the app's own
@@ -47,10 +45,9 @@ More on these under [Gaps](README.md#gaps). To build it step by step, read the [
 
 ## Run it
 
-From the folder `next/` (see the [root README](../../README.md) for what to install):
+From the repository root (see the [root README](../../README.md) for what to install):
 
 ```sh
-cd next
 cargo run --release -p build-your-own-synth                           # the controls, their ranges and ids
 cargo run --release -p build-your-own-synth -- --play                 # four bars in a loop
 cargo run --release -p build-your-own-synth -- --play --set shape=pulse --set cutoff=300 --set resonance=6
@@ -72,8 +69,7 @@ for the computer's keys, the oscillator's wave and the filter's curve as drawing
 
 ```sh
 rustup target add wasm32-unknown-unknown    # once
-cd next
-cargo run --release -p my-synth-web         # writes 32-build-your-own-synth/web/dist/my-synth.html
+cargo run --release -p my-synth-web         # writes blueprints/32-build-your-own-synth/web/dist/my-synth.html
 ```
 
 The result is one HTML file with everything in it. Put it on any web host that serves `https`, or double-click it.
@@ -201,7 +197,6 @@ What this app needed and does not have. The first part is for the crates' owners
 
 | Gap | What the app does instead |
 | --- | --- |
-| `cantrips-synth` is not on crates.io. | The app is in `next/` and names it by a commit. |
 | Glyphwork is not published as a package. | [`crates/blueprint-web`](../../crates/blueprint-web/) keeps unchanged copies of its built files, with the commit they are from, and a test of their hashes. |
 | The voice count and the glide time are settings of the kit's frame, not controls of its table. | `Audio::block` reads the two controls at the start of each block and tells the frame. |
 | The kit's `Instrument` does not say how far its limiter turned the sound down. | The app shows no such figure. |

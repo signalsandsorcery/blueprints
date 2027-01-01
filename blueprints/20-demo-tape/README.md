@@ -43,7 +43,7 @@ To build it step by step, read the [tutorial](TUTORIAL.md).
 
 ## Run it
 
-From the folder [`next/`](../) (see the [root README](../../README.md) for what to install):
+From the repository root (see the [root README](../../README.md) for what to install):
 
 ```sh
 cargo run --release -p demo-tape                                       # say what is on the tape
@@ -196,8 +196,6 @@ What this app needed and does not have. The first part is for the crates' owners
 | `align` lines two devices up once, for the frame the count-in begins on. Two devices whose clocks run at slightly different speeds drift apart after that, and nothing follows them. | A take is 6 to 16 seconds long. At a difference of one part in 10 000 that is up to 1.6 ms at the take's end. Not corrected. |
 | No component changes the sample rate of a file or of a stream here. | A file or a device at another rate is refused, in words. |
 | To line two streams up, each callback reads the system's clock. On some systems that is a system call. | Only with two devices. In a browser no clock is read. |
-| The released Aethergate has no `align` and no input in its web runner. | The app is in `next/` and names a commit, for itself alone. |
-| `cantrips-synth` and the newest `cantrips` are not on crates.io. | `next/` names them by a commit. |
 
 | Limit | Why |
 | --- | --- |

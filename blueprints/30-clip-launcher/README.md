@@ -11,8 +11,6 @@ live, in a browser or in a terminal. It is built only from Signals & Sorcery cra
 - **Save** writes what you have played as a WAV file, sample for sample.
 - The audio callback never allocates. The app would stop if it did.
 
-It is in [`next/`](../README.md) because its clips are not on crates.io yet.
-
 ## The formula
 
 Musical time + clips + audio callback + loudspeakers + lock-free queue + audio files + **the app's own part** = clip
@@ -40,7 +38,7 @@ To build it step by step, read the [tutorial](TUTORIAL.md).
 
 ## Run it
 
-From the folder `next/` (see the [root README](../../README.md) for what to install):
+From the repository root (see the [root README](../../README.md) for what to install):
 
 ```sh
 cargo run --release -p clip-launcher                                    # play by hand

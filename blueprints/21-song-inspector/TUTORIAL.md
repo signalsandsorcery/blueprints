@@ -1,7 +1,7 @@
 # Build a song inspector in six steps
 
 Each step adds one thing and ends with something you can see. The code is the app's own, cut to the lines that matter;
-`// …` stands for lines left out. Run the commands from the folder [`next/`](../). The [root README](../../README.md) says
+`// …` stands for lines left out. Run the commands from the repository root. The [root README](../../README.md) says
 what to install.
 
 The words used here: a **song** is a `.sasplay` file that Signals & Sorcery Studio has published. A **scene** is a part

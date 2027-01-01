@@ -50,7 +50,7 @@ To build it step by step, read the [tutorial](TUTORIAL.md).
 
 ## Run it
 
-From the folder [`next/`](../):
+From the repository root:
 
 ```sh
 cargo run --release -p play-it-in -- --self-test
@@ -223,8 +223,6 @@ What this app needed and does not have. The first part is for the crates' owners
 | `procession` ends every note where its loop ends. A note that goes on over the end cannot be said to it. | The app makes two regions of such a note and joins them on the audio side, on the frame where one ends and the other begins. |
 | `heard_at` takes the calls as a list. Every app that asks it has to carry the calls out of its callback and keep them. | A queue and a list of the last 1,024 calls, in [`src/hand.rs`](src/hand.rs) and [`src/engine.rs`](src/engine.rs). |
 | No component measures what a device does not say about its wait. | `--offset`, by ear, and Tap along on the page. |
-| The released Aethergate has no `heard_at`, and the released Orrery has no lines for notes. | The app names Aethergate by a commit, with its version beside it. `next/` names Orrery by a commit for all its apps, because the sequencer has to be built with the same one. |
-| `cantrips-synth` and `scriptorium-midi` are not on crates.io. | `next/` names them by a commit. |
 
 | Limit | Why |
 | --- | --- |

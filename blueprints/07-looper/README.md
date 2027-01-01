@@ -10,8 +10,6 @@ stops. In a browser with eight pads, or in a terminal. It is built only from Sig
 - **Undo** takes the last layer off while it sounds, and **Redo** brings it back in its place.
 - The audio callback never allocates. The app would stop if it did.
 
-It is in [`next/`](../README.md) because the synth kit is not on crates.io yet.
-
 ## The formula
 
 Musical time + a synth kit + a limiter + audio callback + loudspeakers + lock-free queue + audio files + **the app's own
@@ -41,7 +39,7 @@ To build it step by step, read the [tutorial](TUTORIAL.md).
 
 ## Run it
 
-From the folder `next/` (see the [root README](../../README.md) for what to install):
+From the repository root (see the [root README](../../README.md) for what to install):
 
 ```sh
 cargo run --release -p looper                                # play by hand
