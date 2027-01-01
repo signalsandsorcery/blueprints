@@ -177,12 +177,26 @@ function namesOfKeys() {
   check('a piano key is heard with the name that is written on it', flat.join(' | ') === 'D flat 4, in the scale | D♭ | D 4 | ' && sharp.join(' | ') === 'C sharp 4, in the scale | C♯', [...flat, ...sharp].join(' | '));
 }
 
+// Save gives the second round of the bars, as the audio thread plays it.
+async function theFile() {
+  setSong({ pitch: 1, scale: 2, sevenths: true, bars: barsOf('14 43 11'), tempo: 133, chords: true, clicks: true });
+  const rate = context?.sampleRate ?? 48000;
+  const { length } = beatsOf(song, rate);
+  const [left] = await wavSamples(await wavFile(32));
+  check('the file is as long as the bars', Math.abs(left.length - length) <= 1, `${left.length} frames`);
+  const { samples, lights } = await render(rate, (2 * length + 6000) / rate, [...first(), { play: true }]);
+  checkLoop('the bars', left, samples, lights[0].frame + left.length);
+  const { name } = await pressSave();
+  check('its name says what it is', name === 'C-sharp-harmonic-minor-3-bars-133bpm.wav', name);
+}
+
 async function checks() {
   sayings();
   namesOfKeys();
   pianoForFingers();
   await exactBeats('10 24 32', 120, 48000);
   await exactBeats('14 43 11', 133, 44100);
+  await theFile();
   links();
   await undone();
   await speed();

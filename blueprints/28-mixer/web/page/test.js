@@ -36,6 +36,28 @@ async function theEngine(rate) {
   check(`${rate} Hz: with all muted it is silent`, none === 0, `peak ${none}`);
 }
 
+// Save gives the second round of the four bars, as the audio thread plays it.
+async function theFile() {
+  $('ours').click();
+  hit(LEAD, '.mute');
+  const rate = context?.sampleRate ?? 48000;
+  const made = wavFile(32);
+  const mixed = copy(mix);
+  $('flat').click(); // the file is being made already, and keeps its mix
+  const [left] = await wavSamples(await made);
+  const tracks = names.map((_, track) => ({ sound: makeTrack(track, rate) }));
+  const long = tracks[0].sound.length;
+  check('the file is the four bars', left.length === long, `${left.length} frames`);
+  const { samples } = await render(rate, (2 * long + 6000) / rate, [mixed, ...tracks, { play: true }]);
+  // The music comes out of the mixer a little late. How much, the sound itself says: it is where both are the same.
+  let late = 0;
+  while (late < 5000 && left.subarray(0, 2000).some((x, n) => x !== samples[long + late + n])) late++;
+  checkLoop('the mix', left, samples, long + late);
+  const { name } = await pressSave();
+  check('its name says what it is', name === 'mixer-4-bars.wav', name);
+  say('');
+}
+
 async function speed() {
   const tracks = names.map((_, track) => ({ sound: makeTrack(track, 48000) }));
   const { ms } = await render(48000, 60, [written(true), ...tracks, { play: true }]);
@@ -160,6 +182,7 @@ async function whileItPlays() {
 const before = copy(mix);
 async function checks() {
   for (const rate of [44100, 48000]) await theEngine(rate);
+  await theFile();
   await speed();
   hands();
   await whileItPlays();

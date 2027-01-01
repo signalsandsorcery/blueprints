@@ -72,6 +72,34 @@ async function theOrder() {
   check('four pedals are far faster than they need to be', after.ms < 3000, `10 s took ${after.ms.toFixed(0)} ms, ${(after.ms / 100).toFixed(2)} % of one core`);
 }
 
+// Save gives the sound once through the board as it stands, and the echo rings out.
+async function theFile() {
+  startOver();
+  takeDemo(2);
+  // In the file the cables are in before the sound begins. In the engine that plays they fade in with its first notes, and the
+  // echo and the squeeze remember those. So they are off here. The test in web/src/lib.rs has all four on.
+  flip(SQUEEZE);
+  flip(ECHO);
+  const [left, right] = await wavSamples(await wavFile(32));
+  check('the file is the sound once, and two seconds more', left.length === frames + 2 * rate && right.length === left.length, `${left.length} frames`);
+  const { samples } = await render(rate, frames / rate, messagesFor(order));
+  const apart = (late) => {
+    let most = 0;
+    for (let n = rate; n < frames - 128; n++) most = Math.max(most, Math.abs(left[n] - samples[n + late]));
+    return most;
+  };
+  check('after the first second it is what is heard, sample for sample', apart(0) === 0, `${apart(0)} off`);
+  check('one frame late would be noticed', apart(1) > 0.01, `${apart(1).toFixed(3)} off`);
+  flip(ECHO);
+  echoGoes(true);
+  const [echoes] = await wavSamples(await wavFile(32));
+  const [early, end] = [echoes.subarray(frames + rate / 20, frames + rate / 2), echoes.subarray(-rate / 20)].map(loudness);
+  check('the echo rings out', early > 1e-3 && end < 0.3 * early, `${early.toFixed(4)} after the sound, ${end.toFixed(4)} at the end`);
+  const { name: called } = await pressSave();
+  check('its name says what it is', called === 'Lead with pedals.wav', called);
+  startOver();
+}
+
 async function movingWhileItSounds() {
   await openFile(toneFile('tone.wav', 1));
   // What the tone's own steps are, in every order in which the pedals can stand.
@@ -207,6 +235,7 @@ async function checks() {
   $('volume').value = 0;
   setLevel();
   await theOrder();
+  await theFile();
   await movingWhileItSounds();
   await byHand();
   await undone();

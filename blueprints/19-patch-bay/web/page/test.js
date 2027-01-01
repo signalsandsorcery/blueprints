@@ -228,6 +228,23 @@ async function whileItPlays() {
   await sleep(300);
 }
 
+// Save gives the first four bars of the patch, as the audio thread plays them.
+async function theFile() {
+  change('Test', 'osc1 pitch=333');
+  const rate = context?.sampleRate ?? 48000;
+  const [left, right] = await wavSamples(await wavFile(32));
+  check('the file is four bars', left.length === 8 * rate && right.length === left.length && loudest(left) > 0.01, `${left.length} frames, the loudest is ${loudest(left).toFixed(3)}`);
+  const { samples } = await render(rate, 8, first());
+  const apart = (late) => { let most = 0; for (let n = 0; n < left.length - 1; n++) most = Math.max(most, Math.abs(left[n] - samples[n + late])); return most; };
+  check('the file is what is heard, sample for sample', apart(0) === 0, `${apart(0)} off`);
+  check('one frame late would be noticed', apart(1) > 1e-3, `${apart(1).toFixed(4)} off`);
+  const { name } = await pressSave();
+  check('its name says what it is', name === 'patch-bay-4-bars.wav', name);
+  takeOver(DEMO);
+  past = [];
+  future = [];
+}
+
 let mine; // the patch that was here before the checks
 async function checks() {
   mine = patchText();
@@ -235,6 +252,7 @@ async function checks() {
   past = [];
   future = [];
   for (const rate of [44100, 48000]) await theEngine(rate);
+  await theFile();
   await speed();
   await hands();
   await whileItPlays();

@@ -205,6 +205,34 @@ function light(at) {
   [...$('place').children].forEach((mark, n) => mark.classList.toggle('lit', n === at));
 }
 
+// ───────────────────────── a file ─────────────────────────
+
+// The open sound once through the board, and two seconds for an echo to ring out, at the sound's own sample rate. It is made
+// here and not on the audio thread, so the sound goes on meanwhile.
+async function wavFile(bits) {
+  if (!desk.start(rate)) throw new Error(`the engine does not run at ${rate} Hz`);
+  for (const [pedal, knob, value] of allSettings()) desk.set(pedal, knob, value);
+  desk.arrange(...[0, 1, 2, 3].map((n) => order[n] ?? -1));
+  if (!desk.save(bits)) throw new Error('the engine cannot play it');
+  return wavInPieces(desk);
+}
+
+let making = false;
+async function saveSound() {
+  if (making || busy || held) return;
+  making = true;
+  const file = `${name.replace(/\.[^.]*$/, '')} with pedals.wav`;
+  say('Making the file');
+  try {
+    saveFile(await wavFile(24), file);
+    say(`Saved ${file}`);
+  } catch (error) {
+    say(`Not saved: ${error.message}.`);
+  } finally {
+    making = false;
+  }
+}
+
 // ───────────────────────── showing ─────────────────────────
 
 const made = (tag, className, ...children) => {
@@ -388,6 +416,7 @@ function typed(event) {
 }
 
 $('play').onclick = press;
+$('save').onclick = saveSound;
 $('after').onclick = () => echoGoes(false);
 $('before').onclick = () => echoGoes(true);
 $('undo').onclick = undo;

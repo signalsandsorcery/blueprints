@@ -66,6 +66,29 @@ async function theSound() {
   check('one tone through all rounds, with no seam', step < 1.01 * own, `the largest step ${step.toFixed(4)}, the tone's own ${own.toFixed(4)}`);
 }
 
+// Save gives the part once, as the audio thread plays it, and then it fades out.
+async function theFile() {
+  await openFile(tone('tone.wav', RATE * 4));
+  setSpeed(70);
+  setPitch(3);
+  choose(RATE, 2 * RATE);
+  const [left, right] = await wavSamples(await wavFile(32));
+  const { samples } = await render(RATE, 2, messagesFor({ ...settings(), part: [0, 0], seek: RATE, play: true }));
+  const long = Math.ceil(RATE / 0.7);
+  const apart = (late) => samples.subarray(late, late + long).reduce((most, x, n) => Math.max(most, Math.abs(x - left[n])), 0);
+  check('the file is what is heard, sample for sample', apart(0) === 0 && left.every((x, n) => x === right[n]), `${long} frames, ${apart(0)} off`);
+  check('one frame late would be noticed', apart(1) > 1e-3, `${apart(1).toFixed(4)} off`);
+  const end = Math.abs(left.at(-1));
+  check('it is the part once, and ends in silence', left.length >= long && left.length < long + 500 && end < 1e-4 && largestStep(left.subarray(long)) < 0.05, `${left.length} frames, the last is ${end.toExponential(1)}`);
+  const part = await pressSave();
+  check('its name says what it is', part.name === 'tone, 1.0 to 2.0 s, 70 percent, +3 semitones.wav', part.name);
+  choose(0, 0);
+  setPitch(0);
+  const whole = await pressSave();
+  const seconds = (await wavSamples(await wavFile(32)))[0].length / RATE;
+  check('with no part it is the whole song', whole.name === 'tone, 70 percent.wav' && Math.abs(seconds - 4 / 0.7) < 0.02, `${seconds.toFixed(3)} s, ${whole.name}`);
+}
+
 async function speedOfIt() {
   const { ms } = await render(RATE, 7.5, messagesFor({ speed: 0.5, pitch: 12, play: true }));
   check('it is far faster than it needs to be', ms < 2500, `7.5 s at 50 %, an octave up, took ${ms.toFixed(0)} ms, ${(ms / 75).toFixed(2)} % of one core`);
@@ -145,6 +168,7 @@ async function checks() {
   setLevel();
   await demo;
   await theSound();
+  await theFile();
   await speedOfIt();
   await thePage();
   await stopWhileItStarts();

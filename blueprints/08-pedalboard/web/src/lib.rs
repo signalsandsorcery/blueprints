@@ -11,6 +11,7 @@ use std::cell::RefCell;
 use std::sync::Arc;
 
 use aethergate_web::WebRunner;
+use blueprint_web::saving::{self, BLOCK, Saving, Sides};
 use pedalboard::demo;
 use pedalboard::engine::{self, Control, Report};
 use pedalboard::pedal::{Kind, Knob};
@@ -18,6 +19,9 @@ use pedalboard::sound::{PIECE, Reader, Sound};
 
 /// The most frames [`render`] does at once: what browsers ask a worklet for.
 const MAX_FRAMES: u32 = 128;
+
+/// How long an echo rings out at the end of a file, in seconds.
+const RING: usize = 2;
 
 /// A pedal by its number, in the order in which the board begins.
 fn kind(number: i32) -> Option<Kind> {
@@ -33,6 +37,20 @@ struct Machine {
     arriving: Option<Sound>,
     piece: [Vec<f32>; 2],
     report: Option<Report>,
+}
+
+impl Machine {
+    /// The next `count` frames, for a file, put at `at` of a block.
+    fn frames(&mut self, sides: &mut Sides, at: usize, count: usize) {
+        self.runner.render_quantum(count);
+        for (channel, side) in sides.iter_mut().enumerate() {
+            if let Some(frames) = self.runner.planar_out_channel(channel, count) {
+                side[at..at + count].copy_from_slice(frames);
+            }
+        }
+        // Nobody reads the reports of this one, and they must not fill its queue.
+        while self.control.report().is_some() {}
+    }
 }
 
 thread_local! {
@@ -198,7 +216,7 @@ pub extern "C" fn light_frame() -> f64 {
 struct Desk {
     bytes: Vec<u8>,
     reader: Option<Reader>,
-    sound: Option<Sound>,
+    sound: Option<Arc<Sound>>,
     text: String,
 }
 
@@ -263,7 +281,7 @@ pub extern "C" fn demo_sound(number: usize) {
     desk(|d| {
         let sound = demo::riff(number);
         d.text.clone_from(&sound.name);
-        d.sound = Some(sound);
+        d.sound = Some(Arc::new(sound));
     });
 }
 
@@ -301,7 +319,7 @@ pub extern "C" fn read_piece() -> bool {
             return true;
         }
         if let Some(reader) = d.reader.take() {
-            d.sound = Some(reader.into_sound());
+            d.sound = Some(Arc::new(reader.into_sound()));
         }
         false
     })
@@ -322,7 +340,7 @@ pub extern "C" fn text_bytes() -> usize {
 /// The sound's sample rate.
 #[unsafe(no_mangle)]
 pub extern "C" fn rate() -> u32 {
-    desk(|d| d.sound.as_ref().map_or(0, Sound::hertz))
+    desk(|d| d.sound.as_ref().map_or(0, |sound| sound.hertz()))
 }
 
 /// Its channels, 1 or 2.
@@ -346,4 +364,146 @@ pub extern "C" fn sound_samples(channel: usize) -> *const f32 {
             .and_then(|sound| sound.samples().get(channel))
             .map_or(std::ptr::null(), |samples| samples.as_ptr())
     })
+}
+
+// ───────────── A file, on the page's own thread ─────────────
+
+/// Begin a WAV file with 24 bits, or 32 for floats: the open sound once through the board, and two seconds more for an echo to
+/// ring out. Before it, [`start`] this instance at the sound's own [`rate`] and give it the board with [`set`] and
+/// [`arrange`], as the worklet is given it. The file has the engine: this instance has none afterwards. False with no
+/// sound, no engine, or an engine at another rate.
+#[unsafe(no_mangle)]
+pub extern "C" fn save(bits: u32) -> bool {
+    let sound = desk(|d| d.sound.clone());
+    let (Some(mut m), Some(sound)) = (MACHINE.take(), sound) else {
+        return false;
+    };
+    let rate = m.control.rate();
+    if sound.hertz() != rate {
+        return false;
+    }
+    // The first cables fade in before the sound begins.
+    for _ in 0..(rate as usize / 20).div_ceil(BLOCK) {
+        m.frames(&mut [[0.0; BLOCK]; 2], 0, BLOCK);
+        if m.control.tend().is_err() {
+            return false;
+        }
+    }
+    let frames = sound.samples()[0].len();
+    if m.control.set_sound(sound).is_err() || m.control.play().is_err() {
+        return false;
+    }
+    let mut done = 0;
+    let render = move |sides: &mut Sides| {
+        let mut at = 0;
+        while at < BLOCK {
+            // The last piece of the sound is a short one, so that it does not begin again.
+            let count = match frames.saturating_sub(done) {
+                0 => BLOCK - at,
+                left => left.min(BLOCK - at),
+            };
+            if done == frames {
+                // The queue is empty by now, so it cannot be full.
+                let _ = m.control.stop();
+            }
+            m.frames(sides, at, count);
+            at += count;
+            done += count;
+        }
+    };
+    let long = (frames + RING * rate as usize) as u64;
+    saving::begin(Saving::new(rate, 0, long, bits, render))
+}
+
+/// Make the next bytes of the file. False when it is complete.
+#[unsafe(no_mangle)]
+pub extern "C" fn save_piece() -> bool {
+    saving::piece()
+}
+
+/// Where the bytes are that are ready.
+#[unsafe(no_mangle)]
+pub extern "C" fn saved() -> *const u8 {
+    saving::at()
+}
+
+/// How many there are.
+#[unsafe(no_mangle)]
+pub extern "C" fn saved_bytes() -> usize {
+    saving::count()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The left side of the next frames that the worklet would play.
+    fn heard(frames: usize) -> Vec<f32> {
+        let mut all = Vec::new();
+        while all.len() < frames {
+            tend();
+            render(BLOCK);
+            let block = with(|m| m.runner.planar_out_channel(0, BLOCK).map(<[f32]>::to_vec));
+            all.extend(block.flatten().unwrap_or_default());
+        }
+        all
+    }
+
+    /// The left side of a file of floats.
+    fn filed() -> Vec<f32> {
+        let file = saving::whole();
+        let at = file.windows(4).position(|four| four == b"data").unwrap() + 8;
+        let sound = file[at..].as_chunks::<8>().0;
+        let left = sound.iter().map(|f| [f[0], f[1], f[2], f[3]]);
+        left.map(f32::from_le_bytes).collect()
+    }
+
+    /// The board with the echo alone, or with all four pedals.
+    fn board(all: bool) {
+        assert!(start(rate()));
+        assert!(if all {
+            arrange(0, 1, 2, 3)
+        } else {
+            arrange(3, -1, -1, -1)
+        });
+    }
+
+    #[test]
+    fn the_sound_is_saved_once_as_it_is_heard_and_rings_out() {
+        for (riff, all) in [(0, true), (1, true), (2, false)] {
+            demo_sound(riff);
+            let long = frames();
+            board(all);
+            heard((rate() as usize / 20).next_multiple_of(BLOCK));
+            let sound = desk(|d| d.sound.clone()).unwrap();
+            with(|m| m.control.set_sound(sound)).unwrap().unwrap();
+            assert!(play());
+            let heard = heard(long);
+            board(all);
+            assert!(save(32));
+            let file = filed();
+            assert_eq!(file.len(), long + 2 * rate() as usize);
+            assert!(heard.iter().any(|x| x.abs() > 0.05));
+            // The worklet's last block goes round, and the file's does not.
+            let whole = long / BLOCK * BLOCK;
+            assert!(file[..whole] == heard[..whole], "riff {riff}");
+            let loudest = |part: &[f32]| part.iter().fold(0.0f32, |most, x| most.max(x.abs()));
+            let ring = &file[long + rate() as usize / 20..];
+            let [early, late] = [&ring[..20_000], &ring[ring.len() - 2000..]].map(loudest);
+            assert!(early > 1e-3 && late < 0.2 * early, "{early} and {late}");
+        }
+    }
+
+    #[test]
+    fn what_cannot_be_saved_is_refused() {
+        assert!(!save(24), "no engine");
+        assert!(start(48_000) && !save(24), "no sound");
+        demo_sound(0);
+        assert!(start(rate() + 100) && !save(24), "another rate");
+        // Its engine goes with the file, and it can be made again.
+        board(true);
+        assert!(save(24) && !play());
+        board(true);
+        assert!(save(24));
+    }
 }

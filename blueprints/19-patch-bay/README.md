@@ -28,7 +28,7 @@ part** = a patch bay. Every component is a Rust crate that you can use in your o
 | [`aethergate-cpal`](https://crates.io/crates/aethergate-cpal) 0.2.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | Loudspeakers on a computer | Plays the bay on Windows, macOS and Linux. | [`src/main.rs`](src/main.rs) |
 | [`aethergate-web`](https://crates.io/crates/aethergate-web) 0.2.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | Loudspeakers in a browser | Plays the same bay in a web page. | [`web/src/lib.rs`](web/src/lib.rs) |
 | [`runecraft-rt`](https://crates.io/crates/runecraft-rt) 0.4.1 ([source](https://github.com/signalsandsorcery/runecraft-audio-core)) | A guard for the audio thread | Stops the program if the audio callback ever asks for memory. | [`src/main.rs`](src/main.rs) |
-| [`scriptorium-codec`](https://crates.io/crates/scriptorium-codec) 0.3.0 ([source](https://github.com/signalsandsorcery/scriptorium-audio-media)) | Audio files | Writes what the bay plays to a WAV file. | [`src/main.rs`](src/main.rs) |
+| [`scriptorium-codec`](https://crates.io/crates/scriptorium-codec) 0.3.0 ([source](https://github.com/signalsandsorcery/scriptorium-audio-media)) | Audio files | Writes what the bay plays to a WAV file, in the terminal and in the page. | [`src/main.rs`](src/main.rs) |
 
 ### The app's own part
 
@@ -73,7 +73,8 @@ An empty line stops it. It plays on Windows, macOS and Linux through the system'
 
 [`web/`](web/) is the same bay in a web page: drag a cable from socket to socket, pull one out of an input and put it somewhere
 else, or press it to take it away. A cable that cannot go in says why while it is still in your hand. Undo and Redo work while it
-plays, and the page keeps your patch for the next visit.
+plays, and the page keeps your patch for the next visit. **Save** gives the first four bars of the patch, eight seconds, as a WAV
+file with 24 bits. The oscillators run on freely, so the file does not go round.
 
 ```sh
 cargo run --release -p patch-bay-web         # writes 19-patch-bay/web/dist/patch-bay.html

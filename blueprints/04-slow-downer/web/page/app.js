@@ -177,6 +177,40 @@ function seek(at) {
   paint();
 }
 
+// ───────────────────────── a file ─────────────────────────
+
+// What is made: the part, or the whole song, once. Without `Faster each time`, which needs more rounds than one.
+// It is made here and not on the audio thread, so the sound goes on meanwhile.
+const chosen = () => (part[0] < part[1] ? part : [0, frames]);
+async function wavFile(bits) {
+  if (!desk.save(...chosen(), speed / 100, pitch, bits)) throw new Error('the engine cannot play it');
+  return wavInPieces(desk);
+}
+
+// A song's name without its ending, and what was done to it. A file's name can have no colon.
+function fileName() {
+  const seconds = (at) => (at / rate).toFixed(1);
+  const some = part[0] < part[1] ? `, ${seconds(part[0])} to ${seconds(part[1])} s` : '';
+  const moved = pitch ? `, ${pitch > 0 ? '+' : '-'}${Math.abs(pitch)} semitones` : '';
+  return `${name.replace(/\.[^.]*$/, '')}${some}, ${speed} percent${moved}.wav`;
+}
+
+let making = false;
+async function saveSound() {
+  if (making || busy || !frames) return;
+  making = true;
+  const name = fileName();
+  say('Making the file');
+  try {
+    saveFile(await wavFile(24), name);
+    say(`Saved ${name}`);
+  } catch (error) {
+    say(`Not saved: ${error.message}.`);
+  } finally {
+    making = false;
+  }
+}
+
 // ───────────────────────── showing ─────────────────────────
 
 const clock = (at, digits = 1) => {
@@ -337,6 +371,7 @@ function typed(event) {
 }
 
 $('play').onclick = press;
+$('save').onclick = saveSound;
 Glyphwork.bindSlider($('volume'), $('volumeText'), { unit: '%', home: 80, onInput: setLevel }).show(80);
 $('open').onclick = () => $('chooser').click();
 $('chooser').onchange = () => {

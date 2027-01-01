@@ -8,10 +8,12 @@
 #![expect(unsafe_code, reason = "exported names; there is no unsafe block")]
 
 use std::cell::RefCell;
+use std::sync::Arc;
 
 use aethergate_web::WebRunner;
+use blueprint_web::saving::{self, BLOCK, Saving, Sides};
 use slow_downer::demo;
-use slow_downer::engine::{self, Control, Join, Now, Report, Training};
+use slow_downer::engine::{self, Control, FADE_MS, Join, Now, Report, STEP, Training};
 use slow_downer::song::{PIECE, Reader, Song};
 
 /// The most frames [`render`] does at once: what browsers ask a worklet for.
@@ -27,6 +29,18 @@ struct Machine {
     piece: [Vec<f32>; 2],
     report: Option<Report>,
     reports: i32,
+}
+
+impl Machine {
+    /// The next block, for a file.
+    fn block(&mut self, sides: &mut Sides) {
+        self.runner.render_quantum(BLOCK);
+        for (channel, side) in sides.iter_mut().enumerate() {
+            if let Some(block) = self.runner.planar_out_channel(channel, BLOCK) {
+                side.copy_from_slice(block);
+            }
+        }
+    }
 }
 
 thread_local! {
@@ -225,7 +239,7 @@ pub extern "C" fn rounds() -> u32 {
 struct Desk {
     bytes: Vec<u8>,
     reader: Option<Reader>,
-    song: Option<Song>,
+    song: Option<Arc<Song>>,
     view: Vec<[f32; 2]>,
     text: String,
 }
@@ -286,7 +300,7 @@ pub extern "C" fn read_piece() -> bool {
             return true;
         }
         if let Some(reader) = d.reader.take() {
-            d.song = Some(reader.into_song());
+            d.song = Some(Arc::new(reader.into_song()));
         }
         false
     })
@@ -307,7 +321,7 @@ pub extern "C" fn text_bytes() -> usize {
 /// The song's sample rate.
 #[unsafe(no_mangle)]
 pub extern "C" fn rate() -> u32 {
-    desk(|d| d.song.as_ref().map_or(0, Song::hertz))
+    desk(|d| d.song.as_ref().map_or(0, |song| song.hertz()))
 }
 
 /// Its channels, 1 or 2.
@@ -344,4 +358,153 @@ pub extern "C" fn view(from: usize, to: usize, columns: usize) -> *const f32 {
         }
         d.view.as_ptr().cast()
     })
+}
+
+// ───────────── A file, on the page's own thread ─────────────
+
+/// Begin a WAV file with 24 bits, or 32 for floats: the open song from one frame up to another, once, at this speed and so
+/// many semitones higher. It is what is heard when that is played with nothing that repeats, and it fades out in the
+/// moment after the last frame as it does when Pause is pressed. False if there is no such part, or no such speed or pitch.
+///
+/// It makes an engine of its own, and the file has it. The song is not copied.
+#[unsafe(no_mangle)]
+pub extern "C" fn save(from: usize, to: usize, speed: f64, semitones: i32, bits: u32) -> bool {
+    let Some(song) = desk(|d| d.song.clone()) else {
+        return false;
+    };
+    let rate = song.hertz();
+    if from >= to || to > song.samples()[0].len() || !start(rate) {
+        return false;
+    }
+    let Some(mut m) = MACHINE.take() else {
+        return false;
+    };
+    let set_up = || {
+        m.control.set_song(song)?;
+        m.control.set_speed(speed)?;
+        m.control.set_pitch(semitones)?;
+        m.control.seek(from)?;
+        m.control.play()
+    };
+    if set_up().is_err() {
+        return false;
+    }
+    // The engine hears of Pause between two blocks, so the last one is played to its end.
+    let long = ((to - from) as f64 / speed).ceil() as u64;
+    let long = long.next_multiple_of(BLOCK as u64);
+    let fade = (f64::from(rate) * f64::from(FADE_MS) / 1000.0).ceil() as u64;
+    let fade = fade.next_multiple_of(STEP as u64);
+    let mut done = 0;
+    let render = move |sides: &mut Sides| {
+        if done == long {
+            // The queue is empty by now, so it cannot be full.
+            let _ = m.control.pause();
+        }
+        m.block(sides);
+        done += BLOCK as u64;
+        // Nobody reads the reports of this one, and they must not fill its queue.
+        while m.control.report().is_some() {}
+    };
+    saving::begin(Saving::new(rate, 0, long + fade, bits, render))
+}
+
+/// Make the next bytes of the file. False when it is complete.
+#[unsafe(no_mangle)]
+pub extern "C" fn save_piece() -> bool {
+    saving::piece()
+}
+
+/// Where the bytes are that are ready.
+#[unsafe(no_mangle)]
+pub extern "C" fn saved() -> *const u8 {
+    saving::at()
+}
+
+/// How many there are.
+#[unsafe(no_mangle)]
+pub extern "C" fn saved_bytes() -> usize {
+    saving::count()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn open() -> Arc<Song> {
+        demo_file();
+        assert!(open_file());
+        while read_piece() {}
+        desk(|d| d.song.clone()).unwrap()
+    }
+
+    /// The left side of the next frames that the worklet would play.
+    fn heard(frames: usize) -> Vec<f32> {
+        let mut all = Vec::new();
+        while all.len() < frames {
+            render(BLOCK);
+            let block = with(|m| m.runner.planar_out_channel(0, BLOCK).map(<[f32]>::to_vec));
+            all.extend(block.flatten().unwrap_or_default());
+        }
+        all
+    }
+
+    /// The left side of a file of floats.
+    fn filed() -> Vec<f32> {
+        let file = saving::whole();
+        let at = file.windows(4).position(|four| four == b"data").unwrap() + 8;
+        let sound = file[at..].as_chunks::<8>().0;
+        let left = sound.iter().map(|f| [f[0], f[1], f[2], f[3]]);
+        left.map(f32::from_le_bytes).collect()
+    }
+
+    /// A worklet that plays this, and then the same as a file.
+    fn both(from: usize, to: usize, speed: f64, semitones: i32) -> [Vec<f32>; 2] {
+        let song = open();
+        assert!(start(rate()));
+        with(|m| m.control.set_song(song)).unwrap().unwrap();
+        assert!(set_speed(speed) && set_pitch(semitones) && seek(from) && play());
+        let long = ((to - from) as f64 / speed).ceil() as usize;
+        let heard = heard(long.next_multiple_of(BLOCK));
+        while next_light() {
+            // The last report is where it is now, give or take the time between two of them.
+            let now = place() + (heard.len() as f64 - light_frame()) * speed;
+            assert!(ended() || light_frame() < 1000.0 || (now - to as f64).abs() < 400.0);
+        }
+        assert!(save(from, to, speed, semitones, 32));
+        [heard, filed()]
+    }
+
+    #[test]
+    fn a_part_is_saved_as_it_is_heard_and_fades_out() {
+        for (speed, semitones) in [(0.7, 0), (0.5, 12), (1.0, -3), (1.0, 0)] {
+            let [heard, file] = both(30_000, 90_000, speed, semitones);
+            assert!(heard.iter().any(|x| x.abs() > 0.05));
+            assert!(file[..heard.len()] == heard[..], "at {speed}");
+            let rest = &file[heard.len()..];
+            assert_eq!(rest.len(), 256);
+            assert!(
+                rest[240..].iter().all(|x| x.abs() < 1e-4),
+                "{:?}",
+                &rest[240..]
+            );
+        }
+    }
+
+    #[test]
+    fn the_whole_song_is_saved_to_its_end() {
+        let all = open().samples()[0].len();
+        let [heard, file] = both(0, all, 0.8, 0);
+        assert!(file[..heard.len()] == heard[..]);
+        assert!(file[heard.len()..].iter().all(|x| *x == 0.0));
+    }
+
+    #[test]
+    fn what_cannot_be_saved_is_refused() {
+        assert!(!save(0, 1000, 1.0, 0, 24), "no song");
+        let all = open().samples()[0].len();
+        assert!(!save(1000, 1000, 1.0, 0, 24) && !save(0, all + 1, 1.0, 0, 24));
+        assert!(!save(0, all, 0.4, 0, 24) && !save(0, all, 1.0, 13, 24));
+        // Its engine goes with the file, and it can be made again.
+        assert!(save(0, all, 1.0, 0, 24) && !play() && save(0, all, 1.0, 0, 24));
+    }
 }

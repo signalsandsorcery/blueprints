@@ -175,6 +175,30 @@ function showPlaying() {
   $('play').ariaLabel = playing ? 'Stop' : 'Play';
 }
 
+// ───────────────────────── a file ─────────────────────────
+
+// The first four bars of the patch as it is now. They are made here and not on the audio thread, so the sound goes on meanwhile.
+async function wavFile(bits) {
+  if (!desk.save(context?.sampleRate ?? 48000, bits)) throw new Error(words('refusal'));
+  return wavInPieces(desk);
+}
+
+let making = false;
+async function saveSound() {
+  if (making) return;
+  making = true;
+  const name = 'patch-bay-4-bars.wav';
+  say('Making the file');
+  try {
+    saveFile(await wavFile(24), name);
+    say(`Saved ${name}`);
+  } catch (error) {
+    say(`Not saved: ${error.message}.`);
+  } finally {
+    making = false;
+  }
+}
+
 // ───────────────────────── the modules ─────────────────────────
 
 const HUES = { osc: 24, filter: 262, echo: 160, out: 205 };
@@ -475,6 +499,7 @@ function bindSocket(socket, name, side) {
 // ───────────────────────── hands ─────────────────────────
 
 $('play').onclick = press;
+$('save').onclick = saveSound;
 for (const kind of ['osc', 'filter', 'echo']) {
   $(kind).querySelector('.add').onclick = () => {
     const names = new Set(patch.modules.keys());

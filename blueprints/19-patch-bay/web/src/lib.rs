@@ -12,6 +12,7 @@
 use std::cell::RefCell;
 
 use aethergate_web::WebRunner;
+use blueprint_web::saving::{self, BLOCK, Saving, Sides};
 use patch_bay::bay::{self, Bay};
 use patch_bay::module::BAR;
 use patch_bay::patch::{DEMO, Kind, Patch, Refused};
@@ -20,6 +21,8 @@ use patch_bay::patch::{DEMO, Kind, Patch, Refused};
 const MAX_FRAMES: u32 = 128;
 /// The lights in a bar.
 const BEATS: u64 = 4;
+/// How long a file is: four bars.
+const BARS: u32 = 4;
 /// The longest text that is taken. The largest patch has less than a tenth of it.
 const LONGEST: usize = 65_536;
 
@@ -166,6 +169,26 @@ struct Machine {
     beat_at: u64,
 }
 
+impl Machine {
+    /// Give the graph what is new, if there is something.
+    fn turn(&mut self) -> Result<(), String> {
+        if self.news {
+            self.news = !self.bay.turn()?;
+        }
+        Ok(())
+    }
+
+    /// The next block, for a file.
+    fn block(&mut self, sides: &mut Sides) {
+        self.runner.render_quantum(BLOCK);
+        for (channel, side) in sides.iter_mut().enumerate() {
+            if let Some(block) = self.runner.planar_out_channel(channel, BLOCK) {
+                side.copy_from_slice(block);
+            }
+        }
+    }
+}
+
 fn with<T>(f: impl FnOnce(&mut Machine) -> T) -> Option<T> {
     MACHINE.with_borrow_mut(|machine| machine.as_mut().map(f))
 }
@@ -221,13 +244,7 @@ pub extern "C" fn output(channel: usize) -> *const f32 {
 /// False if the graph cannot make the change: see [`refusal`]. The sound goes on as it was.
 #[unsafe(no_mangle)]
 pub extern "C" fn turn() -> bool {
-    let done = with(|m| {
-        if m.news {
-            m.news = !m.bay.turn()?;
-        }
-        Ok(())
-    });
-    let Some(Err(why)) = done else {
+    let Some(Err(why)) = with(Machine::turn) else {
         return true;
     };
     with(|m| m.news = false);
@@ -269,4 +286,106 @@ pub extern "C" fn light_step() -> i32 {
 #[unsafe(no_mangle)]
 pub extern "C" fn light_frame() -> f64 {
     with(|m| m.beat_at as f64).unwrap_or(0.0)
+}
+
+// ───────────── A file, on the page's own instance ─────────────
+
+/// Begin a WAV file with 24 bits, or 32 for floats: the first four bars of the patch as it is now, which are the eight
+/// seconds that are heard when Play is pressed for the first time. The oscillators run on freely, so it does not go round. False
+/// with [`refusal`] if the graph cannot play it, or if there is no engine at that rate.
+///
+/// It makes an engine of its own, and the file has it: this instance has none afterwards.
+#[unsafe(no_mangle)]
+pub extern "C" fn save(sample_rate: u32, bits: u32) -> bool {
+    if !start(sample_rate) {
+        desk(|d| d.refusal = format!("the engine does not run at {sample_rate} Hz"));
+        return false;
+    }
+    let turned = turn();
+    let Some(mut m) = MACHINE.take().filter(|_| turned) else {
+        return false;
+    };
+    let render = move |sides: &mut Sides| {
+        // It was not refused before the first block, and the patch does not change. What waits for a cable is tried again.
+        let _ = m.turn();
+        m.block(sides);
+    };
+    let frames = u64::from(BARS * BAR) * u64::from(sample_rate);
+    saving::begin(Saving::new(sample_rate, 0, frames, bits, render))
+}
+
+/// Make the next bytes of the file. False when it is complete.
+#[unsafe(no_mangle)]
+pub extern "C" fn save_piece() -> bool {
+    saving::piece()
+}
+
+/// Where the bytes are that are ready.
+#[unsafe(no_mangle)]
+pub extern "C" fn saved() -> *const u8 {
+    saving::at()
+}
+
+/// How many there are.
+#[unsafe(no_mangle)]
+pub extern "C" fn saved_bytes() -> usize {
+    saving::count()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The left side of the next frames that the worklet would play.
+    fn heard(frames: usize) -> Vec<f32> {
+        let mut all = Vec::new();
+        while all.len() < frames {
+            assert!(turn());
+            render(BLOCK);
+            let block = with(|m| m.runner.planar_out_channel(0, BLOCK).map(<[f32]>::to_vec));
+            all.extend(block.flatten().unwrap_or_default());
+        }
+        all
+    }
+
+    /// The left side of a file of floats.
+    fn filed() -> Vec<f32> {
+        let file = saving::whole();
+        let at = file.windows(4).position(|four| four == b"data").unwrap() + 8;
+        let sound = file[at..].as_chunks::<8>().0;
+        let left = sound.iter().map(|f| [f[0], f[1], f[2], f[3]]);
+        left.map(f32::from_le_bytes).collect()
+    }
+
+    #[test]
+    fn the_file_is_what_the_first_play_gives() {
+        for rate in [44_100, 48_000] {
+            write(DEMO);
+            assert!(take_over());
+            write("osc1 pitch=333");
+            assert!(tell() && start(rate));
+            let frames = 8 * rate as usize;
+            let heard = heard(frames);
+            assert!(save(rate, 32));
+            let file = filed();
+            assert!(file.iter().any(|x| x.abs() > 0.05));
+            assert!(file[..] == heard[..frames], "{rate}");
+        }
+    }
+
+    #[test]
+    fn the_patch_can_change_while_the_file_is_made() {
+        write(DEMO);
+        assert!(take_over() && save(48_000, 32));
+        let whole = saving::whole();
+        assert!(save(48_000, 32) && save_piece());
+        // This instance has no engine now, and the file keeps the patch that it began with.
+        write("osc1 pitch=333");
+        assert!(tell());
+        let rest = saving::whole();
+        assert!(rest.len() > 1_000_000 && whole.ends_with(&rest));
+        assert!(!save(1, 24));
+        refusal();
+        assert_eq!(desk(|d| d.text.clone()), "the engine does not run at 1 Hz");
+    }
 }
