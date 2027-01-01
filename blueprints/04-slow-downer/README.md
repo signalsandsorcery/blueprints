@@ -72,6 +72,8 @@ nothing from anywhere and sends nothing. In the page a file can have at most 1 G
 - **Closer** shows the part large, with the whole song above it.
 - Space plays and pauses, ↑ and ↓ change the speed by 5 %, ← and → go 2 seconds, `[` and `]` begin and end the part where
   you hear it, Escape chooses the whole song. A double press on a knob sets it back.
+- **Save** gives the part, or the whole song if none is chosen, as a WAV file with 24 bits: once, at the speed and the pitch on
+  the knobs. It fades out within a hundredth of a second after the part. The volume and **Faster each time** are not in it.
 
 ### How the page works
 
@@ -94,7 +96,7 @@ draws from that, the speed and the browser's own clock.
 
 `cargo test --release -p slow-downer-web` runs the worklet's functions natively under the guarded allocator: no allocation in a
 minute with a part that repeats and gets faster. The build also writes `web/dist/test.html`, the same page with one more button. It works the real
-page and measures what the worklet put out; the loudspeaker stays silent.
+page and measures what the worklet put out; the loudspeaker stays silent. A saved part is the same samples as the sound.
 
 ## How it works
 
@@ -172,7 +174,7 @@ What this app needed and does not have. The first part is for the crates' owners
 | Of files with more than two channels, the first two are played. | They are the front left and right. A true mixdown needs the file's channel layout. |
 | A new speed is heard up to 35 ms after the round has begun. | It begins with the next piece of the time-stretch. |
 | Not below half the speed. | `Stretch` is tested down to there. |
-| The page forgets the song and the part when you close it. | It is for practising, and it saves nothing. `--render` in a terminal writes a file. |
+| The page forgets the song and the part when you close it. | It is for practising. **Save** and, in a terminal, `--render` write a file of the sound. |
 | Playing through a loudspeaker from a terminal was not run for this version. | The checks run with no device. |
 
 ## License

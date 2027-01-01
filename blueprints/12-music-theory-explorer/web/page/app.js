@@ -345,6 +345,42 @@ function light(step) {
   sounding = bar;
 }
 
+// ───────────────────────── a file ─────────────────────────
+
+// The second round of the bars, so that it goes round as they do. It is made here and not on the audio thread, so the sound goes
+// on meanwhile.
+async function wavFile(bits) {
+  const sampleRate = context?.sampleRate ?? 48000;
+  if (!theory.start(sampleRate)) throw new Error(`the engine does not run at ${sampleRate} Hz`);
+  song.bars.forEach(({ degree, meter }, at) => theory.set_bar(at, degree, meter));
+  theory.set_key(song.pitch, song.scale, song.sevenths);
+  const taken = theory.apply(song.bars.length, song.tempo, song.chords, song.clicks);
+  if (!taken || !theory.save(bits)) throw new Error('the engine cannot play it');
+  return wavInPieces(theory);
+}
+
+function fileName() {
+  const tonic = key.scale[0].replace('♯', '-sharp').replace('♭', '-flat');
+  const scale = SCALES[song.scale].toLowerCase().replace(' ', '-');
+  return `${tonic}-${scale}-${song.bars.length}-bar${song.bars.length > 1 ? 's' : ''}-${song.tempo}bpm.wav`;
+}
+
+let making = false;
+async function saveSound() {
+  if (making) return;
+  making = true;
+  const name = fileName();
+  say('Making the file');
+  try {
+    saveFile(await wavFile(24), name);
+    say(`Saved ${name}`);
+  } catch (error) {
+    say(`Not saved: ${error.message}.`);
+  } finally {
+    making = false;
+  }
+}
+
 let quiet;
 function say(message) {
   $('status').textContent = message;
@@ -397,6 +433,7 @@ $('sevenths').onclick = () => change(() => { song.sevenths = !song.sevenths; });
 $('chordsOn').onclick = () => change(() => { song.chords = !song.chords; });
 $('clicksOn').onclick = () => change(() => { song.clicks = !song.clicks; });
 $('undo').onclick = undo;
+$('save').onclick = saveSound;
 $('share').onclick = share;
 document.addEventListener('keydown', typed);
 document.addEventListener('keyup', typed);

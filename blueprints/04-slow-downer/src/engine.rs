@@ -130,8 +130,9 @@ impl Control {
     }
 
     /// Take this song, and stand at its beginning. It must have the device's sample rate: this app changes the speed of
-    /// a song and nothing else.
-    pub fn set_song(&mut self, song: Song) -> Result<(), String> {
+    /// a song and nothing else. A song that somebody else holds too is not copied.
+    pub fn set_song(&mut self, song: impl Into<Arc<Song>>) -> Result<(), String> {
+        let song = song.into();
         if song.hertz() != self.rate {
             return Err(format!(
                 "the song is at {} Hz and the device at {} Hz",
@@ -140,7 +141,6 @@ impl Control {
             ));
         }
         self.songs.retain(|song| Arc::strong_count(song) > 1);
-        let song = Arc::new(song);
         self.songs.push(Arc::clone(&song));
         self.order(Order::Song(song))
     }

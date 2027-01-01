@@ -1,7 +1,8 @@
 //! The mixer behind plain exported functions, for an AudioWorklet and for the page itself.
 //!
 //! The browser's audio thread runs one instance of this module: [`render`] is its callback, and everything else is called
-//! between two callbacks. The page runs a second instance, which makes the eight tracks and knows our mix.
+//! between two callbacks. The page runs a second instance, which makes the eight tracks, knows our mix and makes a file of
+//! the mix on the page.
 
 // Exporting a function under a fixed name is the only thing here that Rust calls unsafe.
 #![expect(unsafe_code, reason = "exported names; there is no unsafe block")]
@@ -10,6 +11,7 @@ use std::cell::RefCell;
 use std::sync::Arc;
 
 use aethergate_web::WebRunner;
+use blueprint_web::saving::{self, BLOCK, Saving, Sides};
 use mixer::engine::{self, Control};
 use mixer::music;
 use mixer::settings::{Insert, Settings, TRACKS};
@@ -31,6 +33,18 @@ struct Machine {
     read: u64,
     readings: i32,
     meters: [[f32; 4]; TRACKS + 1],
+}
+
+impl Machine {
+    /// The next block, for a file.
+    fn block(&mut self, sides: &mut Sides) {
+        self.runner.render_quantum(BLOCK);
+        for (channel, side) in sides.iter_mut().enumerate() {
+            if let Some(block) = self.runner.planar_out_channel(channel, BLOCK) {
+                side.copy_from_slice(block);
+            }
+        }
+    }
 }
 
 thread_local! {
@@ -274,4 +288,118 @@ pub extern "C" fn look_up(insert: bool, number: usize) -> usize {
 #[unsafe(no_mangle)]
 pub extern "C" fn name() -> *const u8 {
     NAME.with_borrow(|name| name.as_ptr())
+}
+
+// ───────────── A file, on the page's own instance ─────────────
+
+/// Give this instance's own mixer the track that was made last, as [`arrived`] gives the worklet's one a track.
+#[unsafe(no_mangle)]
+pub extern "C" fn take_made() -> bool {
+    let track = MADE.take();
+    with(|m| m.sounds.push(track)).is_some() && arrived()
+}
+
+/// Begin a WAV file of the four bars, with 24 bits, or 32 for floats. It is their second round, so the echo and the room of
+/// the end are in the beginning, and it goes round as the loop does. Before it, [`start`] this instance, give it the mix
+/// with [`strip`] and [`apply`], and its eight tracks with [`make`] and [`take_made`]. The file has the mixer: this instance
+/// has none afterwards. False if a track is missing.
+#[unsafe(no_mangle)]
+pub extern "C" fn save(bits: u32) -> bool {
+    let Some(mut m) = MACHINE.take().filter(|m| m.loaded) else {
+        return false;
+    };
+    let rate = m.control.rate();
+    let round = music::frames(rate) as u64;
+    let skip = u64::from(m.control.late()) + round;
+    m.control.play();
+    let render = move |sides: &mut Sides| {
+        m.control.tick();
+        m.block(sides);
+    };
+    saving::begin(Saving::new(rate, skip, round, bits, render))
+}
+
+/// Make the next bytes of the file. False when it is complete.
+#[unsafe(no_mangle)]
+pub extern "C" fn save_piece() -> bool {
+    saving::piece()
+}
+
+/// Where the bytes are that are ready.
+#[unsafe(no_mangle)]
+pub extern "C" fn saved() -> *const u8 {
+    saving::at()
+}
+
+/// How many there are.
+#[unsafe(no_mangle)]
+pub extern "C" fn saved_bytes() -> usize {
+    saving::count()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The left side of the next frames that the worklet would play.
+    fn heard(frames: usize) -> Vec<f32> {
+        let mut all = Vec::new();
+        while all.len() < frames {
+            render(BLOCK);
+            let block = with(|m| m.runner.planar_out_channel(0, BLOCK).map(<[f32]>::to_vec));
+            all.extend(block.flatten().unwrap_or_default());
+        }
+        all
+    }
+
+    /// The left side of a file of floats.
+    fn filed() -> Vec<f32> {
+        let file = saving::whole();
+        let at = file.windows(4).position(|four| four == b"data").unwrap() + 8;
+        let sound = file[at..].as_chunks::<8>().0;
+        let left = sound.iter().map(|f| [f[0], f[1], f[2], f[3]]);
+        left.map(f32::from_le_bytes).collect()
+    }
+
+    /// Our mix with the lead muted, and the eight tracks.
+    fn set_up(rate: u32) {
+        assert!(start(rate));
+        for track in 0..TRACKS {
+            let [level, pan, echo, room, insert] = [0, 1, 2, 3, 4].map(|n| mix(true, track, n));
+            let muted = track == TRACKS - 1;
+            strip(track, level, pan, echo, room, insert as usize, muted, false);
+        }
+        apply(-3.0);
+        for track in 0..TRACKS {
+            make(track, rate);
+            assert!(take_made());
+        }
+    }
+
+    #[test]
+    fn the_file_is_the_second_round_as_it_is_heard() {
+        for rate in [44_100, 48_000] {
+            set_up(rate);
+            assert!(play());
+            let (round, late) = (sound_frames(), with(|m| m.control.late()).unwrap() as usize);
+            let heard = heard(late + 2 * round);
+            set_up(rate);
+            assert!(save(32));
+            let file = filed();
+            assert!(file.len() == round && file.iter().any(|x| x.abs() > 0.05));
+            assert!(file[..] == heard[late + round..late + 2 * round], "{rate}");
+            // The first round has no echo of an end.
+            assert!(file[..] != heard[late..late + round]);
+        }
+    }
+
+    #[test]
+    fn without_all_tracks_there_is_no_file() {
+        assert!(!save(24) && !take_made());
+        assert!(start(48_000));
+        make(0, 48_000);
+        assert!(take_made() && !save(24));
+        set_up(48_000);
+        assert!(save(24) && !play());
+    }
 }

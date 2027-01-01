@@ -63,13 +63,16 @@ rustup target add wasm32-unknown-unknown     # once
 cargo run --release -p pedalboard-web        # writes web/dist/pedalboard.html
 ```
 
-The result is one HTML file of about 870 KB with everything in it. Put it on any web host that serves `https`, or
+The result is one HTML file of about 1.2 MB with everything in it. Put it on any web host that serves `https`, or
 double-click it. It loads nothing from anywhere and sends nothing.
 
 - Drag a pedal by its name, or move it one place with its arrows. While you carry it, you hear the board without it.
 - Press **On** to switch a pedal. The keys 1 to 4 do the same, counted from the left. Space plays and stops.
 - Press a slider twice to set it back. The page remembers your board. **Start over** sets all of it back, and
   **Undo** takes back the last change, Start over too, up to 200 of them.
+- **Save** gives the sound once through the board as it stands, as a WAV file with 24 bits at the sound's own sample rate, and
+  two seconds more for an echo to ring out. The volume is not in it. As with `--save` in a terminal, the cables are in
+  before the sound begins. When you press Play for the first time they fade in with its first notes.
 
 | Browser | Checked |
 | --- | --- |

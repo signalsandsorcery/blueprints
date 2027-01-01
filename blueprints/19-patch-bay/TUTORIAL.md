@@ -229,8 +229,8 @@ and in at once.
 From [`web/src/lib.rs`](web/src/lib.rs):
 
 ```rust
-        if m.news {
-            m.news = !m.bay.turn()?;
+        if self.news {
+            self.news = !self.bay.turn()?;
         }
 ```
 

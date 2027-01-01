@@ -23,7 +23,7 @@ can use in your own app.
 | [`aethergate-cpal`](https://crates.io/crates/aethergate-cpal) 0.2.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | Loudspeakers on a computer | Plays it on Windows, macOS and Linux. | [`src/main.rs`](src/main.rs) |
 | [`aethergate-web`](https://crates.io/crates/aethergate-web) 0.2.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | Loudspeakers in a browser | Plays the same engine in a web page. | [`web/src/lib.rs`](web/src/lib.rs) |
 | [`runecraft-rt`](https://crates.io/crates/runecraft-rt) 0.4.1 ([source](https://github.com/signalsandsorcery/runecraft-audio-core)) | A guard for the audio thread | Stops the program if the audio callback ever asks for memory. | [`src/main.rs`](src/main.rs) |
-| [`scriptorium-codec`](https://crates.io/crates/scriptorium-codec) 0.3.0 ([source](https://github.com/signalsandsorcery/scriptorium-audio-media)) | WAV files | Writes the mix to a file. | [`src/main.rs`](src/main.rs) |
+| [`scriptorium-codec`](https://crates.io/crates/scriptorium-codec) 0.3.0 ([source](https://github.com/signalsandsorcery/scriptorium-audio-media)) | WAV files | Writes the mix to a file, in the terminal and in the page. | [`src/main.rs`](src/main.rs) |
 
 ### The app's own part
 
@@ -51,6 +51,8 @@ A file that is there already is left alone; `--replace` writes over it.
 ## Run it in a browser
 
 [`web/`](web/) is the same engine in a web page: eight strips and the master, each with a fader and a meter, and Undo.
+**Save** gives the four bars as a WAV file with 24 bits, with the mix as it is then. It is their second round, so the echo and the
+room of the end are in the beginning, and the file goes round.
 
 ```sh
 cargo run --release -p mixer-web         # writes 28-mixer/web/dist/mixer.html

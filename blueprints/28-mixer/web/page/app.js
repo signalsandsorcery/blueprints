@@ -121,6 +121,42 @@ async function press() {
 // The engine gives back the memory of effects that have gone when it gets a message, also when no hand moves.
 setInterval(() => { if (playing) live?.node.port.postMessage({ tend: true }); }, 250);
 
+// ───────────────────────── a file ─────────────────────────
+
+// The second round of the four bars, so that it goes round as they do. It is made here and not on the audio thread, so the
+// sound goes on meanwhile. The file has the mix as it is when Save is pressed.
+async function wavFile(bits) {
+  const sampleRate = context?.sampleRate ?? 48000;
+  if (!desk.start(sampleRate)) throw new Error(`the engine does not run at ${sampleRate} Hz`);
+  mix.strips.forEach((strip, track) => desk.strip(track, ...strip));
+  desk.apply(mix.master);
+  for (let track = 0; track < TRACKS; track++) {
+    await new Promise((next) => setTimeout(next));
+    desk.make(track, sampleRate);
+    desk.take_made();
+  }
+  if (!desk.save(bits)) throw new Error('the engine cannot play it');
+  return wavInPieces(desk);
+}
+
+let making = false;
+async function saveSound() {
+  if (making) return;
+  making = true;
+  const name = 'mixer-4-bars.wav';
+  say('Making the file');
+  try {
+    saveFile(await wavFile(24), name);
+    say(`Saved ${name}`);
+  } catch (error) {
+    say(`Not saved: ${error.message}.`);
+  } finally {
+    making = false;
+  }
+}
+
+// ───────────────────────── the meters ─────────────────────────
+
 const SILENCE = Array.from({ length: 4 * (TRACKS + 1) }, () => 0);
 // The shared part calls this when a reading of the meters is heard.
 function light(reading, report) {
@@ -225,6 +261,7 @@ function say(message) {
 // ───────────────────────── hands ─────────────────────────
 
 $('play').onclick = press;
+$('save').onclick = saveSound;
 $('undo').onclick = undo;
 $('redo').onclick = redo;
 for (const [id, ours] of [['ours', true], ['flat', false]]) {

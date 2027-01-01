@@ -27,7 +27,7 @@ part** = music theory explorer. Every component is a Rust crate that you can use
 | [`aethergate-web`](https://crates.io/crates/aethergate-web) 0.2.0 ([source](https://github.com/signalsandsorcery/aethergate-audio-platform)) | Loudspeakers in a browser | Plays the same engine in a web page. | [`web/src/lib.rs`](web/src/lib.rs) |
 | [`runecraft-core`](https://crates.io/crates/runecraft-core) 0.4.1 ([source](https://github.com/signalsandsorcery/runecraft-audio-core)) | A queue with no lock | Carries the notes, and the chords you press, to the audio thread, which never waits. | [`src/engine.rs`](src/engine.rs) |
 | [`runecraft-rt`](https://crates.io/crates/runecraft-rt) 0.4.1 ([source](https://github.com/signalsandsorcery/runecraft-audio-core)) | A guard for the audio thread | Stops the program if the audio callback ever asks for memory. | [`src/main.rs`](src/main.rs) |
-| [`scriptorium-codec`](https://crates.io/crates/scriptorium-codec) 0.3.0 ([source](https://github.com/signalsandsorcery/scriptorium-audio-media)) | Audio files | Writes the progression to a WAV file. | [`src/main.rs`](src/main.rs) |
+| [`scriptorium-codec`](https://crates.io/crates/scriptorium-codec) 0.3.0 ([source](https://github.com/signalsandsorcery/scriptorium-audio-media)) | Audio files | Writes the progression to a WAV file, in the terminal and in the page. | [`src/main.rs`](src/main.rs) |
 
 ### The app's own part
 
@@ -81,7 +81,7 @@ rustup target add wasm32-unknown-unknown        # once
 cargo run --release -p music-theory-web         # writes web/dist/music-theory-explorer.html
 ```
 
-The result is one HTML file of about 680 KB with everything in it. Put it on any web host that serves `https`, or double-click it.
+The result is one HTML file of about 720 KB with everything in it. Put it on any web host that serves `https`, or double-click it.
 It loads nothing from anywhere and sends nothing.
 
 - Press a chord. The outlined ones are the best next chords, and the bar at the foot of each card says how strongly the
@@ -93,6 +93,8 @@ It loads nothing from anywhere and sends nothing.
 - **Undo** takes back the last change, up to 200 of them: a key, a scale, a bar, a meter, the tempo, an example. An example over
   bars of your own says so, and Undo brings yours back.
 - The key and the bars are kept when the page is closed. The page's address holds them too, so **Copy link** shares them.
+- **Save** gives the bars as a WAV file with 24 bits, with the chords and the click if they are on. It is the second round, so the
+  last chord rings on into the first and the file goes round. The volume is not in it.
 
 | Browser | Checked |
 | --- | --- |
@@ -105,8 +107,8 @@ It loads nothing from anywhere and sends nothing.
 The engine runs in an AudioWorklet, as in [blueprint 05](../05-all-platform-drum-machine/README.md#how-the-page-works),
 with the same shared parts from [`crates/blueprint-web`](../../crates/blueprint-web/).
 
-**The page knows no theory.** It starts the same WebAssembly module a second time, on its own thread, and calls one
-function: `describe` gives a key's scale, its chords, and the move from each chord to each other as JSON. So there is one
+**The page knows no theory.** It starts the same WebAssembly module a second time, on its own thread, and asks it
+about a key: `describe` gives a key's scale, its chords, and the move from each chord to each other as JSON. So there is one
 theory, it is in Rust, and `cargo test` covers it.
 
 **The sliders and the piano are [Glyphwork](https://github.com/signalsandsorcery/glyphwork-audio-ui)'s,** our component for
@@ -126,6 +128,7 @@ measures what the worklet put out; the loudspeaker stays silent.
 | --- | --- |
 | Theory | The page shows the chords a book has for C major and C♯ harmonic minor, and after G it points to C and says why. |
 | Exact beats | Bars in 4/4, 7/8, 5/4, 6/8 and 3/4 at 48 and 44.1 kHz. The output minus each click pasted at its frame, worked out in the test from tempo and meters alone, leaves nothing. One beat moved by one frame leaves 0.012, so the check can see it. |
+| A file | The saved bars are the same samples as the second round that the worklet plays, they are as long as the bars, and the end goes on into the beginning. |
 | Light and sound | In every picture drawn the light is on the beat that is heard. |
 | Undo | Bars of one's own come back after an example, on the page and sample for sample in the sound. Scale, key, tempo, bars, meters, notes and examples are taken back one by one. |
 | Links | A link gives the same song back, and a broken one is refused. |
