@@ -1,0 +1,85 @@
+[package]
+name = "signals-and-sorcery"
+description = "One dependency for building audio apps: audio processors, a timeline, interactive music, sound output and checks for tests, in versions that work together."
+version = "0.2.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation = "https://docs.rs/signals-and-sorcery"
+readme = "README.md"
+categories = ["multimedia::audio", "development-tools::testing"]
+keywords = ["signals-and-sorcery", "audio", "daw", "dsp", "wasm"]
+publish = false
+
+[features]
+default = ["dsp"]
+# Processors for plain buffers, and a kit for building a synthesizer.
+dsp = ["dep:cantrips", "dep:cantrips-synth"]
+# The parts of an editor for music: a project, its timeline, a graph of processors, files and plug-ins.
+daw = [
+    "dep:grimoire-core",
+    "dep:leyline-audio-graph",
+    "dep:leyline-notes",
+    "dep:orrery-time",
+    "dep:procession",
+    "dep:scriptorium-codec",
+    "dep:scriptorium-midi",
+    "dep:summoner",
+    "dep:summoner-plugin",
+    "dep:summoner-proto",
+    "dep:summoner-rt",
+    "dep:tapestry-store",
+]
+# The parts of a player for interactive music: the song file, the way through its scenes, and sound output.
+player = [
+    "dep:aethergate",
+    "dep:aethergate-cpal",
+    "dep:orrery-time",
+    "dep:runepact",
+    "dep:runepact-reader",
+    "dep:scriptorium-codec",
+    "dep:wayfinder-music",
+]
+# Sound output in a browser.
+wasm = ["dep:aethergate", "dep:aethergate-web"]
+# Checks for sound, for tests. No dependencies.
+testkit = []
+
+# The versions are the workspace's: the blueprints are built and tested with them. Those below it are not used by a blueprint yet.
+[dependencies]
+aethergate = { workspace = true, optional = true }
+aethergate-web = { workspace = true, optional = true }
+cantrips = { workspace = true, optional = true }
+cantrips-synth = { workspace = true, optional = true }
+leyline-audio-graph = { workspace = true, optional = true }
+orrery-time = { workspace = true, optional = true }
+procession = { workspace = true, optional = true }
+runepact = { workspace = true, optional = true }
+runepact-reader = { workspace = true, optional = true }
+scriptorium-codec = { workspace = true, optional = true }
+scriptorium-midi = { workspace = true, optional = true }
+tapestry-store = { workspace = true, optional = true }
+wayfinder-music = { workspace = true, optional = true }
+grimoire-core = { version = "0.2.0", optional = true }
+leyline-notes = { version = "0.6.0", optional = true }
+
+# These stop the build on every other system.
+[target.'cfg(any(target_os = "macos", target_os = "linux", windows))'.dependencies]
+aethergate-cpal = { workspace = true, optional = true }
+summoner = { version = "0.4.3", optional = true }
+summoner-plugin = { version = "0.4.3", optional = true }
+summoner-proto = { version = "0.4.3", optional = true }
+summoner-rt = { version = "0.4.3", optional = true }
+tapestry-store = { workspace = true, features = ["real-io"], optional = true }
+
+[[example]]
+name = "check_a_sound"
+required-features = ["dsp", "testkit"]
+
+[lints]
+workspace = true
+
+[package.metadata.docs.rs]
+all-features = true

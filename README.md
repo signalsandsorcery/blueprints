@@ -158,6 +158,7 @@ next/                             blueprints on a component at a named commit, a
 crates/
   blueprint-testkit/              headless audio checks shared by every blueprint, and the check of its documents
   blueprint-web/                  what the web pages share, and the program that builds one into a single file
+  signals-and-sorcery/            the crates as one dependency, in the versions the blueprints use, and the checks for sound
 ```
 
 ## Where the crates live

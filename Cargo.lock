@@ -216,6 +216,7 @@ version = "0.1.0"
 dependencies = [
  "aethergate",
  "runecraft-rt",
+ "signals-and-sorcery",
 ]
 
 [[package]]
@@ -512,6 +513,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "grimoire-core"
+version = "0.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "073714f6511388fd004ff0f7dc0be0c0cbea53cd1660fc4c4deec4d971145c7b"
+dependencies = [
+ "orrery-time",
+]
+
+[[package]]
 name = "hashbrown"
 version = "0.17.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -613,6 +623,12 @@ name = "leyline-audio-graph"
 version = "0.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e5b90521b7afb0153c7fe96a5bdfc674db6326640e8dc5cd9a8d42bc623473f9"
+
+[[package]]
+name = "leyline-notes"
+version = "0.6.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3d8f4a00ff6ffa823e62404cee6594ecafb8db8d046db68d9da74d46a5b27843"
 
 [[package]]
 name = "libc"
@@ -1144,12 +1160,29 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
 
 [[package]]
+name = "runecraft-contracts"
+version = "0.4.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "72c34a9925dc5187c134d99450818d73138a7e4478b8437e4c4f1439a6d0d1f7"
+
+[[package]]
 name = "runecraft-core"
 version = "0.4.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "39bb364f141243c260973e589248091987abd6cbc7554a666cc712bd4ed7b020"
 dependencies = [
  "loom",
+]
+
+[[package]]
+name = "runecraft-ipc"
+version = "0.4.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "301260aa3e38c8f5069da8ed76178010c875e25717a668bb8f02cfb363c57401"
+dependencies = [
+ "libc",
+ "runecraft-rt",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -1340,6 +1373,32 @@ dependencies = [
 ]
 
 [[package]]
+name = "signals-and-sorcery"
+version = "0.2.0"
+dependencies = [
+ "aethergate",
+ "aethergate-cpal",
+ "aethergate-web",
+ "cantrips",
+ "cantrips-synth",
+ "grimoire-core",
+ "leyline-audio-graph",
+ "leyline-notes",
+ "orrery-time",
+ "procession",
+ "runepact",
+ "runepact-reader",
+ "scriptorium-codec",
+ "scriptorium-midi",
+ "summoner",
+ "summoner-plugin",
+ "summoner-proto",
+ "summoner-rt",
+ "tapestry-store",
+ "wayfinder-music",
+]
+
+[[package]]
 name = "simd_cesu8"
 version = "1.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1426,6 +1485,58 @@ dependencies = [
  "blueprint-web",
  "runecraft-rt",
  "sound-check",
+]
+
+[[package]]
+name = "summoner"
+version = "0.4.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "93c5a2bbd2f9825fd37dbdcd231d300a34dcef1b7dc77efa06b4462fc30f4562"
+dependencies = [
+ "runecraft-contracts",
+ "runecraft-ipc",
+ "runecraft-rt",
+ "serde",
+ "serde_json",
+ "summoner-plugin",
+ "summoner-proto",
+ "summoner-rt",
+]
+
+[[package]]
+name = "summoner-plugin"
+version = "0.4.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "cd85523973acd794bdc92eff2d71374053e787dc57a9f26ed0f1f0fdc09010ac"
+dependencies = [
+ "loom",
+ "runecraft-rt",
+ "summoner-rt",
+]
+
+[[package]]
+name = "summoner-proto"
+version = "0.4.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8e3d2c135a7be3123f3480a327740402be4abc2b5920f206dc21bd675bc74628"
+dependencies = [
+ "orrery-time",
+ "runecraft-contracts",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "summoner-rt"
+version = "0.4.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "749cddac5296d86f0065f30aa85189ef480b06d77127c3558d71461a62db636f"
+dependencies = [
+ "loom",
+ "orrery-time",
+ "runecraft-ipc",
+ "runecraft-rt",
+ "summoner-proto",
 ]
 
 [[package]]

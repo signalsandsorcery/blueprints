@@ -19,6 +19,7 @@ made-up-input = ["dep:aethergate"]
 [dependencies]
 aethergate = { workspace = true, optional = true }
 runecraft-rt = { workspace = true, optional = true }
+signals-and-sorcery = { workspace = true, features = ["testkit"] }
 
 [lints]
 workspace = true
