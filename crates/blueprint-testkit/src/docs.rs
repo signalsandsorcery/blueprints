@@ -235,6 +235,15 @@ fn is_commit(text: &str) -> bool {
     text.len() == 40 && text.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
 }
 
+/// Whether a dependency is a crate of this repository, in `crates/`: it has no release to compare.
+fn is_local(value: &str) -> bool {
+    text(value, "path").is_some_and(|path| {
+        path.trim_start_matches("../")
+            .strip_prefix("crates/")
+            .is_some_and(|name| !name.contains(['/', '.']))
+    })
+}
+
 /// Whether a blueprint's folder is in `next/`, where a component may be named by a commit.
 fn is_ahead(folder: &Path) -> bool {
     folder.parent().is_some_and(|above| above.ends_with("next"))
@@ -254,7 +263,7 @@ fn releases(manifest: &str) -> Result<BTreeMap<String, Release>, String> {
             let Some((name, value)) = line.split_once(" = ") else {
                 continue;
             };
-            if name.starts_with('#') || name.starts_with("blueprint-") {
+            if name.starts_with('#') || name.starts_with("blueprint-") || is_local(value) {
                 continue;
             }
             let release = match value.strip_prefix('"').and_then(|v| v.strip_suffix('"')) {
@@ -678,7 +687,8 @@ mod tests {
         let manifest = format!(
             "[workspace]\nmembers = [\n]\n[workspace.dependencies]\naethergate = \"0.1.0\"\ncantrips = \"0.5.0\"\n\
              orrery-time = {{ version = \"0.4.0\", features = [\"x\"] }}\n\
-             midi = {{ git = \"{OURS}media\", rev = \"{COMMIT}\" }}\nblueprint-web = {{ path = \"../web\" }}\n\n\
+             midi = {{ git = \"{OURS}media\", rev = \"{COMMIT}\" }}\nblueprint-web = {{ path = \"../web\" }}\n\
+             all-in-one = {{ path = \"crates/all-in-one\", default-features = false }}\n\n\
              # name = {{ git = \"{OURS}<repository>\", rev = \"<commit>\" }}\n\n\
              [patch.crates-io]\ncantrips = {{ git = \"{OURS}effects.git\", rev = \"{COMMIT}\" }}\n\n\
              [workspace.lints.rust]\nunsafe_code = \"forbid\"\n"
@@ -703,6 +713,7 @@ mod tests {
             format!("{{ git = \"{OURS}effects\", rev = \"0123456\" }}"),
             format!("{{ git = \"https://example.com/effects\", rev = \"{COMMIT}\" }}"),
             "{ path = \"../effects\" }".to_string(),
+            "{ path = \"crates/../../effects\" }".to_string(),
         ] {
             let manifest = format!("[patch.crates-io]\ncantrips = {value}\n");
             assert!(releases(&manifest).is_err(), "{value}");
