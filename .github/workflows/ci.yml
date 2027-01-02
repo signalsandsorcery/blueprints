@@ -24,6 +24,17 @@ jobs:
       - run: cargo fmt --all -- --check
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked
+      # Each feature alone: the builds above turn on only those that a blueprint uses.
+      - name: Every feature of signals-and-sorcery, here and for the browser
+        run: |
+          rustup target add wasm32-unknown-unknown
+          for feature in dsp daw player wasm testkit; do
+            for target in x86_64-unknown-linux-gnu wasm32-unknown-unknown; do
+              cargo check --locked -p signals-and-sorcery --no-default-features --features "$feature" --target "$target"
+            done
+          done
+          cargo run --locked -p signals-and-sorcery --features testkit --example check_a_sound
+          cargo test --locked -p signals-and-sorcery --all-features
       - run: cd "$RUNNER_TEMP" && cargo install --locked cargo-deny@0.22.2
       - run: cargo deny check
       # The rule of this repository: published crates only.

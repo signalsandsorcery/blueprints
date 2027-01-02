@@ -5,6 +5,7 @@ exclude = ["next"]
 members = [
     "crates/blueprint-testkit",
     "crates/blueprint-web",
+    "crates/signals-and-sorcery",
     "blueprints/01-wave-editor",
     "blueprints/01-wave-editor/web",
     "blueprints/03-media-player",
@@ -87,6 +88,7 @@ wayfinder-music = "0.2.0"
 
 blueprint-testkit = { path = "crates/blueprint-testkit" }
 blueprint-web = { path = "crates/blueprint-web" }
+signals-and-sorcery = { path = "crates/signals-and-sorcery", default-features = false }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
